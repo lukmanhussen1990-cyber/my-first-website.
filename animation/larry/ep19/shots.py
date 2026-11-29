@@ -501,7 +501,7 @@ def sh08():
     pc = parcel()
     for f, z in ((1, 6.0), (3, 6.0), (12, 0.0), (15, 0.12), (18, 0.0)):
         key_loc(pc, f, (px, py, z))
-    dale = dale_in_parcel(px, py, [(1, -1.4), (20, -1.4), (25, -0.78), (28, -0.86)])
+    dale = dale_in_parcel(px, py, [(1, -2.1), (12, -2.1), (13, -1.35), (20, -1.35), (25, -0.78), (28, -0.86)])
     face(dale, 1, GRIN)
     look_at(you, empty("look_parcel", (px, py, 0.6)), 0.7)
     face(you, 1, DEADPAN); face(you, 13, SHOCK)
@@ -660,11 +660,11 @@ def sh14():
     closeup()
     suburb()
     dale = dale_bride(loc=(DOOR_X, 1.5, 0))
-    camp = Vector((DOOR_X + 0.2, 3.5, 1.65))
+    camp = Vector((DOOR_X + 0.2, 3.1, 1.65))
     look_keys(dale, empty("look_cam14", camp), [(1, 0.6)])
     face(dale, 1, BEAM); face(dale, 44, WINK); face(dale, 54, BEAM)
     cam = Cam(lens=30, loc=tuple(camp), target=(DOOR_X, 1.5, 1.4))
-    cam.key(1, loc=tuple(camp)); cam.key(n, loc=tuple(camp + Vector((0.0, -0.25, -0.02))))
+    cam.key(1, loc=tuple(camp)); cam.key(n, loc=tuple(camp + Vector((0.0, -0.2, -0.02))))
     face_light(cam, energy=16, size=1.0)
     hearts(cam, head(dale) + Vector((0, -0.05, 0.3)), n, count=5, f0=44, seed=19, size=0.1)
     return n
