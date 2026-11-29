@@ -84,4 +84,31 @@ d.line((60, 720, W - 60, 720), fill=(30, 30, 30), width=5)
 d.text((70, 650), "X", font=font(FK, 60), fill=(200, 30, 35))
 im.save(f"{OUT}/receipt.png")
 
+# 5. House siding (tileable): horizontal lap boards, 10 boards per 2 m tile, a shadow line under each board
+for nm, base in (("siding_grey", (196, 199, 204)), ("siding_cream", (232, 226, 205)), ("siding_blue", (176, 196, 218)),
+                 ("siding_white", (236, 237, 238))):
+    im = Image.new("RGB", (1024, 1024), base)
+    d = ImageDraw.Draw(im)
+    bh = 1024 // 10
+    for k in range(10):
+        y0 = k * bh
+        for j in range(bh):                                              # each board darkens toward its bottom edge
+            f = 0.94 + 0.06 * (1 - j / bh)
+            d.line((0, y0 + j, 1023, y0 + j), fill=tuple(int(c * f) for c in base))
+        d.rectangle((0, y0 + bh - 7, 1023, y0 + bh - 1), fill=tuple(int(c * 0.55) for c in base))
+    im.save(f"{OUT}/{nm}.png")
+
+# 6. Roof shingles (tileable): staggered dark grey tabs
+im = Image.new("RGB", (1024, 1024), (70, 72, 78))
+d = ImageDraw.Draw(im)
+rh, tw = 64, 128
+for r in range(1024 // rh):
+    off = (tw // 2) * (r % 2)
+    for x in range(-tw, 1024 + tw, tw):
+        g = rnd.randint(-10, 10)
+        d.rectangle((x + off + 2, r * rh + 2, x + off + tw - 3, r * rh + rh - 3), fill=(78 + g, 80 + g, 87 + g))
+    d.line((0, r * rh + rh - 2, 1023, r * rh + rh - 2), fill=(38, 39, 43), width=4)
+im.save(f"{OUT}/shingles.png")
+im.rotate(90).save(f"{OUT}/shingles_r.png")          # rows along U, for the roof slabs
+
 print("ep19 decals ->", OUT)

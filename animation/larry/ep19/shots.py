@@ -64,7 +64,7 @@ def at(name, t):
 BARK_FACE = {"jawOpen": 1.0, "mouthFunnel": 0.2, "browDownLeft": 0.8, "browDownRight": 0.8, "noseSneerLeft": 0.7,
              "noseSneerRight": 0.7, "mouthStretchLeft": 0.5, "mouthStretchRight": 0.5}
 NIGHT = (0.75, 0.82, 1.0)
-MB = Vector((1.7, 0.4, 0.0))          # the mailbox on the front lawn (episode 4's house front is at y = 3.5)
+MB = Vector((2.3, -1.15, 0.0))        # the mailbox at the edge of the lawn by the sidewalk (door toward the road)
 
 
 def you_char(loc=(0, 0, 0), rot_z=0.0, sd=True):
@@ -164,7 +164,7 @@ def clipboard(name="clip"):
 def pizza_box(name="pizza"):
     root = empty(name)
     box(f"{name}_box", (0.38, 0.38, 0.05), (0, 0, 0.025), mat_flat("pizzabox19", (0.96, 0.95, 0.9), rough=0.7)).parent = root
-    decal(f"{name}_lid", f"{D19}/pizza_lid.png", 0.36, (0, 0, 0.0515), rot=(0, 0, 0), rough=0.9).parent = root
+    decal(f"{name}_lid", f"{D19}/pizza_lid.png", 0.36, (0, 0, 0.0515), rot=(0, 0, 180), rough=0.9).parent = root
     return root
 
 
@@ -214,22 +214,132 @@ def teal_set():
     model("potted_plant_02", (-0.75, 0.5, 0), scale=1.0)
 
 
+def mat_repeat(name, path, rough=0.7, tint=None):
+    """Tiling image material (siding, shingles) for box-projected UVs."""
+    m = lib.mat_image(name, path, rough=rough)
+    t = next(nd for nd in m.node_tree.nodes if nd.type == "TEX_IMAGE")
+    t.extension = "REPEAT"
+    return m
+
+
+def gable_house(cx, front_y, w=7.0, d=9.0, h=2.9, pitch=35.0, siding="siding_grey", door_x=-1.3, win_xs=(1.5,),
+                facing=0.0, night=False, name="h19"):
+    """Suburban house like the reference shorts: lap-siding walls, a front gable with dark shingles, dark 4-pane
+    windows, a brown front door with a step. Built facing -Y (front at y = 0 locally), turned by `facing`.
+    Returns the root empty."""
+    root = empty(name, (cx, front_y, 0.0))
+    side = mat_repeat(f"{name}_siding", f"{D19}/{siding}.png", rough=0.75)
+    walls = box(f"{name}_walls", (w, d, h), (0, d / 2, h / 2), side, uv_scale=0.5); walls.parent = root
+    rh = (w / 2) * math.tan(math.radians(pitch))
+    me = bpy.data.meshes.new(f"{name}_gable")
+    vs = [(-w / 2, 0, h), (w / 2, 0, h), (0, 0, h + rh), (-w / 2, d, h), (w / 2, d, h), (0, d, h + rh)]
+    me.from_pydata(vs, [], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)])
+    me.update()
+    g = bpy.data.objects.new(f"{name}_gable", me); bpy.context.scene.collection.objects.link(g)
+    lib._cube_uv(g, 0.5); g.data.materials.append(side); g.parent = root
+    roofm = mat_repeat(f"{name}_roof", f"{D19}/shingles_r.png", rough=0.85)
+    ov = 0.35
+    sl = math.hypot(w / 2, rh) + ov
+    for sx in (-1, 1):
+        cxs = sx * (w / 4 + ov * 0.5 * math.cos(math.radians(pitch)))
+        czs = h + rh / 2 - ov * 0.5 * math.sin(math.radians(pitch)) + 0.07
+        b = box(f"{name}_roof{sx}", (sl, d + 2 * ov, 0.12), (cxs, d / 2, czs), roofm,
+                rot=(0, -sx * pitch, 0), uv_scale=0.5)
+        b.parent = root
+    box(f"{name}_ridge", (0.2, d + 2 * ov, 0.12), (0, d / 2, h + rh + 0.1), mat_flat(f"{name}_ridgem", (0.2, 0.2, 0.22))).parent = root
+    trim = mat_flat("trim19", (0.95, 0.95, 0.95), rough=0.5)
+    for sx in (-1, 1):                                                   # corner boards
+        box(f"{name}_corner{sx}", (0.12, 0.12, h), (sx * (w / 2 + 0.01), -0.01, h / 2), trim).parent = root
+    box(f"{name}_door", (1.0, 0.08, 2.1), (door_x, -0.03, 1.05), mat_flat("door19", (0.42, 0.2, 0.1), rough=0.45), bevel=0.02).parent = root
+    for nm, sz, lc in (("dl", (0.09, 0.1, 2.2), (door_x - 0.55, -0.04, 1.1)), ("dr", (0.09, 0.1, 2.2), (door_x + 0.55, -0.04, 1.1)),
+                       ("dt", (1.2, 0.1, 0.09), (door_x, -0.04, 2.2))):
+        box(f"{name}_{nm}", sz, lc, trim).parent = root
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, location=(door_x + 0.38, -0.09, 1.0))
+    k = bpy.context.object; k.data.materials.append(mat_flat("knob19", (0.85, 0.7, 0.3), metal=1.0, rough=0.25)); k.parent = root
+    box(f"{name}_step", (1.6, 0.8, 0.16), (door_x, -0.42, 0.08), mat_flat("step19", (0.72, 0.72, 0.72), rough=0.9)).parent = root
+    glass = mat_flat("winglass19n" if night else "winglass19", (0.12, 0.15, 0.2) if not night else (1.0, 0.8, 0.5),
+                     rough=0.08, emit=(1.0, 0.75, 0.45) if night else None, emit_strength=1.2 if night else 1.0)
+    frame = mat_flat("winframe19", (0.18, 0.19, 0.21), rough=0.5)
+
+    def window(x, z, ww=1.1, wh=1.25, tag="w"):
+        box(f"{name}_{tag}glass", (ww, 0.05, wh), (x, -0.02, z), glass).parent = root
+        for nm, sz, lc in (("l", (0.08, 0.08, wh + 0.08), (x - ww / 2, -0.05, z)), ("r", (0.08, 0.08, wh + 0.08), (x + ww / 2, -0.05, z)),
+                           ("t", (ww + 0.08, 0.08, 0.08), (x, -0.05, z + wh / 2)), ("b", (ww + 0.16, 0.12, 0.08), (x, -0.06, z - wh / 2)),
+                           ("mv", (0.05, 0.06, wh), (x, -0.05, z)), ("mh", (ww, 0.06, 0.05), (x, -0.05, z))):
+            box(f"{name}_{tag}{nm}", sz, lc, frame).parent = root
+
+    for i, x in enumerate(win_xs):
+        window(x, 1.55, tag=f"w{i}")
+    window(0.0, h + rh * 0.38, ww=0.7, wh=0.75, tag="att")
+    root.rotation_euler = (0, 0, math.radians(facing))
+    return root
+
+
+def fence(x0, y0, x1, y1, name="fence19", h=1.2):
+    wood = mat_flat("fence19m", (0.55, 0.42, 0.3), rough=0.9)
+    L = math.hypot(x1 - x0, y1 - y0)
+    ang = math.degrees(math.atan2(y1 - y0, x1 - x0))
+    cxy = ((x0 + x1) / 2, (y0 + y1) / 2)
+    for k, z in enumerate((0.35, 0.95)):
+        box(f"{name}_rail{k}", (L, 0.05, 0.08), (cxy[0], cxy[1], z), wood, rot=(0, 0, ang))
+    n = int(L / 0.16)
+    for i in range(n):
+        t = (i + 0.5) / n
+        box(f"{name}_p{i}", (0.12, 0.03, h), (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h / 2), wood, rot=(0, 0, ang))
+
+
+DOOR_X = -1.3
+
+
+def suburb(night=False):
+    """The reference shorts' street: your grey lap-siding house with a front gable (front at y = 3.5), neighbours'
+    houses either side and across the road, a bright green lawn, a concrete path and sidewalk, a dark road, round
+    trees, wooden fences, a clear blue sky (or a moonlit night with lit windows)."""
+    if night:
+        world_color((0.02, 0.03, 0.08), 0.6)
+        sun(energy=0.8, rot=(55, 0, -150), color=(0.55, 0.65, 1.0))
+        area("moonfill19", (-4, -8, 6), (0, 2, 1.5), energy=700, size=6, color=(0.45, 0.55, 1.0))
+    else:
+        lib.world_hdri("kloofendal_43d_clear_puresky", strength=1.0, rot_z=40)
+        sun(energy=3.2, rot=(50, 0, 145), color=(1.0, 0.96, 0.9), angle=2.0)
+    plane("lawn19", (200, 120), (0, 40, 0), mat_tex("lawn19", "leafy_grass", scale=1.0, tint=(0.62, 0.9, 0.45)), uv_scale=0.4)
+    plane("road19", (300, 7), (0, -6.5, 0.006), mat_tex("road19", "asphalt_02", scale=1.0, tint=(0.55, 0.55, 0.57)), uv_scale=0.3)
+    conc = mat_tex("conc19", "concrete_floor_02", scale=1.0, tint=(1.15, 1.15, 1.13))
+    plane("sidewalk19", (300, 1.7), (0, -2.15, 0.012), conc, uv_scale=0.5)
+    box("curb19", (300, 0.16, 0.12), (0, -3.02, 0.06), mat_flat("curb19m", (0.66, 0.66, 0.65), rough=0.9))
+    plane("path19", (1.25, 4.9), (DOOR_X, 0.95, 0.014), conc, uv_scale=0.5)
+    plane("drive19", (3.0, 6.6), (5.3, 0.2, 0.013), conc, uv_scale=0.5)
+    gable_house(0.0, 3.5, siding="siding_grey", door_x=DOOR_X, win_xs=(1.6,), night=night, name="hyou")
+    gable_house(-10.5, 3.5, siding="siding_cream", door_x=1.2, win_xs=(-1.6,), night=night, name="hleft")
+    gable_house(10.5, 3.5, siding="siding_blue", door_x=-1.2, win_xs=(1.6,), night=night, name="hright")
+    gable_house(-6.5, -10.6, siding="siding_white", door_x=1.0, win_xs=(-1.6,), facing=180.0, night=night, name="hacross1")
+    gable_house(6.5, -10.6, siding="siding_cream", door_x=-1.0, win_xs=(1.6,), facing=180.0, night=night, name="hacross2")
+    for k, (x, y, s) in enumerate(((-4.9, 1.2, 0.9), (6.2, 7.5, 1.0), (-14.5, -0.5, 1.1), (14.0, 0.8, 0.95),
+                                   (0.5, -15.0, 1.0), (-12.0, -14.0, 0.9), (12.5, -14.5, 1.05))):
+        ep6.tree_at((x, y, 0), k=k, s=s, rz=k * 1.3)
+    fence(-5.2, 3.6, -5.2, 12.0, name="fenceL")
+    fence(4.0, 9.0, 8.0, 9.0, name="fenceB")
+    if night:
+        point("porch19", (DOOR_X, 2.8, 2.5), energy=120, color=(1.0, 0.8, 0.55), radius=0.2, shadow=True)
+        point("streetglow19", (3.5, -2.5, 4.0), energy=500, color=(1.0, 0.8, 0.5), radius=0.3, shadow=True)
+
+
 # ============================================================================ SHOTS
 @shot
 def sh01():
-    """(bark!) If your mailbox starts barking at night, - night: the mailbox at the end of the lawn snaps its door
-    like a dog; you stare at it from the path."""
+    """(bark!) If your mailbox starts barking at night, - night: the mailbox at the edge of the lawn snaps its door
+    like a dog; you stare at it from the lawn."""
     n = frames_of("sh01")
     closeup()
-    night_lawn()
+    suburb(night=True)
     root, hg, fl = barky_mailbox()
     barks(root, hg, fl, [3, 13, 52])
-    you = you_char((0.7, 1.75, 0), rot_z=40)
+    you = you_char((3.4, 0.6, 0), rot_z=212)
     idle(you, n)
     look_at(you, empty("look_mb", MB + Vector((0, -0.1, 1.35))), 0.75)
     face(you, 1, SHOCK); blink(you, [40])
-    cam = Cam(lens=28, loc=(3.0, -1.55, 1.25), target=(1.2, 1.05, 1.05))
-    cam.key(1, loc=(3.0, -1.55, 1.25)); cam.key(n, loc=(2.85, -1.3, 1.25))
+    cam = Cam(lens=28, loc=(4.2, -4.6, 1.4), target=(2.7, -0.2, 1.05))
+    cam.key(1, loc=(4.2, -4.6, 1.4)); cam.key(n, loc=(4.1, -4.3, 1.4))
     face_light(cam, energy=30, size=1.2, color=NIGHT)
     return n
 
@@ -239,7 +349,7 @@ def sh02():
     """most people will feed it a sandwich. - you hold out a sandwich; the mailbox snaps it up."""
     n = frames_of("sh02")
     closeup()
-    night_lawn()
+    suburb(night=True)
     root, hg, fl = barky_mailbox()
     eat = 27
     barks(root, hg, fl, [eat])
@@ -258,8 +368,8 @@ def sh02():
         key_loc(sw, f, p)
     lib.hide_after(sw, eat + 3)
     face(you, 1, SMILE); face(you, eat + 1, SHOCK)
-    cam = Cam(lens=30, loc=(3.0, -0.6, 1.4), target=(MB.x - 0.1, MB.y - 0.55, 1.2))
-    cam.key(1, loc=(3.0, -0.6, 1.4)); cam.key(n, loc=(2.85, -0.45, 1.38))
+    cam = Cam(lens=30, loc=(MB.x + 2.3, MB.y - 1.6, 1.45), target=(MB.x - 0.1, MB.y - 0.35, 1.2))
+    cam.key(1, loc=(MB.x + 2.3, MB.y - 1.6, 1.45)); cam.key(n, loc=(MB.x + 2.15, MB.y - 1.45, 1.43))
     face_light(cam, energy=30, size=1.2, color=NIGHT)
     return n
 
@@ -289,9 +399,9 @@ def race(n, moon=False):
     """You sprinting flat out beside a garbage truck, both heading +X at the same pace."""
     you = you_char()
     x0 = 0.0
-    v = ep9.loop_move(you, n, *ep9.RUN, 16, (x0, -3.4 if not moon else 9.0, 0), 90)
+    v = ep9.loop_move(you, n, *ep9.RUN, 16, (x0, -2.2 if not moon else 9.0, 0), 90)
     root, wheels = ep9.garbage_truck()
-    ty = -6.0 if not moon else 12.0
+    ty = -5.2 if not moon else 12.0
     ep9.drive_truck(root, wheels, [(1, (x0 + 1.0, ty), 0.0), (n, (x0 + 1.0 + v * (n - 1), ty), 0.0)], n)
     face(you, 1, DETERMINED)
     return you, v, x0
@@ -299,16 +409,16 @@ def race(n, moon=False):
 
 @shot
 def sh04():
-    """Instead, race a garbage truck - broad daylight down the street: you sprinting neck and neck with a garbage
+    """Instead, race a garbage truck - broad daylight down your street: you sprinting neck and neck with a garbage
     truck."""
     n = frames_of("sh04")
     closeup()
-    ep11.day_street()
+    suburb()
     you, v, x0 = race(n)
     d = v * (n - 1)
-    cam = Cam(lens=24, loc=(x0 + 1.2, 1.4, 1.6), target=(x0 + 0.6, -4.6, 1.3))
-    cam.key(1, loc=(x0 + 1.2, 1.4, 1.6), target=(x0 + 0.6, -4.6, 1.3), interp="LINEAR")
-    cam.key(n, loc=(x0 + 1.2 + d, 1.4, 1.6), target=(x0 + 0.6 + d, -4.6, 1.3), interp="LINEAR")
+    cam = Cam(lens=24, loc=(x0 + 1.2, 1.6, 1.6), target=(x0 + 0.6, -4.0, 1.3))
+    cam.key(1, loc=(x0 + 1.2, 1.6, 1.6), target=(x0 + 0.6, -4.0, 1.3), interp="LINEAR")
+    cam.key(n, loc=(x0 + 1.2 + d, 1.6, 1.6), target=(x0 + 0.6 + d, -4.0, 1.3), interp="LINEAR")
     return n
 
 
@@ -439,19 +549,19 @@ def sh10():
     for a head, flag up."""
     n = frames_of("sh10")
     closeup()
-    ep4.house_exterior(night=False, chimney=False)
+    suburb()
     you = you_char((MB.x, MB.y, 0), rot_z=0)
     idle(you, n)
     mailbox_head(you)
     face(you, 1, DEADPAN); blink(you, [30])
-    cam = Cam(lens=32, loc=(MB.x + 0.7, MB.y - 2.0, 1.55), target=(MB.x, MB.y, 1.4))
-    cam.key(1, loc=(MB.x + 0.7, MB.y - 2.0, 1.55)); cam.key(n, loc=(MB.x + 0.6, MB.y - 1.7, 1.55))
+    cam = Cam(lens=32, loc=(MB.x + 0.6, MB.y - 2.6, 1.55), target=(MB.x, MB.y, 1.4))
+    cam.key(1, loc=(MB.x + 0.6, MB.y - 2.6, 1.55)); cam.key(n, loc=(MB.x + 0.5, MB.y - 2.25, 1.55))
     face_light(cam, energy=18, size=1.0)
     return n
 
 
-def neighbor_car(n, x_at, f_at, speed=0.45, y=-5.2):
-    """The neighbour's red car driving past along the street (+X), at x_at on frame f_at."""
+def neighbor_car(n, x_at, f_at, speed=0.45, y=-4.6):
+    """The neighbour's red car driving past along the road (+X), at x_at on frame f_at."""
     car = ep6.Car("nbcar", "family", (0.75, 0.04, 0.04))
     for f in (1, n):
         key_loc(car.root, f, (x_at + speed * (f - f_at), y, 0), interp="LINEAR")
@@ -460,34 +570,38 @@ def neighbor_car(n, x_at, f_at, speed=0.45, y=-5.2):
 
 @shot
 def sh11():
-    """Your first task as the mailbox - you take up your post at the kerb; a red car comes down the street."""
+    """Your first task as the mailbox - you take up your post at the kerb; a red car comes down the road."""
     n = frames_of("sh11")
     closeup()
-    ep11.day_street()
-    you = you_char((1.7, -2.7, 0), rot_z=0)
+    suburb()
+    you = you_char((2.3, -1.9, 0), rot_z=0)
     idle(you, n)
     mailbox_head(you)
-    neighbor_car(n, 1.7, n + 40)
-    look_at(you, empty("look_left11", (-8.0, -5.0, 1.4)), 0.6)
+    neighbor_car(n, 2.3, n + 40)
+    look_at(you, empty("look_left11", (-8.0, -4.6, 1.4)), 0.6)
     face(you, 1, DETERMINED)
-    cam = Cam(lens=28, loc=(3.4, -0.9, 1.4), target=(-1.0, -4.4, 1.15))
-    cam.key(1, loc=(3.4, -0.9, 1.4)); cam.key(n, loc=(3.3, -1.05, 1.4))
+    cam = Cam(lens=28, loc=(6.0, -0.9, 1.45), target=(1.6, -2.6, 1.3))
+    cam.key(1, loc=(6.0, -0.9, 1.45)); cam.key(n, loc=(5.85, -1.0, 1.45))
     face_light(cam, energy=16, size=1.0)
     return n
 
 
 @shot
 def sh12():
-    """is to bark at your neighbor's car. (bark bark) - the car passes; you lunge at it and bark like mad."""
+    """is to bark at your neighbor's car. (bark bark) - the car passes; you lunge after it and bark like mad."""
     n = frames_of("sh12")
     closeup()
-    ep11.day_street()
-    you = you_char((1.7, -2.7, 0), rot_z=0)
+    suburb()
+    you = you_char((2.3, -1.9, 0), rot_z=0)
     idle(you, n)
     mailbox_head(you)
-    neighbor_car(n, 1.7, 40)
+    speed, f_at = 0.45, 36
+    neighbor_car(n, 2.3, f_at, speed=speed)
     piv = rocker(you, at="floor")
-    look_keys(you, empty("look_car12", (1.7, -5.2, 1.0)), [(1, 0.5)])
+    tgt = empty("carlook12")
+    for f in (1, n):
+        key_loc(tgt, f, (2.3 + speed * (f - f_at), -4.6, 1.0), interp="LINEAR")
+    look_keys(you, tgt, [(1, 0.55)])
     bark_frames = [37, 45, 52, 58]
     keys = [(1, 0.0), (30, 0.0)]
     face(you, 1, STERN)
@@ -495,56 +609,64 @@ def sh12():
         keys += [(f, 4.0), (f + 2, 14.0), (f + 5, 6.0)]
         you.expr(f, {"jawOpen": 0.05}); face(you, f + 1, BARK_FACE); you.expr(f + 5, {"jawOpen": 0.15})
     rock(piv, keys + [(n, 3.0)])
-    cam = Cam(lens=26, loc=(3.3, -1.5, 1.35), target=(0.9, -4.1, 1.2))
-    cam.key(1, loc=(3.3, -1.5, 1.35)); cam.key(n, loc=(3.2, -1.65, 1.35))
+    cam = Cam(lens=28, loc=(6.0, -0.9, 1.45), target=(1.9, -2.5, 1.35))
+    cam.key(1, loc=(6.0, -0.9, 1.45)); cam.key(n, loc=(5.85, -1.0, 1.45))
     cam.shake(36, n, amp=0.01, freq=0.6)
     face_light(cam, energy=16, size=1.0)
     return n
 
 
-def dale_bride(sd=True):
-    """Dale on your porch in episode 14's wedding dress and veil, a pizza box held out in both hands."""
-    dale = dale_char((0.0, 2.75, 0), rot_z=180, sd=sd)
-    idle(dale, 120)
+def dale_bride(loc=(DOOR_X, 1.4, 0), sd=True, walk=None):
+    """Dale in episode 14's wedding dress and veil, a pizza box held out in both hands, facing your door (+Y).
+    walk = (n, start_y): he walks up the path from start_y at the slow-walk pace instead of standing."""
+    dale = dale_char(loc, rot_z=180, sd=sd)
+    if walk:
+        n, y0 = walk
+        ep9.loop_move(dale, n, *ep9.TRUDGE, 50, (loc[0], y0, 0), 180)
+    else:
+        idle(dale, 120)
     ep14.wedding_dress(dale)
     ep15.hide_bouquet()
+    bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
     sp = dale.world("Spine1", frame=1)
     pz = pizza_box()
-    pz.location = sp + Vector((0.0, 0.34, -0.12))
-    for side, dx in (("Left", -0.17), ("Right", 0.17)):                       # facing +Y: left is -X
-        reik(dale, side, empty(f"pizza_{side}", sp + Vector((dx, 0.32, -0.1))))
+    pz.location = sp + Vector((0.0, 0.3, -0.02)); pz.rotation_euler = (math.radians(-65), 0, 0)
+    tl, tr = empty("pizza_Left", sp + Vector((-0.18, 0.27, -0.06))), empty("pizza_Right", sp + Vector((0.18, 0.27, -0.06)))
+    reik(dale, "Left", tl); reik(dale, "Right", tr)                           # facing +Y: left is -X
     return dale
 
 
 @shot
 def sh13():
-    """And just like that, - from inside your hallway: the front door swings open..."""
+    """And just like that, - daylight: Dale comes up your path in a wedding dress, a pizza box held out."""
     n = frames_of("sh13")
     closeup()
-    h = ep15.front_door()
-    ep15.door_keys(h, [(1, 0), (6, 0), (18, 80), (n, 82)])
-    dale = dale_bride()
+    suburb()
+    dale = dale_bride(loc=(DOOR_X, -1.2, 0))
     face(dale, 1, BEAM)
-    cam = Cam(lens=28, loc=(0.12, 5.35, 1.55), target=(0.0, 2.6, 1.35))
-    cam.key(1, loc=(0.12, 5.35, 1.55)); cam.key(n, loc=(0.1, 5.1, 1.53))
+    camp = Vector((DOOR_X + 0.3, 3.2, 1.7))
+    look_keys(dale, empty("look_cam13", camp), [(1, 0.5)])
+    cam = Cam(lens=30, loc=tuple(camp), target=(DOOR_X, -1.2, 1.3))
+    cam.key(1, loc=tuple(camp)); cam.key(n, loc=tuple(camp + Vector((0.0, -0.35, -0.03))))
     face_light(cam, energy=16, size=1.0)
     return n
 
 
 @shot
 def sh14():
-    """Dale is delivering your pizza in a wedding dress. - Dale on the porch, veil and all, beaming, the pizza held out;
-    he winks."""
+    """Dale is delivering your pizza in a wedding dress. - from your doorstep: Dale on the path, veil and all, beaming,
+    the pizza held out; he winks."""
     n = frames_of("sh14")
     closeup()
-    h = ep15.front_door()
-    ep15.door_keys(h, [(1, 82)])
-    dale = dale_bride()
-    camp = Vector((0.12, 4.15, 1.5))
+    suburb()
+    dale = dale_bride(loc=(DOOR_X, 1.5, 0))
+    camp = Vector((DOOR_X + 0.2, 3.5, 1.65))
     look_keys(dale, empty("look_cam14", camp), [(1, 0.6)])
     face(dale, 1, BEAM); face(dale, 44, WINK); face(dale, 54, BEAM)
-    cam = Cam(lens=35, loc=tuple(camp), target=(0.0, 2.75, 1.35))
-    cam.key(1, loc=tuple(camp)); cam.key(n, loc=tuple(camp + Vector((0.0, -0.3, -0.02))))
+    cam = Cam(lens=30, loc=tuple(camp), target=(DOOR_X, 1.5, 1.4))
+    cam.key(1, loc=tuple(camp)); cam.key(n, loc=tuple(camp + Vector((0.0, -0.25, -0.02))))
     face_light(cam, energy=16, size=1.0)
-    hearts(cam, head(dale) + Vector((0, 0.05, 0.3)), n, count=5, f0=44, seed=19, size=0.1)
+    hearts(cam, head(dale) + Vector((0, -0.05, 0.3)), n, count=5, f0=44, seed=19, size=0.1)
     return n
+
+
