@@ -3,7 +3,7 @@
 ## START HERE (new account / new AI session)
 
 You are continuing a finished, working pipeline. **Do not redesign anything and do not rewrite the pipeline.**
-Episodes 1-17 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep17/`).**
+Episodes 1-21 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep21/`).**
 
 **Step 1: get the code.** Branch `claude/character-setup-lineup-4cq7u3` of the user's GitHub repo
 `my-first-website.`; the project is `animation/larry/`. If you cannot reach the repo, the user uploads
@@ -136,6 +136,13 @@ Never create a new character or a new tool: costumes and props are scene objects
   in the garden, "HERE LIES DALE. FINALLY."; 3 days later the dirt moves; vote: is Dale really dead?
 - Ep17 part 2: family dinner with your crush (`wife` model); Dale is at the table and only you can see him; he throws
   your crush out of the window; Larry blows up the house with a tank; they lock you in their basement and cuddle you.
+- Ep18 "He's Just Shy" (Dale's POV: you are Dale, your baby hates you), Ep19 "Barking Mailbox" (what-to-do-if short,
+  Dale cameo), Ep20 "Dear Santa" (Dale's POV at Christmas: Santa, i.e. Larry in costume, kidnaps your baby for you).
+- Ep21 "Til Death Do Us Larry" (feat. Semi Genius): to escape Larry and Dale you marry Semi Genius (an Instagram
+  creator, 100K followers, "smartest man alive", signature words "fuck" and "Except"; never call him the user's
+  brother); every plan fails, Dale hacks the license and you marry Larry in a graveyard. Semi Genius is the one
+  character built in code (`ep21/semi_genius.py`, from `ref/semi_genius.jpg`) at the user's request; voices from the
+  ElevenLabs connector (narration "Mike", Semi Genius "Todd - Clear, Engaging and Educational").
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
