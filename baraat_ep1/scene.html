@@ -44,6 +44,7 @@
 <div id="wm">IG : theoddflickhindi</div></div>
 <script src="lib/three.min.js"></script>
 <script src="build/timeline.js"></script>
+<script src="assets/phone_screens.js" onerror="0"></script>
 <script src="pinky.js"></script>
 <script>
 const W=720,H=1280,SS=2,FPS=30;
@@ -424,33 +425,67 @@ function makeHand(s){const g=new THREE.Group();g.position.set(s*0.2,-0.44,-0.33)
   const t2=new THREE.Group();t2.position.set(0,0,-0.034);t2.rotation.y=s*0.35;t1.add(t2);cap(0.0115,0.02,HAND,0,0,-0.013,t2).rotation.x=Math.PI/2;
   g.rotation.y=s*0.7;g.rotation.x=0.32;g.rotation.z=-s*0.12;return g}
 const hands=[makeHand(-1),makeHand(1)];
-const pc=document.createElement('canvas');pc.width=400;pc.height=820;const x2=pc.getContext('2d');
-const ptex=new THREE.CanvasTexture(pc);ptex.colorSpace=THREE.SRGBColorSpace;
+// ---------- phone: Pro-Max style (titanium frame, Dynamic Island), screen = canvas (+ optional generated images) ----------
+const SW=640,SH=1404;                                   // screen canvas (matches 0.0716 x 0.157 m display)
+const pc=document.createElement('canvas');pc.width=SW;pc.height=SH;const x2=pc.getContext('2d');
+const ptex=new THREE.CanvasTexture(pc);ptex.colorSpace=THREE.SRGBColorSpace;ptex.anisotropy=8;
+const PIMG={};                                           // generated screens from assets/phone_screens.js (if present)
+if(window.PHONE_SCREENS)for(const k in window.PHONE_SCREENS){const im=new Image();im.src=window.PHONE_SCREENS[k];PIMG[k]=im;}
+function coverDraw(im){const ia=im.width/im.height,ca=SW/SH;let sw=im.width,sh=im.height,sx=0,sy=0;
+  if(ia>ca){sw=im.height*ca;sx=(im.width-sw)/2}else{sh=im.width/ca;sy=(im.height-sh)/2}x2.drawImage(im,sx,sy,sw,sh,0,0,SW,SH)}
+function rr(x,y,w,h,r){x2.beginPath();x2.roundRect(x,y,w,h,r)}
+function island(t,state,lvl){const w=state==='call'?250:200,h=58,x=SW/2-w/2,y=26;x2.fillStyle='#000';rr(x,y,w,h,29);x2.fill();
+  if(state==='call'){x2.fillStyle='#2fd06a';rr(x+18,y+19,22,20,6);x2.fill();
+    for(let i=0;i<6;i++){const hh=6+lvl*26*Math.abs(Math.sin(i*1.9+t*10));x2.fillStyle='#2fd06a';rr(x+w-30-i*9,y+h/2-hh/2,5,hh,2);x2.fill();}}}
 function drawPhone(state,t,lvl){
-  const gr=x2.createLinearGradient(0,0,0,820);gr.addColorStop(0,state==='ring'?'#2b1840':'#10202b');gr.addColorStop(1,'#07090f');
-  x2.fillStyle=gr;x2.fillRect(0,0,400,820);x2.textAlign='center';
-  x2.fillStyle='#ddd';x2.font='600 18px Poppins';x2.textAlign='left';x2.fillText('11:58',22,30);x2.textAlign='right';x2.fillText('18%',378,30);x2.textAlign='center';
-  if(state==='ring'){const p=(t*1.4)%1;x2.strokeStyle=`rgba(255,255,255,${0.5*(1-p)})`;x2.lineWidth=4;x2.beginPath();x2.arc(200,250,70+p*55,0,7);x2.stroke();}
-  x2.fillStyle='#e7a3b8';x2.beginPath();x2.arc(200,250,66,0,7);x2.fill();
-  x2.fillStyle='#5a1830';x2.font='800 70px Poppins';x2.fillText('M',200,275);
-  x2.fillStyle='#fff';x2.font='700 44px Poppins, "Noto Color Emoji"';x2.fillText('Mummy ❤️',200,390);
-  x2.fillStyle='#b9c3cc';x2.font='500 22px Poppins';
-  if(state==='ring'){x2.fillText('incoming call…',200,430);
-    x2.fillStyle='#e5394a';x2.beginPath();x2.arc(110,690,44,0,7);x2.fill();x2.fillStyle='#2fbf62';x2.beginPath();x2.arc(290,690+Math.sin(t*12)*5,44,0,7);x2.fill();
-    x2.fillStyle='#fff';x2.font='600 18px Poppins';x2.fillText('Decline',110,762);x2.fillText('Accept',290,762);
-    x2.font='34px "Noto Color Emoji"';x2.fillText('📞',290,703+Math.sin(t*12)*5);x2.fillText('📵',110,703);}
-  else{const s=Math.floor(t);x2.fillText('00:'+String(s).padStart(2,'0'),200,430);
-    for(let i=0;i<15;i++){const h=8+lvl*70*Math.abs(Math.sin(i*1.7+t*9));x2.fillStyle='#4fd18b';x2.fillRect(95+i*15,520-h/2,8,h);}
-    x2.fillStyle='#e5394a';x2.beginPath();x2.arc(200,690,44,0,7);x2.fill();x2.fillStyle='#fff';x2.font='34px "Noto Color Emoji"';x2.fillText('📵',200,703);}
-  ptex.needsUpdate=true;}
+  x2.save();x2.fillStyle='#000';x2.fillRect(0,0,SW,SH);rr(0,0,SW,SH,92);x2.clip();
+  const img=PIMG[state==='ring'?'incoming':'active'];
+  if(img&&img.complete&&img.width){coverDraw(img);}
+  else{ // built-in iOS-style call screen
+    const gr=x2.createLinearGradient(0,0,0,SH);gr.addColorStop(0,'#4a1426');gr.addColorStop(0.55,'#2a1238');gr.addColorStop(1,'#0c0814');x2.fillStyle=gr;x2.fillRect(0,0,SW,SH);
+    for(let i=0;i<14;i++){const bx=(i*173)%SW,by=180+(i*331)%1000,br=30+(i%4)*18;const rg=x2.createRadialGradient(bx,by,0,bx,by,br);
+      rg.addColorStop(0,'rgba(255,190,120,0.18)');rg.addColorStop(1,'rgba(255,190,120,0)');x2.fillStyle=rg;x2.fillRect(bx-br,by-br,br*2,br*2);}
+    x2.fillStyle='#fff';x2.font='600 30px Poppins';x2.textAlign='left';x2.fillText('11:58',58,72);
+    x2.textAlign='right';x2.fillStyle='#ff4d4d';rr(518,50,50,24,7);x2.fill();x2.fillStyle='#fff';x2.font='700 17px Poppins';x2.textAlign='center';x2.fillText('18',543,68);
+    x2.fillStyle='#fff';for(let i=0;i<4;i++){rr(440+i*12,72-10-i*6,8,10+i*6,2);x2.fill();}
+    x2.textAlign='center';
+    if(state==='ring'){x2.fillStyle='#e7a3b8';x2.beginPath();x2.arc(SW/2,400,120,0,7);x2.fill();x2.fillStyle='#5a1830';x2.font='800 120px Poppins';x2.fillText('M',SW/2,442);}
+    x2.fillStyle='#fff';x2.font='700 74px Poppins, "Noto Color Emoji"';x2.fillText('Mummy ❤️',SW/2,state==='ring'?640:300);
+    x2.fillStyle='rgba(255,255,255,0.65)';x2.font='500 34px Poppins';
+    if(state==='ring'){x2.fillText('mobile',SW/2,692);
+      [[170,'#ff3b30','Decline'],[470,'#34c759','Accept']].forEach(([cx,c,lab],k)=>{const yy=1180+(k?Math.sin(t*14)*6:0);
+        x2.fillStyle=c;x2.beginPath();x2.arc(cx,yy,78,0,7);x2.fill();x2.fillStyle='#fff';x2.font='600 28px Poppins';x2.fillText(lab,cx,yy+120);
+        x2.font='60px "Noto Color Emoji"';x2.fillText(k?'📞':'📵',cx,yy+22);});}
+    else{const labs=['mute','keypad','speaker','add call','video','contacts'];
+      labs.forEach((lb,i)=>{const cx=150+(i%3)*170,cy=640+Math.floor(i/3)*230;x2.fillStyle='rgba(255,255,255,0.16)';x2.beginPath();x2.arc(cx,cy,72,0,7);x2.fill();
+        x2.fillStyle='#fff';x2.font='600 26px Poppins';x2.fillText(lb,cx,cy+112);});
+      x2.fillStyle='#ff3b30';x2.beginPath();x2.arc(SW/2,1190,82,0,7);x2.fill();x2.font='60px "Noto Color Emoji"';x2.fillStyle='#fff';x2.fillText('📵',SW/2,1212);}
+  }
+  // live overlays (timer + voice wave on the active call; ring pulse handled by phone vibration)
+  if(state==='call'){x2.textAlign='center';x2.fillStyle='rgba(255,255,255,0.85)';x2.font='500 36px Poppins';
+    const s=Math.floor(t);x2.fillText('00:'+String(s).padStart(2,'0'),SW/2,window.PHONE_TIMER_Y||352);}
+  island(t,state,lvl);x2.restore();ptex.needsUpdate=true;}
 const phone=new THREE.Group();cam.add(phone);phone.visible=false;
-rbox(0.078,0.158,0.01,0.009,0x15161a,0,0,0,phone);
-add(new THREE.PlaneGeometry(0.07,0.146),new THREE.MeshBasicMaterial({map:ptex}),0,0,0.0052,phone);
-{const ph=new THREE.Group();ph.position.set(0.006,-0.04,-0.012);phone.add(ph);
- rbox(0.08,0.095,0.03,0.014,HAND,0.004,-0.006,-0.012,ph);
- for(let i=0;i<3;i++){const f=cap(0.0115,0.03,HAND,0.044,0.03-i*0.026,0.0,ph);f.rotation.z=Math.PI/2+0.25;f.rotation.y=-0.5;}
- cap(0.013,0.042,HAND,-0.038,0.0,0.006,ph).rotation.z=-0.6;
- const psl=add(new THREE.CylinderGeometry(0.048,0.07,0.42,18),L(SLEEVE),0.06,-0.21,0.02,ph);psl.rotation.z=0.45;psl.rotation.x=-0.25;}
+{const TI=L(0x9b958c),GL=BASIC(0x040405);
+ rbox(0.0776,0.163,0.0083,0.0115,TI,0,0,0,phone);                                          // titanium frame
+ rbox(0.0758,0.1612,0.0012,0.011,GL,0,0,0.0037,phone);                                    // front glass / bezel
+ add(new THREE.PlaneGeometry(0.0716,0.157),new THREE.MeshBasicMaterial({map:ptex}),0,0,0.00445,phone);   // display
+ [[-1,0.051,0.007],[-1,0.033,0.015],[-1,0.014,0.015],[1,0.028,0.022],[1,-0.026,0.012]].forEach(([sd,y,h],k)=>
+   rbox(0.0016,h,0.0028,0.0007,k===4?L(0x3a3a40):TI,sd*0.0392,y,0,phone));                // action, volume, power, camera control
+}
+// right hand gripping the phone: palm behind, fingers curl round the left edge, thumb along the right edge
+{const ph=new THREE.Group();phone.add(ph);const SK=HAND,NL=L(NAIL);const P=(x,y,z)=>new THREE.Vector3(x,y,z);
+ rbox(0.07,0.082,0.028,0.013,SK,0.004,-0.05,-0.021,ph);                                    // palm
+ sph(0.034,SK,0.0,-0.035,-0.026,ph).scale.set(1.05,1.2,0.5);
+ [[0.004,0.0086],[-0.017,0.009],[-0.038,0.0086],[-0.058,0.0076]].forEach(([y,r],k)=>{        // fingers: angled, tight round the edge
+   const a=P(-0.008,y-0.016,-0.0235),b=P(-0.0392,y-0.002,-0.0105),c=P(-0.0372,y+0.006,0.0054);
+   limb(a,b,r,SK,ph);limb(b,c,r*0.92,SK,ph);
+   const n=sph(r*0.6,NL,c.x+0.0012,c.y+0.0015,c.z+0.0032,ph);n.scale.set(0.85,1.15,0.35);});
+ {const a=P(0.026,-0.082,-0.011),b=P(0.0405,-0.06,-0.0015),c=P(0.0372,-0.033,0.0058);        // thumb along the right edge
+  limb(a,b,0.0118,SK,ph);limb(b,c,0.0104,SK,ph);const n=sph(0.0068,NL,c.x-0.0005,c.y+0.0035,c.z+0.0028,ph);n.scale.set(1,1.25,0.35);}
+ limb(P(0.012,-0.086,-0.024),P(0.024,-0.128,-0.034),0.026,SK,ph);                           // wrist
+ const cf=add(new THREE.CylinderGeometry(0.034,0.034,0.03,20),L(0x7d1420),0.027,-0.14,-0.037,ph);cf.rotation.z=0.3;cf.rotation.x=-0.25;
+ const psl=add(new THREE.CylinderGeometry(0.036,0.07,0.42,18),L(SLEEVE),0.075,-0.33,-0.07,ph);psl.rotation.z=0.33;psl.rotation.x=-0.25;}
 
 // =============== LIGHTS ===============
 const moon=new THREE.DirectionalLight(0x9fb4ff,0.35);moon.position.set(8,10,-6);scene.add(moon);
@@ -536,7 +571,8 @@ function draw(t){
     const d=hv.clone().sub(pos);rig.position.copy(pos);rig.rotation.set(Math.atan2(d.y,Math.hypot(d.x,d.z)),Math.atan2(-d.x,-d.z),0);body.visible=false;}
   // ---- phone ----
   const pu=sm(T.ringOn-0.05,T.ringOn+0.55,t)-sm(T.phoneDown,T.phoneDown+0.5,t);phone.visible=pu>0.001;
-  phone.position.set(0.012+(1-pu)*0.06,-0.08-(1-pu)*0.3,-0.205);phone.rotation.set(-0.36+(1-pu)*0.6,-0.06,0.07+nz(t,1.1)*0.02);
+  const vib2=(t>T.ringOn&&t<T.accept-0.1)?Math.sin(t*95)*0.0011*(Math.sin(t*6)>0?1:0):0;
+  phone.position.set(0.012+(1-pu)*0.06+vib2,-0.08-(1-pu)*0.3,-0.205);phone.rotation.set(-0.36+(1-pu)*0.6,-0.06,0.07+nz(t,1.1)*0.02);
   hands[1].position.set(0.2,-0.44-pu*0.3+nz(t+3,1.4)*0.006,-0.33+pu*0.35);
   if(phone.visible){if(t<T.accept)drawPhone('ring',t,0);else drawPhone('call',t-T.accept,lineAt(t,'mummy'));}
   // ---- characters ----
