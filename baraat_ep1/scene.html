@@ -47,7 +47,7 @@
 <script src="assets/phone_screens.js" onerror="0"></script>
 <script src="pinky.js"></script>
 <script>
-const W=720,H=1280,SS=2,FPS=30;
+const W=720,H=1280,SS=1.4,FPS=30;
 const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false,preserveDrawingBuffer:true});
 renderer.setPixelRatio(1);renderer.setSize(W,H);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x070a1a);
@@ -506,7 +506,7 @@ const brideL=new THREE.PointLight(0xffd0c0,0,1.1,1.5);brideL.position.set(1.62,1
 const head=new THREE.SpotLight(0xfff1d6,0,22,0.55,0.6,1.0);head.position.set(0,0.3,-5.8);head.target.position.set(0,-0.45,-16);scene.add(head,head.target);
 
 // =============== POST: outlines + fisheye + grade ===============
-const RW=W*SS,RH=H*SS;
+const RW=Math.round(W*SS),RH=Math.round(H*SS);
 const rtC=new THREE.WebGLRenderTarget(RW,RH);rtC.depthTexture=new THREE.DepthTexture(RW,RH);
 const rtN=new THREE.WebGLRenderTarget(RW,RH);const normMat=new THREE.MeshNormalMaterial();
 const post=new THREE.ShaderMaterial({
@@ -669,7 +669,7 @@ function camSpeed(t){const d=1/60;const a=camAt(t-d),b=camAt(t+d);
   const lr=x=>sm(T.brake,T.brake+0.25,x)*(1-sm(T.brake+0.3,T.stop+0.6,x));
   return (Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])+Math.abs(lr(t+d)-lr(t-d))*0.3)/(2*d)}
 window.renderAt=function(t){
-  const v=camSpeed(t);const N=v>1.2?7:v>0.35?5:1;const shutter=0.5/FPS;
+  const v=camSpeed(t);const N=v>1.2?5:v>0.35?3:1;const shutter=0.5/FPS;
   for(let k=0;k<N;k++){const tk=N===1?t:t+(k/(N-1)-0.5)*shutter;draw(tk);
     mbX.globalAlpha=k===0?1:1/(k+1);mbX.drawImage(glC,0,0);}
   mbX.globalAlpha=1;overlays(t);};
