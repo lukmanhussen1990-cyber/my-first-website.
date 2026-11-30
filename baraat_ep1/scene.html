@@ -433,14 +433,19 @@ const PIMG={};                                           // generated screens fr
 if(window.PHONE_SCREENS)for(const k in window.PHONE_SCREENS){const im=new Image();im.src=window.PHONE_SCREENS[k];PIMG[k]=im;}
 function coverDraw(im){const ia=im.width/im.height,ca=SW/SH;let sw=im.width,sh=im.height,sx=0,sy=0;
   if(ia>ca){sw=im.height*ca;sx=(im.width-sw)/2}else{sh=im.width/ca;sy=(im.height-sh)/2}x2.drawImage(im,sx,sy,sw,sh,0,0,SW,SH)}
+function fitSplit(im,split){const k=SW/im.width,topH=split*im.height*k,botSrc=(1-split)*im.height,botH=botSrc*k,gap=SH-topH-botH;
+  if(gap<0){coverDraw(im);return}
+  x2.drawImage(im,0,0,im.width,split*im.height,0,0,SW,topH);
+  x2.drawImage(im,0,split*im.height-24,im.width,48,0,topH-1,SW,gap+2);                // extend the blurred background in the empty middle
+  x2.drawImage(im,0,split*im.height,im.width,botSrc,0,SH-botH,SW,botH);}
 function rr(x,y,w,h,r){x2.beginPath();x2.roundRect(x,y,w,h,r)}
-function island(t,state,lvl){const w=state==='call'?250:200,h=58,x=SW/2-w/2,y=26;x2.fillStyle='#000';rr(x,y,w,h,29);x2.fill();
-  if(state==='call'){x2.fillStyle='#2fd06a';rr(x+18,y+19,22,20,6);x2.fill();
-    for(let i=0;i<6;i++){const hh=6+lvl*26*Math.abs(Math.sin(i*1.9+t*10));x2.fillStyle='#2fd06a';rr(x+w-30-i*9,y+h/2-hh/2,5,hh,2);x2.fill();}}}
+function island(t,state,lvl){const w=state==='call'?178:124,h=36,x=SW/2-w/2,y=10;x2.fillStyle='#000';rr(x,y,w,h,18);x2.fill();
+  if(state==='call'){x2.fillStyle='#2fd06a';rr(x+12,y+11,15,14,4);x2.fill();
+    for(let i=0;i<6;i++){const hh=4+lvl*18*Math.abs(Math.sin(i*1.9+t*10));x2.fillStyle='#2fd06a';rr(x+w-20-i*7,y+h/2-hh/2,4,hh,2);x2.fill();}}}
 function drawPhone(state,t,lvl){
   x2.save();x2.fillStyle='#000';x2.fillRect(0,0,SW,SH);rr(0,0,SW,SH,92);x2.clip();
   const img=PIMG[state==='ring'?'incoming':'active'];
-  if(img&&img.complete&&img.width){coverDraw(img);}
+  if(img&&img.complete&&img.width){fitSplit(img,0.335);}
   else{ // built-in iOS-style call screen
     const gr=x2.createLinearGradient(0,0,0,SH);gr.addColorStop(0,'#4a1426');gr.addColorStop(0.55,'#2a1238');gr.addColorStop(1,'#0c0814');x2.fillStyle=gr;x2.fillRect(0,0,SW,SH);
     for(let i=0;i<14;i++){const bx=(i*173)%SW,by=180+(i*331)%1000,br=30+(i%4)*18;const rg=x2.createRadialGradient(bx,by,0,bx,by,br);
@@ -463,7 +468,8 @@ function drawPhone(state,t,lvl){
   }
   // live overlays (timer + voice wave on the active call; ring pulse handled by phone vibration)
   if(state==='call'){x2.textAlign='center';x2.fillStyle='rgba(255,255,255,0.85)';x2.font='500 36px Poppins';
-    const s=Math.floor(t);x2.fillText('00:'+String(s).padStart(2,'0'),SW/2,window.PHONE_TIMER_Y||352);}
+    const s=Math.floor(t);const hasImg=PIMG.active&&PIMG.active.width;x2.font=hasImg?'500 34px Poppins':'500 36px Poppins';
+    x2.fillText('00:'+String(s).padStart(2,'0'),SW/2,hasImg?276:352);}
   island(t,state,lvl);x2.restore();ptex.needsUpdate=true;}
 const phone=new THREE.Group();cam.add(phone);phone.visible=false;
 {const TI=L(0x9b958c),GL=BASIC(0x040405);
