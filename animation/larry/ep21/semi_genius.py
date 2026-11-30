@@ -1,17 +1,22 @@
-"""Semi Genius, built in code (the user's request): the low-poly mascot from ref/semi_genius.jpg - faceted tan head,
-brown bowl cut, black slit eyes, a box nose, a flat mouth, a long neck, a blue blocky shirt - plus his half-lit light
-bulb. No MakeHuman, no armature: blocks on a hierarchy of pivots, animated by keying the pivots.
-Facing -Y (like every character in the series); his left is +X."""
+"""Semi Genius, built in code (the user's request): the low-poly mascot from ref/semi_genius.jpg - a big faceted tan
+head, a brown bowl cut with a flat edge, black upright eyes, a box nose, a flat mouth, a long thick neck, a blue blocky
+shirt - plus his half-lit light bulb. No MakeHuman, no armature: blocks on a hierarchy of pivots, animated by keying the
+pivots. Colours from the image (linear, a little deeper so they survive bright lighting). Facing -Y (like every
+character in the series); his left is +X.
+About 1.85 m tall (SCALE), most of the extra height is the head."""
 import bpy, bmesh, math, random
 from mathutils import Vector
 import lib
 from lib import empty, mat_flat, key_loc, key_rot, key_scale
 
-SKIN = (0.88, 0.69, 0.52)
-HAIR = (0.36, 0.21, 0.12)
-SHIRT = (0.16, 0.48, 0.86)
-PANTS = (0.16, 0.18, 0.27)
-SHOES = (0.2, 0.12, 0.07)
+SKIN = (0.66, 0.36, 0.17)        # deeper than the image's pixels: bright scenes and the AgX view lift and wash them out
+HAIR = (0.11, 0.04, 0.014)
+SHIRT = (0.012, 0.13, 0.55)
+PANTS = (0.03, 0.035, 0.07)
+SHOES = (0.06, 0.035, 0.02)
+R = 0.2                     # skull radius (before SCALE)
+SCALE = 0.92
+HIPS_Z = 0.82
 
 
 def _flat(o):
@@ -19,21 +24,25 @@ def _flat(o):
         p.use_smooth = False
 
 
-def _block(name, size, loc, mat, parent, bevel=0.0):
+def _block(name, size, loc, mat, parent, bevel=0.0, rot=(0, 0, 0)):
     b = lib.box(name, size, loc, mat, bevel=bevel)
     if bevel:
         b.modifiers["bevel"].segments = 1
     b.parent = parent
+    b.rotation_euler = tuple(math.radians(a) for a in rot)
     _flat(b)
     return b
 
 
-def _ico(name, r, loc, mat, parent, sub=2, scale=(1, 1, 1), keep_above=None):
+def _ico(name, r, loc, mat, parent, sub=2, scale=(1, 1, 1), cut=None):
+    """Faceted ico sphere; cut = (plane_no, keep_side) bisects it with a flat edge through `cut_co`."""
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=r, location=(0, 0, 0))
     o = bpy.context.object; o.name = name
-    if keep_above is not None:
+    if cut is not None:
+        co, no, clear_inner = cut
         bm = bmesh.new(); bm.from_mesh(o.data)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < keep_above], context="VERTS")
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no,
+                               clear_inner=clear_inner, clear_outer=not clear_inner)
         bm.to_mesh(o.data); bm.free()
     o.scale = scale
     o.data.materials.append(mat); _flat(o)
@@ -42,16 +51,16 @@ def _ico(name, r, loc, mat, parent, sub=2, scale=(1, 1, 1), keep_above=None):
 
 
 class SemiGenius:
-    def __init__(self, loc=(0, 0, 0), rot_z=0.0, name="semi"):
+    def __init__(self, loc=(0, 0, 0), rot_z=0.0, name="semi", scale=SCALE):
         self.name = name
         skin = mat_flat("sg_skin", SKIN, rough=0.75)
         hair = mat_flat("sg_hair", HAIR, rough=0.8)
         shirt = mat_flat("sg_shirt", SHIRT, rough=0.7)
         pants = mat_flat("sg_pants", PANTS, rough=0.8)
         shoes = mat_flat("sg_shoes", SHOES, rough=0.6)
-        black = mat_flat("sg_black", (0.01, 0.01, 0.01), rough=0.4)
+        black = mat_flat("sg_black", (0.005, 0.005, 0.005), rough=0.4)
         self.root = root = empty(name)
-        self.hips = h = empty(f"{name}_hips"); h.parent = root; h.location = (0, 0, 0.82)
+        self.hips = h = empty(f"{name}_hips"); h.parent = root; h.location = (0, 0, HIPS_Z)
         _block(f"{name}_pelvis", (0.4, 0.24, 0.16), (0, 0, 0.02), pants, h, bevel=0.02)
         self.leg, self.knee = {}, {}
         for side, sx in (("L", 1), ("R", -1)):
@@ -64,20 +73,21 @@ class SemiGenius:
         self.torso = t = empty(f"{name}_torso"); t.parent = h; t.location = (0, 0, 0.08)
         _block(f"{name}_shirt", (0.46, 0.27, 0.5), (0, 0, 0.25), shirt, t, bevel=0.035)
         for side, sx in (("L", 1), ("R", -1)):
-            s = _block(f"{name}_shoulder{side}", (0.16, 0.28, 0.09), (sx * 0.2, 0, 0.47), shirt, t, bevel=0.02)
-            s.rotation_euler = (0, math.radians(sx * 22), 0)
+            _block(f"{name}_shoulder{side}", (0.16, 0.28, 0.09), (sx * 0.2, 0, 0.47), shirt, t, bevel=0.02, rot=(0, sx * 22, 0))
         self.head = hd = empty(f"{name}_head"); hd.parent = t; hd.location = (0, 0, 0.5)
-        lib.cylinder(f"{name}_neck", 0.055, 0.17, (0, 0, 0.07), skin, verts=8).parent = hd
-        _flat(bpy.data.objects[f"{name}_neck"])
-        hc = Vector((0, 0, 0.33))                                         # head centre
-        _ico(f"{name}_skull", 0.165, hc, skin, hd, scale=(1.0, 0.95, 1.06))
-        _ico(f"{name}_hair", 0.176, hc + Vector((0, 0.008, 0.012)), hair, hd, scale=(1.03, 1.0, 1.06), keep_above=0.03)
+        nk = lib.cylinder(f"{name}_neck", 0.085, 0.2, (0, 0, 0.08), skin, verts=8); nk.parent = hd; _flat(nk)
+        self.hc = hc = Vector((0, 0, 0.35))                                   # head centre (head pivot space)
+        _ico(f"{name}_skull", R, hc, skin, hd, scale=(1.0, 0.95, 1.03))
+        # bowl cut: a dome cut flat at 0.5 R above the head centre, a little wider than the skull, up to 1.3 R
+        _ico(f"{name}_hair", 1.1 * R, hc + Vector((0, 0.004, 0.2 * R)), hair, hd, scale=(1.0, 0.97, 1.0),
+             cut=((0, 0, 0.3 * R), (0, 0, 1), True))
         self.eyes = []
-        for sx in (1, -1):
-            e = _block(f"{name}_eye{sx}", (0.034, 0.012, 0.056), hc + Vector((sx * 0.062, -0.158, -0.012)), black, hd)
+        for sx in (1, -1):                                                    # upright black slabs, 26 deg round the head
+            e = _block(f"{name}_eye{sx}", (0.044, 0.02, 0.058), hc + Vector((sx * 0.087, -0.165, -0.03)), black, hd,
+                       rot=(0, 0, sx * 26))
             self.eyes.append(e)
-        _block(f"{name}_nose", (0.045, 0.06, 0.055), hc + Vector((0.0, -0.172, -0.055)), skin, hd)
-        self.mouth = _block(f"{name}_mouth", (0.075, 0.012, 0.016), hc + Vector((0.0, -0.152, -0.112)), black, hd)
+        _block(f"{name}_nose", (0.068, 0.075, 0.078), hc + Vector((0.0, -0.187, -0.092)), skin, hd)
+        self.mouth = _block(f"{name}_mouth", (0.074, 0.02, 0.016), hc + Vector((0.0, -0.133, -0.148)), black, hd, rot=(40, 0, 0))
         self.arm, self.elbow, self.hand = {}, {}, {}
         for side, sx in (("L", 1), ("R", -1)):
             ap = empty(f"{name}_arm{side}"); ap.parent = t; ap.location = (sx * 0.285, 0, 0.43)
@@ -88,25 +98,22 @@ class SemiGenius:
             _block(f"{name}_palm{side}", (0.1, 0.06, 0.11), (0, 0, -0.03), skin, hp, bevel=0.01)
             self.arm[side], self.elbow[side], self.hand[side] = ap, ep, hp
         self._bulb(hd, hc)
-        root.location = loc; root.rotation_euler = (0, 0, math.radians(rot_z))
+        root.location = loc; root.rotation_euler = (0, 0, math.radians(rot_z)); root.scale = (scale, scale, scale)
         for p in (h, t, hd, *self.leg.values(), *self.knee.values(), *self.arm.values(), *self.elbow.values()):
             p.rotation_mode = "XYZ"
 
     def _bulb(self, hd, hc):
-        """His trademark light bulb, floating above-right of his head: half white (lights up), half grey."""
+        """His trademark light bulb, floating above-right of his head: half white (lights up), half grey, a metal screw
+        base with a dark tip, three white rays."""
         name = self.name
-        self.bulb = b = empty(f"{name}_bulb"); b.parent = hd; b.location = hc + Vector((0.24, 0.0, 0.33))
+        self.bulb = b = empty(f"{name}_bulb"); b.parent = hd; b.location = hc + Vector((0.27, 0.0, 0.32))
         self.bulb_glow = mat_flat("sg_bulbwhite", (0.97, 0.97, 0.95), rough=0.4, emit=(1.0, 0.97, 0.8), emit_strength=0.0)
-        grey = mat_flat("sg_bulbgrey", (0.45, 0.47, 0.5), rough=0.45)
-        metal = mat_flat("sg_bulbmetal", (0.72, 0.73, 0.75), metal=0.6, rough=0.35)
-        dark = mat_flat("sg_bulbtip", (0.15, 0.15, 0.17), rough=0.5)
+        grey = mat_flat("sg_bulbgrey", (0.16, 0.17, 0.2), rough=0.45)
+        metal = mat_flat("sg_bulbmetal", (0.6, 0.61, 0.63), metal=0.6, rough=0.35)
+        dark = mat_flat("sg_bulbtip", (0.03, 0.03, 0.035), rough=0.5)
         for half, mat in (("w", self.bulb_glow), ("g", grey)):
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.1, location=(0, 0, 0))
-            o = bpy.context.object; o.name = f"{name}_bulb{half}"
-            bm = bmesh.new(); bm.from_mesh(o.data)
-            kill = [v for v in bm.verts if (v.co.x > 0.002 if half == "w" else v.co.x < -0.002)]
-            bmesh.ops.delete(bm, geom=kill, context="VERTS"); bm.to_mesh(o.data); bm.free()
-            o.scale = (1.0, 1.0, 1.12); o.data.materials.append(mat); _flat(o); o.parent = b
+            o = _ico(f"{name}_bulb{half}", 0.1, (0, 0, 0), mat, b, scale=(1.0, 1.0, 1.12),
+                     cut=((0, 0, 0), (1, 0, 0), half == "g"))
         for k, (r, z) in enumerate(((0.06, -0.12), (0.055, -0.155), (0.05, -0.185))):
             c = lib.cylinder(f"{name}_bulbbase{k}", r, 0.035, (0, 0, z), metal, verts=10); c.parent = b; _flat(c)
         bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.035, depth=0.04, location=(0, 0, -0.22), rotation=(math.pi, 0, 0))
@@ -118,6 +125,12 @@ class SemiGenius:
             r = lib.box(f"{name}_ray{k}", (0.11, 0.025, 0.035), (0.2 * math.cos(a), 0, 0.2 * math.sin(a) + 0.03), white)
             r.rotation_euler = (0, -a, 0); r.parent = self.rays
         self.light(1, False)
+
+    # ------------------------------------------------------------------ queries
+    def head_world(self):
+        """World position of the centre of his head (current frame)."""
+        bpy.context.view_layer.update()
+        return self.head.matrix_world @ self.hc
 
     # ------------------------------------------------------------------ animation helpers
     def rot(self, pivot, frame, deg, interp="BEZIER"):
@@ -171,7 +184,7 @@ class SemiGenius:
             self.rot(self.arm[side], f, (0, 0, 0)); self.rot(self.elbow[side], f, (0, 0, 0))
 
     def phone_up(self, f, side="R"):
-        """Phone held up in front of his face (selfie / showing the screen)."""
+        """Phone held up in front of his face (selfie / filming)."""
         self.rot(self.arm[side], f, (-75, 10 if side == "R" else -10, 0)); self.rot(self.elbow[side], f, (-65, 0, 0))
 
     def show_phone(self, f, side="R"):
@@ -179,8 +192,9 @@ class SemiGenius:
         self.rot(self.arm[side], f, (-80, 15 if side == "R" else -15, 0)); self.rot(self.elbow[side], f, (-15, 0, 0))
 
     def head_tap(self, f, side="R"):
-        """Finger to his temple: pure intellect."""
-        self.rot(self.arm[side], f, (-40, 55 if side == "R" else -55, 0)); self.rot(self.elbow[side], f, (-125, 0, 0))
+        """Hand to his temple: pure intellect (upper arm out and up, forearm folded back to the side of his head)."""
+        sx = 1 if side == "R" else -1
+        self.rot(self.arm[side], f, (-15, sx * 150, 0)); self.rot(self.elbow[side], f, (0, sx * 66, 0))
 
     def pat_pockets(self, f0, f1):
         for i, f in enumerate(range(f0, f1 + 1, 4)):
