@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');const path=require('path');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:720,height:1280}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+path.resolve('scene.html'));await p.waitForFunction('window.ready');
+const r=await p.evaluate(()=>{renderAt(2.3);const v=new THREE.Vector3();const out={};
+  const f=pinky['f-1'];const hand=f.children[f.children.length-1];hand.getWorldPosition(v);out.hand=v.toArray().map(x=>+x.toFixed(3));
+  pinky.mouth.getWorldPosition(v);out.mouth=v.toArray().map(x=>+x.toFixed(3));
+  pinky.arms[0].getWorldPosition(v);out.shoulder=v.toArray().map(x=>+x.toFixed(3));
+  f.getWorldPosition(v);out.elbow=v.toArray().map(x=>+x.toFixed(3));
+  out.armRot=pinky.arms[0].rotation.toArray().slice(0,3).map(x=>+x.toFixed(2));out.fRot=f.rotation.toArray().slice(0,3).map(x=>+x.toFixed(2));
+  out.nkids=f.children.length;return out});
+console.log(JSON.stringify(r));await b.close();})();

@@ -509,7 +509,7 @@ function draw(t){
   const tapB=(TL.dhol[Math.min(TL.dhol.length-1,Math.floor(t*FPS))]||0)*(t<T.brake?1:0);
   fingerJ.forEach(f=>{const tap=(f.i<2&&f.s>0)?tapB*0.35:0;f.p.rotation.x=-0.25-tap-(t>T.brake&&t<T.stop+1?0.25:0);f.d.rotation.x=-0.5-tap*0.6});
   if(window.PORTRAIT){const hv=new THREE.Vector3(),q=new THREE.Quaternion();pinky.head.getWorldPosition(hv);pinky.head.getWorldQuaternion(q);
-    const f=new THREE.Vector3(0,0,1).applyQuaternion(q);const pos=hv.clone().add(f.multiplyScalar(0.42));pos.y+=0.03;
+    const f=new THREE.Vector3(0,0,1).applyQuaternion(q);const pos=hv.clone().add(f.multiplyScalar(0.6));pos.y+=0.03;
     const d=hv.clone().sub(pos);rig.position.copy(pos);rig.rotation.set(Math.atan2(d.y,Math.hypot(d.x,d.z)),Math.atan2(-d.x,-d.z),0);body.visible=false;}
   // ---- phone ----
   const pu=sm(T.ringOn-0.05,T.ringOn+0.55,t)-sm(T.phoneDown,T.phoneDown+0.5,t);phone.visible=pu>0.001;
@@ -546,7 +546,7 @@ function draw(t){
   pinku.arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.set(0,0,s*(0.06+(2.3+0.5*Math.sin(t*w*0.5+(i?0:Math.PI)))*dance));pinku['f'+s].rotation.set(0,0,s*0.5*dance)});
   setMouth(pinku,0.3*dance+0.2*dance*Math.abs(Math.sin(t*5)));pinku.head.rotation.y=(1-dance)*-0.7*sm(T.stop,T.stop+2,t);
   // Pinky (see pinky.js)
-  animatePinky(pinky,t,{dance,scared,sm,T,w});
+  animatePinky(pinky,t,{dance,scared,sm,T,w,camPos:rig.position});
   // seated crowd: turned toward the dance, clapping; after the stop they all stare at the window
   crowd.forEach((c,k)=>{const lookW=sm(T.stop+0.3+k*0.15,T.stop+1.5+k*0.15,t);
     const turn=c.look*dance;c.g.rotation.y=Math.PI+turn*0.45-0.3*lookW;c.head.rotation.set(0.05,turn*0.8-0.6*lookW,0);
