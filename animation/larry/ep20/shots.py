@@ -502,6 +502,9 @@ def sh06():
     h = open_door()
     ep15.door_keys(h, [(1, 80)])
     hide("wreathbow", "wreath20")
+    wb = bpy.data.objects.get("wreathbow")
+    for c in (wb.children_recursive if wb else []):                          # hiding an empty leaves its children
+        c.hide_render = True; c.hide_viewport = True
     bb = baby((DOOR_X, 3.75, 0), rot_z=0)
     idle(bb, n)
     hb = head(bb)
