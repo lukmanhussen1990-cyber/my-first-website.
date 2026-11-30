@@ -5,7 +5,7 @@ const [,,mode,a,b]=process.argv;const FPS=30;
   const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const p=await br.newPage({viewport:{width:720,height:1280},deviceScaleFactor:1});
   p.on('pageerror',e=>console.log('PAGEERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log('CONERR',m.text())});
-  await p.goto('file://'+path.resolve(__dirname,'../scene.html'));await p.waitForFunction('window.ready',null,{timeout:60000});
+  await p.goto('file://'+path.resolve(__dirname,'../scene.html'));if(process.env.HIDE_UI)await p.evaluate('window.HIDE_UI=1');await p.waitForFunction('window.ready',null,{timeout:60000});
   const el=await p.$('#wrap');
   if(mode==='still'){fs.mkdirSync(path.resolve(__dirname,'stills'),{recursive:true});
     for(const t of a.split(',').map(Number)){await p.evaluate(t=>renderAt(t),t);await el.screenshot({path:path.resolve(__dirname,`stills/s_${t}.png`)});}}
