@@ -57,10 +57,13 @@ function add(geo,m,x=0,y=0,z=0,parent=scene){const o=new THREE.Mesh(geo,m);o.pos
 const box=(w,h,d,c,x,y,z,p=scene)=>add(new THREE.BoxGeometry(w,h,d),mat(c),x,y,z,p);
 const cap=(r,l,c,x,y,z,p=scene)=>add(new THREE.CapsuleGeometry(r,l,6,16),mat(c),x,y,z,p);
 const sph=(r,c,x,y,z,p=scene)=>add(new THREE.SphereGeometry(r,24,16),mat(c),x,y,z,p);
-function rboxGeo(w,h,d,r){r=Math.min(r,w/2,h/2,d/2);const g=new THREE.SphereGeometry(r,20,14);const P=g.attributes.position;
-  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);
-    P.setXYZ(i,x+Math.sign(x)*(w/2-r),y+Math.sign(y)*(h/2-r),z+Math.sign(z)*(d/2-r));}
-  P.needsUpdate=true;return g}
+const RBOX_CACHE={};
+function rboxGeo(w,h,d,r){r=Math.min(r,w/2,h/2,d/2);const key=[w,h,d,r].map(v=>v.toFixed(4)).join('_');if(RBOX_CACHE[key])return RBOX_CACHE[key];
+  const g=new THREE.BoxGeometry(1,1,1,7,7,7);const P=g.attributes.position,N=g.attributes.normal,v=new THREE.Vector3();
+  for(let i=0;i<P.count;i++){v.set(P.getX(i),P.getY(i),P.getZ(i)).normalize();N.setXYZ(i,v.x,v.y,v.z);
+    const sx=Math.abs(v.x)<1e-6?0:Math.sign(v.x),sy=Math.abs(v.y)<1e-6?0:Math.sign(v.y),sz=Math.abs(v.z)<1e-6?0:Math.sign(v.z);
+    P.setXYZ(i,v.x*r+sx*(w/2-r),v.y*r+sy*(h/2-r),v.z*r+sz*(d/2-r));}
+  P.needsUpdate=true;N.needsUpdate=true;g.computeBoundingSphere();RBOX_CACHE[key]=g;return g}
 const rbox=(w,h,d,r,c,x,y,z,p=scene)=>add(rboxGeo(w,h,d,r),mat(c),x,y,z,p);
 const sm=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t)};
 const nz=(t,f)=>Math.sin(t*f)*0.5+Math.sin(t*f*2.31+1.7)*0.3+Math.sin(t*f*4.7+0.4)*0.2;
@@ -244,12 +247,32 @@ rbox(0.5,0.12,0.5,0.04,0x3a3a44,0.72,0.5,-4.75,bus);rbox(0.5,0.75,0.1,0.04,0x3a3
 const wheel=add(new THREE.TorusGeometry(0.22,0.025,8,32),L(0x1c1c1f),0.72,1.08,-5.05,bus);wheel.rotation.x=-0.9;
 add(new THREE.CylinderGeometry(0.02,0.02,2.0,8),L(STEEL),-0.2,1.05,-4.3,bus).rotation.z=Math.PI/2;
 // seats
-function seat(x,z){box(0.44,0.06,0.44,0x2c2c32,x,0.38,z,bus);
-  if(Math.abs(x)<0.8){box(0.04,0.36,0.04,0x2c2c32,x-Math.sign(x)*0.19,0.18,z-0.18,bus);box(0.04,0.36,0.04,0x2c2c32,x-Math.sign(x)*0.19,0.18,z+0.18,bus)}
-  rbox(0.44,0.12,0.46,0.045,SEAT,x,0.47,z,bus);
-  const b=rbox(0.44,0.62,0.1,0.045,SEAT,x,0.81,z+0.25,bus);b.rotation.x=0.1;
-  if(z!==0){const tw=rbox(0.37,0.22,0.125,0.035,TOWEL,x,1.0,z+0.272,bus);tw.rotation.x=0.1;}
-  if(Math.abs(x)<0.8){add(new THREE.TorusGeometry(0.05,0.012,6,14,Math.PI),L(STEEL),x-Math.sign(x)*0.2,1.12,z+0.29,bus);}}
+const fabricTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#7d1d2c';g.fillRect(0,0,w,h);g.strokeStyle='rgba(30,4,10,0.35)';g.lineWidth=2;
+  for(let i=-w;i<w*2;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();g.beginPath();g.moveTo(i,h);g.lineTo(i+h,0);g.stroke();}
+  g.fillStyle='rgba(255,210,140,0.10)';for(let y=8;y<h;y+=16)for(let x=8;x<w;x+=16){g.beginPath();g.arc(x,y,1.6,0,7);g.fill();}});
+fabricTex.wrapS=fabricTex.wrapT=THREE.RepeatWrapping;fabricTex.repeat.set(2,2);
+const seatM=new THREE.MeshLambertMaterial({map:fabricTex});
+const towelTex=canvasTex(64,64,(g,w,h)=>{g.fillStyle='#f3f0e8';g.fillRect(0,0,w,h);g.fillStyle='#c8102e';g.fillRect(0,h-9,w,4);g.fillStyle='rgba(0,0,0,0.05)';for(let x=0;x<w;x+=4)g.fillRect(x,0,1,h);});
+const towelM=new THREE.MeshLambertMaterial({map:towelTex});
+const frameM=L(0x2c2c32),shellM=L(0x5a1520);
+function seat(x,z){const aisle=Math.abs(x)<0.8,sx=Math.sign(x);
+  // frame: base plate, legs, footrest bar
+  box(0.42,0.05,0.42,frameM,x,0.385,z,bus);
+  if(aisle){[-0.18,0.18].forEach(dz=>box(0.035,0.36,0.035,frameM,x-sx*0.18,0.18,z+dz,bus));
+    add(new THREE.CylinderGeometry(0.012,0.012,0.4,8),frameM,x-sx*0.18,0.08,z,bus).rotation.x=Math.PI/2;}
+  add(new THREE.CylinderGeometry(0.013,0.013,0.42,8),L(STEEL),x,0.13,z-0.2,bus).rotation.z=Math.PI/2;   // footrest
+  // cushion with a raised front roll
+  rbox(0.43,0.11,0.44,0.045,seatM,x,0.47,z+0.01,bus);
+  rbox(0.43,0.06,0.07,0.028,seatM,x,0.51,z-0.2,bus);
+  // backrest (front padded, rear plastic shell with magazine pocket) + headrest cover
+  const back=new THREE.Group();back.position.set(x,0.81,z+0.25);back.rotation.x=0.1;bus.add(back);
+  rbox(0.43,0.62,0.1,0.045,seatM,0,0,0,back);
+  rbox(0.4,0.5,0.025,0.012,shellM,0,-0.02,0.055,back);
+  rbox(0.32,0.15,0.02,0.01,L(0x47101a),0,-0.14,0.07,back);
+  const tw=rbox(0.37,0.22,0.125,0.035,towelM,0,0.19,0.022,back);
+  // aisle armrest + grab handle
+  if(aisle){rbox(0.05,0.045,0.34,0.02,L(0x3a3a42),x-sx*0.225,0.66,z+0.02,bus);box(0.03,0.16,0.03,frameM,x-sx*0.225,0.57,z+0.13,bus);
+    add(new THREE.TorusGeometry(0.05,0.012,6,14,Math.PI),L(STEEL),x-sx*0.2,1.12,z+0.29,bus);}}
 ROWS.forEach(z=>XS.forEach(x=>seat(x,z)));
 // decorations: garlands along racks, neon strip, fairy lights
 for(const s of [-1,1])for(let z=2.375;z>-4.6;z-=0.95)mariLine(V3(s*0.98,1.9,z),V3(s*0.98,1.9,z-0.95),0.15,0.045);
@@ -342,7 +365,7 @@ chacha.g.position.set(-0.02,0.9,-1.45);scene.add(chacha.g);
  rbox(0.1,0.32,0.022,0.01,0xff7a1a,0,-0.08,-0.165,h).rotation.x=0.12;                 // turra (tail)
  [-1,1].forEach(s=>{const m=cap(0.017,0.055,BASIC(0x151515),s*0.04,-0.056,0.147,h);m.rotation.z=Math.PI/2-s*0.32;
    sph(0.016,BASIC(0x151515),s*0.083,-0.036,0.138,h);});                               // handlebar moustache
- chacha.brows.forEach(b=>b.scale.set(1.7,1.4,1.7));}
+ chacha.brows.forEach(b=>{b.scale.set(1.7,1.4,1.7);b.rotation.z=Math.PI/2-b.userData.s*0.2;b.position.y+=0.014;});}
 // Fufaji: plays the "been" with a rumal at his mouth
 const fufa=makeChar({shirt:0x2f6fd6,pants:0xf2eee4,hair:'safa',safa:0xe8317a,safa2:0xffffff,mustache:true,skin:0x7a4a2e,standing:true,kurta:true,longSleeve:true,straightArms:true});
 fufa.g.position.set(0.2,0.9,-2.45);scene.add(fufa.g);
@@ -477,7 +500,7 @@ function lineAt(t,spk){for(const l of LINES){if(spk&&l.speaker!==spk)continue;co
 function scroll(t){if(t<T.brake)return 10*t;const dt=Math.min(t,T.stop)-T.brake;return 10*T.brake+10*dt-0.5*(10/(T.stop-T.brake))*dt*dt}
 const S_END=scroll(99);
 // camera moves: [t0,t1,yaw,pitch,x]
-const MOVES=[[3.05,4.0,-1.33,0.04,0.6],[4.25,5.05,-0.24,0.13,0.6],[6.75,7.75,0.34,-0.05,0.44],[10.3,11.3,0.82,-0.08,0.44],[11.9,12.9,0.33,-0.05,0.42],[14.1,15.0,0.29,-0.02,0.38],[21.7,22.5,0.02,0.04,0.6],[25.4,26.1,-0.2,0.13,0.6],[30.95,31.95,-1.4,0.06,0.66],
+const MOVES=[[3.05,4.0,-1.33,0.04,0.6],[4.25,5.05,-0.24,0.13,0.6],[6.75,7.75,0.34,-0.05,0.44],[10.3,11.3,0.82,-0.08,0.44],[11.9,12.9,0.33,-0.05,0.42],[14.1,15.0,0.29,-0.02,0.38],[15.6,17.6,0.26,0.07,0.38],[21.7,22.5,0.02,0.04,0.6],[25.4,26.1,-0.2,0.13,0.6],[30.95,31.95,-1.4,0.06,0.66],
   [40.05,40.75,-0.22,0.13,0.6],[43.4,44.4,-1.5,0.3,0.9],[50.6,51.35,-0.2,0.12,0.6],[52.7,53.7,0.42,0.02,0.6],[54.9,55.5,0.05,-0.04,0.6],[65.05,66.0,-1.45,0.06,0.7]];
 function camAt(t){let y=-0.24,p=0.13,x=0.6;for(const [a,b,yy,pp,xx] of MOVES){if(t<=a)break;const k=sm(a,b,t);y+=(yy-y)*k;p+=(pp-p)*k;x+=(xx-x)*k}return [y,p,x]}
 const capEl=document.getElementById('cap'),hookEl=document.getElementById('hook'),pollEl=document.getElementById('poll');
@@ -529,12 +552,14 @@ function draw(t){
   const dance=1-sm(T.brake,T.brake+0.4,t);const w=7.6,sw=Math.sin(t*w*0.5);
   // Chacha: naagin hood (forearms bent over the head), hips sway, knees dip; points at you on "Nacho!"
   setMouth(chacha,Math.max(lineAt(t,'chacha')*1.25,0.25*dance));chacha.mouth.scale.x=1.7;chacha.teeth.scale.x=1.9;blink(chacha,t,0.4);
-  chacha.g.position.set(-0.02+sw*0.06*dance,0.9-Math.abs(sw)*0.06*dance-0.03*dance,-1.45);
-  chacha.g.rotation.set(0.06*dance+lurch*0.2,Math.sin(t*w*0.25)*0.22*dance-0.15*(1-dance),sw*0.13*dance);
-  const point=sm(18.9,19.2,t)*(1-sm(20.0,20.3,t));
+  const appr=sm(14.2,17.4,t),nacho=sm(18.85,19.15,t)*(1-sm(20.1,20.35,t)),stumble=sm(T.brake,T.brake+0.35,t);
+  chacha.g.position.set(-0.02+sw*0.06*dance,0.9-Math.abs(sw)*0.06*dance-0.03*dance+0.05*nacho*Math.abs(Math.sin(t*9)),-1.45+0.4*appr+0.16*stumble);
+  chacha.g.rotation.set(0.06*dance+0.16*nacho+lurch*0.35,Math.sin(t*w*0.25)*0.22*dance*(1-nacho)-0.15*(1-dance),sw*0.13*dance*(1-nacho));
+  const point=0;
   chacha.arms.forEach((a,i)=>{const s=i?1:-1;const f=chacha['f'+s];
     let az=s*(2.45+0.12*Math.sin(t*w+s))*dance,ax=-0.15*dance,fz=s*(1.15+0.15*Math.sin(t*w*0.5+s))*dance;
-    if(s<0&&point>0){az=az*(1-point)-0.25*point;ax=ax*(1-point)-1.45*point;fz=fz*(1-point);}
+    if(nacho>0){az=az*(1-nacho)+s*(2.75+0.12*Math.sin(t*14+s))*nacho;fz=fz*(1-nacho)+s*0.15*nacho;ax=ax*(1-nacho)-0.3*nacho;}
+    if(lurch>0){ax+=-1.1*lurch;az+=s*0.5*lurch;}
     a.rotation.set(ax,0,az+s*0.05*(1-dance));f.rotation.set(0,0,fz);});
   chacha.head.rotation.set(0.05,(1-dance)*0.8*sm(T.stop,T.stop+1.5,t),-sw*0.16*dance);
   // Fufaji: hands at mouth playing the been, swaying toward Chacha
