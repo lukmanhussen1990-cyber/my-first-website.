@@ -141,6 +141,25 @@ def camcorder(name="camcorder"):
     return root
 
 
+def darken(mat_name, k):
+    """Multiply a material's base colour by k (a too-bright set piece under this episode's lights)."""
+    m = bpy.data.materials.get(mat_name)
+    if not m or not m.use_nodes:
+        return
+    nt = m.node_tree
+    b = next((nd for nd in nt.nodes if nd.type == "BSDF_PRINCIPLED"), None)
+    if b is None:
+        return
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    mix.inputs[7].default_value = (k, k, k * 1.08, 1)
+    if b.inputs["Base Color"].links:
+        nt.links.new(b.inputs["Base Color"].links[0].from_socket, mix.inputs[6])
+    else:
+        mix.inputs[6].default_value = b.inputs["Base Color"].default_value
+    nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+
+
 def card(name, img, w, loc, rot=(90, 0, 0), emit=0.0):
     return decal(name, f"{D21}/{img}", w, loc, rot=rot, emit=emit, rough=1.0)
 
@@ -218,8 +237,8 @@ def graveyard():
             else:
                 box(f"stone{row}{col}", (0.55, 0.16, h), (x, y, h / 2), stone, rot=(r.uniform(-5, 5), r.uniform(-4, 4), rz), bevel=0.03)
                 cylinder(f"stonetop{row}{col}", 0.275, 0.16, (x, y, h), stone, rot=(90, 0, rz), verts=20)
-    for k, (x, y, h, cross) in enumerate(((-1.45, 0.3, 0.8, False), (1.5, 0.3, 0.9, True), (-2.3, -0.5, 0.7, False),
-                                          (2.2, -0.45, 0.85, False))):          # graves near the gate
+    for k, (x, y, h, cross) in enumerate(((-1.2, -0.4, 0.8, False), (1.4, -0.5, 0.9, True), (-2.1, 0.7, 0.7, False),
+                                          (2.1, 0.75, 0.85, False))):           # graves near the gate
         rz = r.uniform(-8, 8)
         if cross:
             box(f"gcross{k}a", (0.12, 0.12, h + 0.3), (x, y, (h + 0.3) / 2), stone, rot=(0, 3, rz))
@@ -285,7 +304,7 @@ def meat_truck(loc=(0.0, -5.2), yaw=0.0):
 def truck_inside():
     """The cold back of the meat truck: white panels, a steel floor, hams hanging from a rail."""
     world_color((0.05, 0.06, 0.08), 0.3)
-    wall = mat_flat("fridge21", (0.5, 0.55, 0.58), rough=0.6)
+    wall = mat_flat("fridge21", (0.32, 0.36, 0.4), rough=0.6)
     plane("tr_floor", (5, 2.5), (0, 0, 0), mat_flat("trfloor21", (0.5, 0.52, 0.55), metal=0.6, rough=0.35))
     box("tr_left", (5, 0.06, 2.5), (0, 1.25, 1.25), wall)
     box("tr_right", (5, 0.06, 2.5), (0, -1.25, 1.25), wall)
@@ -309,7 +328,9 @@ def dale_lair(n, screen):
     """Dale's server room (episode 2): Dale behind his monitors, typing, the middle screen showing what he's done."""
     ep2.it_set()
     card("scr21", screen, 0.46, (0.0, 0.727, 1.08), emit=1.4)
-    box("kbd21", (0.45, 0.15, 0.02), (0, 0.95, 0.77), mat_flat("kbd21m", (0.05, 0.05, 0.06)))
+    box("kbd21", (0.45, 0.15, 0.02), (0, 0.95, 0.8), mat_flat("kbd21m", (0.05, 0.05, 0.06)))
+    plane("deskmat21", (1.9, 0.9), (0, 0.625, 0.79), mat_flat("deskmat21m", (0.025, 0.025, 0.03), rough=0.9))    # glare off
+    darken("metal_office_desk", 0.3)
     for nm, e in (("key", 110), ("rim", 200), ("monglow", 220)):
         lt = bpy.data.objects.get(nm)
         if lt and lt.type == "LIGHT":
@@ -320,7 +341,7 @@ def dale_lair(n, screen):
     for side, dx in (("Left", 0.13), ("Right", -0.13)):                    # facing -Y: left is +X
         t = empty(f"type_{side}")
         for i, f in enumerate(range(1, n + 1, 3)):
-            key_loc(t, f, (dx, 0.98, 0.82 + (0.025 if (i + (side == "Left")) % 2 else 0.0)))
+            key_loc(t, f, (dx, 0.98, 0.85 + (0.025 if (i + (side == "Left")) % 2 else 0.0)))
         hand_ik(dale, side, t)
     face(dale, 1, CREEPY_ENJOY); blink(dale, [n // 2])
     return dale
@@ -365,8 +386,8 @@ def sh02():
     on_bone_obj = sg.hand["R"]
     grip.parent = on_bone_obj; grip.location = (0, 0.0, -0.06)
     hand_ik(you, "Right", grip)                                               # facing +X: right is -Y
-    cam = Cam(lens=30, loc=(0.62, -2.5, 1.5), target=(0.62, 0.4, 1.42))
-    cam.key(1, loc=(0.62, -2.5, 1.5)); cam.key(n, loc=(0.62, -2.25, 1.48))
+    cam = Cam(lens=32, loc=(0.62, -2.2, 1.5), target=(0.62, 0.4, 1.42))
+    cam.key(1, loc=(0.62, -2.2, 1.5)); cam.key(n, loc=(0.62, -1.95, 1.48))
     face_light(cam, energy=14, size=1.2)
     return n
 
@@ -412,7 +433,7 @@ def sh05():
     ep19.suburb()
     PH = 1.25
     box("pedestal21", (0.36, 0.36, PH), (0.0, 0.6, PH / 2), mat_flat("pedestal21", (0.92, 0.92, 0.9), rough=0.6))
-    box("brick21", (0.23, 0.11, 0.075), (0.0, 0.6, PH + 0.0375), mat_tex("brick21", "brick_wall_02", scale=4.0), uv_scale=4.0)
+    box("brick21", (0.34, 0.16, 0.11), (0.0, 0.6, PH + 0.055), mat_tex("brick21", "brick_wall_02", scale=4.0), uv_scale=4.0)
     wet = mat_flat("water21", (0.5, 0.75, 1.0), rough=0.05, alpha=0.7)
     cylinder("puddle21", 0.17, 0.004, (0.0, 0.6, PH + 0.002), wet, verts=24)
     r = random.Random(5)
@@ -468,6 +489,7 @@ def sh07():
 
 def sg_church(n, idle_on=False):
     ep14.church()
+    bpy.context.scene.view_settings.exposure = -0.7          # close under the altar light: flat colours wash out
     return semi((0.3, 1.5, 0), rot_z=0, n=n, idle_on=idle_on)
 
 
@@ -542,7 +564,7 @@ def sh12():
     idle(bg, n)
     lar = larry_plain((-0.45, -8.9, 0), rot_z=90)
     idle(lar, n)
-    br = card("dental21", "dental_plan.png", 0.22, (-0.02, -8.98, 1.22), rot=(90, 0, 135))
+    br = card("dental21", "dental_plan.png", 0.3, (-0.02, -8.98, 1.28), rot=(90, 0, 135))
     hold(lar, "Right", (-0.1, -9.02, 1.12), name="larry_br")                # facing +X: right is -Y
     t = empty("bg_br")
     key_loc(t, 1, (0.3, -8.8, 1.0)); key_loc(t, 14, (0.08, -8.98, 1.12)); key_loc(t, n, (0.08, -8.98, 1.13))
@@ -560,18 +582,18 @@ def sh13():
     n = frames_of("sh13")
     closeup()
     ep14.church()
-    bg = bodyguard((0.15, -6.6, 0), rot_z=180)
-    bg.clip("07_01", **src(n, 60, speed=1.0, in_place=False))
+    bg = bodyguard((0.15, -8.2, 0), rot_z=180)
+    bg.clip("07_01", **src(n, 60, speed=0.8, in_place=False))
     v = (bg.world("Hips", frame=n) - bg.world("Hips", frame=1)).length / (n - 1)
     face(bg, 1, BEAM)
     you = you_char()
-    dragged(you, n, (-0.42, -7.15, 0), 180, v, lean=-15.0)
+    dragged(you, n, (-0.42, -8.75, 0), 180, v, lean=-15.0)
     grip = empty("grip13")
     on_bone(bg, grip, "LeftHand", (0.0, 0.08, 0.0), rot=(0, 0, 0))
     hand_ik(you, "Right", grip)
     face(you, 1, SCREAM)
-    cam = Cam(lens=32, loc=(0.3, 0.2, 1.65), target=(-0.1, -5.0, 1.2))
-    cam.key(1, loc=(0.3, 0.2, 1.65)); cam.key(n, loc=(0.3, 0.0, 1.65))
+    cam = Cam(lens=32, loc=(0.3, 0.9, 1.65), target=(-0.1, -5.5, 1.2))
+    cam.key(1, loc=(0.3, 0.9, 1.65)); cam.key(n, loc=(0.3, 0.75, 1.65))
     face_light(cam, energy=12, size=1.2)
     return n
 
@@ -602,7 +624,7 @@ def sh14():
     s0, s_hit = 1, smash + 6
     for f in range(1, s_hit + 3):
         u = max(0.0, (f - s0) / (s_hit - s0))
-        c = Vector((0.7, -3.3, 1.9)).lerp(win + Vector((0.5, 0.15, -0.15)), u) + Vector((0, 0, 0.5 * 4 * u * (1 - u)))
+        c = Vector((1.9, -3.0, 2.0)).lerp(win + Vector((0.5, 0.15, -0.15)), u) + Vector((0, 0, 0.4 * 4 * u * (1 - u)))
         key_loc(sg.root, f, c - Vector((0.95, 0, 0)), interp="LINEAR")
         key_rot(sg.root, f, (math.degrees(eu.x), math.degrees(eu.y), math.degrees(eu.z)), interp="LINEAR")
     vis(sg.root, f_off=s_hit + 2)
@@ -627,7 +649,7 @@ def sh15():
     face(you, 1, DETERMINED)
     cam = Cam(lens=26, loc=(0, 0, 0), target=(0, 0, 0))
     cam.cam.parent = car.root; cam.tgt.parent = car.root
-    cam.cam.location = (1.9, 1.85, 1.3); cam.tgt.location = (-0.1, 0.1, 1.1)
+    cam.cam.location = (2.0, 1.7, 1.58); cam.tgt.location = (-0.1, 0.0, 1.1)
     face_light(cam, energy=10, size=1.0)
     return n
 
@@ -642,9 +664,9 @@ def sh16():
     sg.light(4, True)
     car.drive([(1, (0.0, -4.9), 0), (n, (0.45 * (n - 1), -4.9), 0)])
     face(you, 1, BEAM)
-    cam = Cam(lens=28, loc=(0, 0, 0), target=(0, 0, 0))
+    cam = Cam(lens=32, loc=(0, 0, 0), target=(0, 0, 0))
     cam.cam.parent = car.root; cam.tgt.parent = car.root
-    cam.cam.location = (2.3, 0.05, 1.62); cam.tgt.location = (-0.3, 0.0, 1.12)
+    cam.cam.location = (2.0, 0.05, 1.7); cam.tgt.location = (-0.2, 0.0, 1.18)
     face_light(cam, energy=10, size=1.0)
     return n
 
@@ -686,14 +708,15 @@ def sh18():
     closeup()
     ep19.suburb()
     car, you, sg = car_with_us(n, sg_light=False)
-    car.drive(uturn_keys(n, x0=-5.0))
+    car.drive(uturn_keys(n, x0=-3.0, speed=0.22))
     face(you, 1, SCREAM)
     for side, dy in (("Left", 0.28), ("Right", -0.28)):                     # hands off the wheel, up in panic
         t = empty(f"panic_{side}"); t.parent = car.root
         t.location = (car.seats[0][0] + 0.2, car.seats[0][1] + dy, 1.45)
         reik(you, side, t)
     cam = Cam(lens=22, loc=(0.0, 2.2, 6.5), target=(0.6, -6.6, 0.4))
-    cam.key(1, loc=(0.0, 2.2, 6.5)); cam.key(n, loc=(-0.6, 2.0, 6.3))
+    cam.key(1, loc=(0.0, 2.2, 6.5), target=(0.6, -6.6, 0.4)); cam.key(40, target=(0.6, -6.6, 0.4))
+    cam.key(n, loc=(-1.2, 2.0, 6.3), target=(-3.2, -7.2, 0.4))
     return n
 
 
@@ -717,9 +740,9 @@ def sh19():
     cash.parent = t; cash.location = (0.05, 0, -0.03); cash.rotation_euler = (math.radians(90), 0, 0)
     hold(bu, "Left", (-1.07, -3.41, 1.08), name="bu_take")                    # facing -X: left is -Y
     face(bu, 1, SMUG); face(you, 1, DETERMINED)
-    sg = semi((-2.3, -2.9, 0), rot_z=60, n=n)
-    cam = Cam(lens=26, loc=(-0.9, 0.4, 1.7), target=(-1.15, -3.5, 1.55))
-    cam.key(1, loc=(-0.9, 0.4, 1.7)); cam.key(n, loc=(-0.9, 0.15, 1.68))
+    sg = semi((-1.95, -2.7, 0), rot_z=40, n=n)
+    cam = Cam(lens=24, loc=(-0.85, 0.5, 1.7), target=(-1.05, -3.5, 1.6))
+    cam.key(1, loc=(-0.85, 0.5, 1.7)); cam.key(n, loc=(-0.85, 0.25, 1.68))
     face_light(cam, energy=12, size=1.2)
     return n
 
@@ -756,8 +779,8 @@ def sh21():
     hold(bu, "Left", (-1.07, -3.47, 1.08), name="bu_tax")
     look_at(bu, empty("bu_look21", (-1.18, -3.47, 1.2)), 0.5)
     face(lar, 1, GRIN); face(bu, 1, SMUG)
-    cam = Cam(lens=28, loc=(-1.15, -0.7, 1.55), target=(-1.15, -3.4, 1.5))
-    cam.key(1, loc=(-1.15, -0.7, 1.55)); cam.key(n, loc=(-1.15, -0.95, 1.53))
+    cam = Cam(lens=24, loc=(-0.75, -0.55, 1.6), target=(-0.9, -3.4, 1.62))
+    cam.key(1, loc=(-0.75, -0.55, 1.6)); cam.key(n, loc=(-0.75, -0.8, 1.58))
     face_light(cam, energy=12, size=1.2)
     return n
 
@@ -1020,7 +1043,7 @@ def sh35():
     o = wedding_spot(n, sg_on=False)
     mi, you = o["mi"], o["you"]
     sp_m = mi.world("Spine1", frame=1); sp_y = you.world("Spine1", frame=1)
-    p0 = sp_m + Vector((0, -0.34, 0.16)); p1 = sp_y + Vector((0.05, 0.32, 0.18))
+    p0 = sp_m + Vector((0, -0.34, 0.1)); p1 = sp_y + Vector((0.05, 0.32, 0.05))
     lic = card("license35", "license.png", 0.2, p0, rot=(80, 0, 0))
     key_loc(lic, 1, p0); key_loc(lic, 10, p0); key_loc(lic, 15, p1); key_loc(lic, n, p1)
     key_rot(lic, 1, (80, 0, 35)); key_rot(lic, 10, (80, 0, 35)); key_rot(lic, 15, (90, 0, 90)); key_rot(lic, n, (90, 0, 90))
@@ -1077,9 +1100,9 @@ def sh38():
     key_rot(sg.root, 1, (0, 0, 180)); key_rot(sg.root, 16, (0, 0, 180)); key_rot(sg.root, 22, (0, 0, 0))
     sg.talk(1, 15)
     face(o["you"], 1, DEADPAN)
-    cam = Cam(lens=28, loc=(1.2, SPOT.y + 1.55, 1.7), target=(0.75, SPOT.y, 1.5))
-    cam.key(1, loc=(1.2, SPOT.y + 1.55, 1.7), target=(0.75, SPOT.y, 1.5)); cam.key(18, target=(0.75, SPOT.y, 1.5))
-    cam.key(n, loc=(1.2, SPOT.y + 1.4, 1.75), target=(0.8, 1.0, 1.15))
+    cam = Cam(lens=28, loc=(0.95, SPOT.y + 1.55, 1.7), target=(0.75, SPOT.y, 1.5))      # clear of the tall tomb
+    cam.key(1, loc=(0.95, SPOT.y + 1.55, 1.7), target=(0.75, SPOT.y, 1.5)); cam.key(18, target=(0.75, SPOT.y, 1.5))
+    cam.key(n, loc=(0.95, SPOT.y + 1.4, 1.75), target=(0.75, 1.0, 1.15))
     face_light(cam, energy=30, size=1.2, color=NIGHT)
     return n
 
@@ -1178,15 +1201,14 @@ def sh43():
     you = you_char((SPOT.x - 0.2, SPOT.y, 0), rot_z=180)
     idle(you, n)
     face(you, 1, DEADPAN)
-    lar = larry_bride((SPOT.x + 0.38, SPOT.y + 0.02, 0), rot_z=212)
+    lar = larry_bride((SPOT.x - 0.6, SPOT.y + 0.02, 0), rot_z=153)          # at your left, turned in to you
     idle(lar, n)
-    sp = you.world("Spine1", frame=1)
-    hold(lar, "Left", sp + Vector((-0.16, -0.1, 0.14)), name="hug43L")     # round your back to the far shoulder
-    hold(lar, "Right", sp + Vector((0.13, 0.13, 0.0)), name="hug43R")      # on your chest
+    far = you.world("RightArm", frame=1)                                    # your right shoulder (+X)
+    hold(lar, "Right", far + Vector((0.02, -0.03, 0.06)), name="hug43R")    # arm round your shoulders
     look_keys(lar, empty("look_you43", head(you)), [(1, 0.8)])
     face(lar, 1, SNUG)
-    cam = Cam(lens=32, loc=(SPOT.x + 0.3, SPOT.y + 2.15, 1.5), target=(SPOT.x + 0.05, SPOT.y, 1.38))
-    cam.key(1, loc=(SPOT.x + 0.3, SPOT.y + 2.15, 1.5)); cam.key(n, loc=(SPOT.x + 0.28, SPOT.y + 1.95, 1.48))
+    cam = Cam(lens=32, loc=(SPOT.x - 0.3, SPOT.y + 2.15, 1.5), target=(SPOT.x - 0.38, SPOT.y, 1.4))
+    cam.key(1, loc=(SPOT.x - 0.3, SPOT.y + 2.15, 1.5)); cam.key(n, loc=(SPOT.x - 0.3, SPOT.y + 1.95, 1.48))
     face_light(cam, energy=30, size=1.2, color=NIGHT)
     hearts(cam, head(lar) + Vector((0, 0.05, 0.3)), n, count=6, f0=2, seed=43, size=0.1, emit=0.3)
     return n
@@ -1209,7 +1231,7 @@ def sh44():
     cc.location = hd + f * 0.25 + sv * 0.25 + Vector((0, 0, -0.62)); cc.rotation_euler = (0, 0, math.radians(rz))
     hold(dale, "Left", cc.location + Vector((0, 0, 0.07)) - f * 0.03, name="cc44L")
     face(dale, 1, GRIN); face(dale, 30, WINK); face(dale, 42, GRIN)
-    c0 = front_cam(hd, rz, 1.45, side=-0.25, dz=-0.05); c1 = front_cam(hd, rz, 1.25, side=-0.22, dz=-0.06)
+    c0 = front_cam(hd, rz, 1.65, side=-0.25, dz=-0.05); c1 = front_cam(hd, rz, 1.45, side=-0.22, dz=-0.06)
     cam = Cam(lens=30, loc=tuple(c0), target=tuple(hd + Vector((0, 0, -0.3))))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=30, size=1.2, color=NIGHT)
