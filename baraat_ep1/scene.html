@@ -283,7 +283,7 @@ function makeChar(o){
   const h=new THREE.Group();h.position.set(0,0.64,0.01);h.scale.setScalar(o.hs||1.1);g.add(h);r.head=h;
   sph(0.15,SK,0,0,0,h);
   [-1,1].forEach(s=>sph(0.03,SK,s*0.148,-0.01,0,h).scale.set(0.6,1,1));
-  sph(0.02,SK,0,-0.035,0.148,h);
+  if(!o.noFace)sph(0.02,SK,0,-0.035,0.148,h);
   const HAIR=0x111216;
   if(o.hair==='boy'){add(new THREE.SphereGeometry(0.158,32,18,0,Math.PI*2,0,Math.PI*0.47),L(HAIR),0,0.005,-0.006,h).rotation.x=-0.32;
     for(let i=-2;i<=2;i++){const f=sph(0.05,HAIR,i*0.045,0.085,0.115-Math.abs(i)*0.012,h);f.scale.set(1,0.7,0.6)}}
@@ -508,7 +508,7 @@ function draw(t){
   hands[0].position.y=-0.44+nz(t,1.4)*0.006;
   const tapB=(TL.dhol[Math.min(TL.dhol.length-1,Math.floor(t*FPS))]||0)*(t<T.brake?1:0);
   fingerJ.forEach(f=>{const tap=(f.i<2&&f.s>0)?tapB*0.35:0;f.p.rotation.x=-0.25-tap-(t>T.brake&&t<T.stop+1?0.25:0);f.d.rotation.x=-0.5-tap*0.6});
-  if(window.PORTRAIT){const hv=new THREE.Vector3(),q=new THREE.Quaternion();pinky.head.getWorldPosition(hv);pinky.head.getWorldQuaternion(q);
+  if(window.PORTRAIT){const hv=new THREE.Vector3(),q=new THREE.Quaternion();const PH=(window.PORTRAIT==='golu'?golu:pinky).head;PH.getWorldPosition(hv);PH.getWorldQuaternion(q);
     const f=new THREE.Vector3(0,0,1).applyQuaternion(q);const pos=hv.clone().add(f.multiplyScalar(0.6));pos.y+=0.03;
     const d=hv.clone().sub(pos);rig.position.copy(pos);rig.rotation.set(Math.atan2(d.y,Math.hypot(d.x,d.z)),Math.atan2(-d.x,-d.z),0);body.visible=false;}
   // ---- phone ----
