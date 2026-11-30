@@ -11,7 +11,8 @@ const [,,mode,a,b]=process.argv;const FPS=30;
     for(const t of a.split(',').map(Number)){await p.evaluate(t=>renderAt(t),t);await el.screenshot({path:path.resolve(__dirname,`stills/s_${t}.png`)});}}
   else{const out=path.resolve(__dirname,'frames');fs.mkdirSync(out,{recursive:true});
     const dur=await p.evaluate('DURATION');const f0=Math.round((+a||0)*FPS),f1=Math.round((b?+b:dur)*FPS);const t0=Date.now();
-    for(let i=f0;i<f1;i++){await p.evaluate(t=>renderAt(t),i/FPS);await el.screenshot({path:`${out}/${String(i).padStart(5,'0')}.png`});
+    const STR=+(process.env.STRIDE||1),OFF=+(process.env.OFFSET||0);
+    for(let i=f0;i<f1;i++){if(((i-OFF)%STR+STR)%STR!==0)continue;await p.evaluate(t=>renderAt(t),i/FPS);await el.screenshot({path:`${out}/${String(i).padStart(5,'0')}.png`});
       if(i%150===0)console.log('frame',i,'/',f1,((Date.now()-t0)/1000).toFixed(0)+'s');}
     console.log('done',f1-f0,'frames',((Date.now()-t0)/1000).toFixed(0)+'s');}
   await br.close();})();
