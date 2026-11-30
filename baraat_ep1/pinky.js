@@ -61,9 +61,13 @@ window.makePinky = function (K) {
 
   // Body from the shared character builder; we skip its generic face + hair and build our own.
   const p = makeChar({
-    shirt: S.kurti, pants: S.kurti, hair: 'none', skin: S.skin, noFace: true,
+    shirt: S.kurti, pants: S.kurti, hair: 'none', skin: S.skin, noFace: true, noLegs: true,
     bangles: true, dupatta: S.dupatta, hs: S.headScale
   });
+  // lehenga drape over her lap (instead of legs hanging into the aisle)
+  rbox(0.4, 0.13, 0.36, 0.06, S.kurti, 0, 0.03, 0.13, p.g);
+  rbox(0.4, 0.2, 0.09, 0.04, S.kurti, 0, -0.07, 0.29, p.g);
+  add(new THREE.TorusGeometry(0.2, 0.008, 6, 24, Math.PI), L(S.kurtiTrim), 0, -0.17, 0.335, p.g).rotation.z = Math.PI;
   p.g.position.set(...S.position);
   p.g.rotation.y = S.bodyTurn;
   scene.add(p.g);
