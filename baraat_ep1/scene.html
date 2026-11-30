@@ -60,7 +60,7 @@ const cap=(r,l,c,x,y,z,p=scene)=>add(new THREE.CapsuleGeometry(r,l,6,16),mat(c),
 const sph=(r,c,x,y,z,p=scene)=>add(new THREE.SphereGeometry(r,24,16),mat(c),x,y,z,p);
 const RBOX_CACHE={};
 function rboxGeo(w,h,d,r){r=Math.min(r,w/2,h/2,d/2);const key=[w,h,d,r].map(v=>v.toFixed(4)).join('_');if(RBOX_CACHE[key])return RBOX_CACHE[key];
-  const g=new THREE.BoxGeometry(1,1,1,7,7,7);const P=g.attributes.position,N=g.attributes.normal,v=new THREE.Vector3();
+  const g=new THREE.BoxGeometry(1,1,1,4,4,4);const P=g.attributes.position,N=g.attributes.normal,v=new THREE.Vector3();
   for(let i=0;i<P.count;i++){v.set(P.getX(i),P.getY(i),P.getZ(i)).normalize();N.setXYZ(i,v.x,v.y,v.z);
     const sx=Math.abs(v.x)<1e-6?0:Math.sign(v.x),sy=Math.abs(v.y)<1e-6?0:Math.sign(v.y),sz=Math.abs(v.z)<1e-6?0:Math.sign(v.z);
     P.setXYZ(i,v.x*r+sx*(w/2-r),v.y*r+sy*(h/2-r),v.z*r+sz*(d/2-r));}
@@ -512,9 +512,9 @@ const rtN=new THREE.WebGLRenderTarget(RW,RH);const normMat=new THREE.MeshNormalM
 const post=new THREE.ShaderMaterial({
   uniforms:{tC:{value:rtC.texture},tD:{value:rtC.depthTexture},tN:{value:rtN.texture},texel:{value:new THREE.Vector2(1/RW,1/RH)},
     near:{value:cam.near},far:{value:cam.far},aspect:{value:W/H},thetaMax:{value:72*Math.PI/180},tanHalf:{value:Math.tan(74*Math.PI/180)},
-    bright:{value:1},night:{value:0.3}},
+    bright:{value:1},night:{value:0.3},useN:{value:1}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`varying vec2 vUv;uniform sampler2D tC,tD,tN;uniform vec2 texel;uniform float near,far,aspect,thetaMax,tanHalf,bright,night;
+  fragmentShader:`varying vec2 vUv;uniform sampler2D tC,tD,tN;uniform vec2 texel;uniform float near,far,aspect,thetaMax,tanHalf,bright,night,useN;
   float lin(vec2 u){float z=texture2D(tD,u).x;return near*far/(far-z*(far-near));}
   vec2 fish(vec2 uv){vec2 p=uv*2.-1.;p.x*=aspect;float r=length(p);vec2 d=r>1e-5?p/r:vec2(0.);
     vec2 s=d*tan(min(r*thetaMax,1.5))/tanHalf;s.x/=aspect;return clamp(s*.5+.5,0.,1.);}
@@ -524,8 +524,8 @@ const post=new THREE.ShaderMaterial({
     for(int i=0;i<4;i++){float a=float(i)*0.7854;vec2 o=vec2(cos(a),sin(a))*1.25*texel;
       float da=1./lin(u+o),db=1./lin(u-o);
       e=max(e,smoothstep(0.035,0.09,abs(da+db-2.*id)/id)*smoothstep(22.,12.,d));
-      vec3 na=texture2D(tN,u+o).rgb*2.-1.,nb=texture2D(tN,u-o).rgb*2.-1.;
-      e=max(e,smoothstep(0.9,0.75,min(dot(n,na),dot(n,nb))));}
+      if(useN>0.5){vec3 na=texture2D(tN,u+o).rgb*2.-1.,nb=texture2D(tN,u-o).rgb*2.-1.;
+      e=max(e,smoothstep(0.9,0.75,min(dot(n,na),dot(n,nb))));}}
     col=pow(max(col,0.),vec3(1./2.2));col=mix(col,vec3(0.07,0.06,0.09),e*0.88);
     float g=dot(col,vec3(.299,.587,.114));vec3 nc=mix(col,vec3(g),0.18)*vec3(0.88,0.94,1.07);
     col=mix(col,nc,night)*bright;
@@ -651,9 +651,10 @@ function draw(t){
   post.uniforms.bright.value=br;
   // ---- render ----
   renderer.setRenderTarget(rtC);renderer.render(scene,cam);
-  NOEDGE.forEach(o=>o.visible=false);scene.overrideMaterial=normMat;const bg=scene.background;scene.background=null;
+  post.uniforms.useN.value=window.FAST?0:1;
+  if(!window.FAST){NOEDGE.forEach(o=>o.visible=false);scene.overrideMaterial=normMat;const bg=scene.background;scene.background=null;
   renderer.setRenderTarget(rtN);renderer.setClearColor(0x8080ff,1);renderer.clear();renderer.render(scene,cam);
-  scene.overrideMaterial=null;scene.background=bg;NOEDGE.forEach(o=>o.visible=true);sky.visible=true;
+  scene.overrideMaterial=null;scene.background=bg;NOEDGE.forEach(o=>o.visible=true);sky.visible=true;}
   renderer.setRenderTarget(null);renderer.render(pq,pcam);
 }
 function overlays(t){
