@@ -1,0 +1,17 @@
+{
+  "name": "shorts-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Low-poly 3D comedy shorts rendered entirely in code (Three.js + headless Chromium + ffmpeg).",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "render": "node scripts/render.mjs",
+    "preview": "node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "5.1.0",
+    "esbuild": "0.24.0",
+    "three": "0.170.0"
+  }
+}
