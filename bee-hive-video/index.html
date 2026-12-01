@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bee Hive</title>
+<style>
+  @font-face { font-family: Poppins; font-weight: 800; src: url(node_modules/@fontsource/poppins/files/poppins-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: Poppins; font-weight: 700; src: url(node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff2) format('woff2'); }
+  html, body { margin: 0; width: 720px; height: 1280px; overflow: hidden; background: #000; font-family: Poppins, 'DejaVu Sans', sans-serif; }
+  #stage canvas { display: block; }
+  #ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+  .ol { position: relative; display: inline-block; white-space: nowrap; }
+  .ol .s { -webkit-text-stroke: var(--sw, 14px) var(--sc, #16110d); color: var(--sc, #16110d); }
+  .ol .f { position: absolute; left: 0; top: 0; color: var(--fc, #fff); }
+  .ol .f .y { color: #ffc928; }
+
+  #cap { position: absolute; left: 0; right: 0; top: 800px; text-align: center; font-weight: 800; font-size: 76px; line-height: 1; letter-spacing: -1px; z-index: 5; }
+  #cap .ol { --sw: 15px; filter: drop-shadow(0 6px 0 rgba(0,0,0,.22)); transform-origin: 50% 60%; }
+
+  #chip { position: absolute; left: 38px; top: 236px; display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 50px; transform-origin: 0 50%; z-index: 4; }
+  #chipicon svg { width: 56px; height: 56px; display: block; filter: drop-shadow(0 3px 0 rgba(0,0,0,.25)); }
+  #chip .ol { --sw: 12px; }
+
+  .badge { position: absolute; text-align: center; line-height: 1; z-index: 3; }
+  .badge .big { font-weight: 800; font-size: 64px; }
+  .badge .big .ol { --fc: #ffc928; --sw: 13px; }
+  .badge .small { margin-top: 4px; font-weight: 700; font-size: 28px; }
+  .badge .small .ol { --fc: #fff3c4; --sw: 8px; }
+
+  .ring { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; border: 6px solid #fff; box-shadow: 0 0 0 4px #16110d, inset 0 0 0 4px #16110d; opacity: 0; z-index: 2; }
+  .noicon { position: absolute; width: 150px; height: 150px; opacity: 0; z-index: 3; }
+  .noicon .pic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #fffaf0; border-radius: 50%; border: 5px solid #16110d; }
+  .noicon .slash { position: absolute; inset: -4px; width: 158px; height: 158px; }
+
+  #cards .card { position: absolute; left: 50%; top: 255px; background: #fffaf0; border: 5px solid #16110d; border-radius: 30px; padding: 20px 24px 16px;
+                 box-shadow: 0 8px 0 rgba(0,0,0,.22); opacity: 0; transform-origin: 50% 0; font-weight: 800; text-align: center; z-index: 4; }
+  .card .pair { display: flex; gap: 22px; }
+  .card .opt { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .card .pic { position: relative; }
+  .card .mark { position: absolute; right: -16px; bottom: -16px; transform: scale(0); }
+  .card .lbl, .card .sub { font-size: 32px; }
+  .card .lbl .ol, .card .sub .ol { --sw: 10px; }
+  .card .sub { margin-top: 10px; }
+  .card .tiny { margin-top: 4px; font-size: 24px; font-weight: 700; }
+  .card .tiny .ol { --sw: 7px; }
+  .card .big { font-size: 64px; line-height: 1.1; }
+  .card .big .ol { --sw: 13px; }
+  .card .row { display: flex; align-items: center; gap: 14px; }
+  .card .jars { display: grid; grid-template-columns: repeat(4, 50px); gap: 4px; }
+  .card .arrow { font-size: 60px; }
+  .card .arrow .ol { --sw: 10px; }
+  .pop { transform: scale(0); transform-origin: 50% 70%; }
+
+  .topbar { position: absolute; left: 64px; right: 64px; top: 92px; transform-origin: 50% 0; opacity: 0; z-index: 4; }
+  .topbar .lbl { display: flex; justify-content: center; align-items: baseline; gap: 16px; font-weight: 800; font-size: 38px; }
+  .topbar .lbl .ol { --sw: 10px; }
+  .topbar .num .ol { --fc: #ffc928; }
+  .topbar .track { margin-top: 8px; height: 20px; border-radius: 14px; background: #fff; border: 4px solid #16110d; overflow: hidden; }
+  .topbar .fill { height: 100%; width: 0; background: linear-gradient(#ffd54a, #f5b41e); }
+  .topbar .ticks, .topbar .ticks4 { margin-top: 4px; font-weight: 700; font-size: 24px; color: #fff; position: relative; height: 30px;
+                 text-shadow: 2px 2px 0 #16110d, -2px 2px 0 #16110d, 2px -2px 0 #16110d, -2px -2px 0 #16110d, 0 3px 0 #16110d; }
+  .topbar .ticks { display: flex; justify-content: space-between; }
+  .topbar .ticks4 span { position: absolute; top: 0; transform: translateX(-50%); }
+  .topbar .ticks4 span:first-child { transform: none; }
+  .topbar .ticks4 span:last-child { transform: translateX(-100%); }
+
+  #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(60,35,10,.65) 100%); opacity: 0; }
+  #night { position: absolute; inset: 0; background: #2a3570; mix-blend-mode: multiply; opacity: 0; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 6; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="ui">
+    <div id="chip" style="opacity:0"><span id="chipicon"></span><span id="chiptext"></span></div>
+    <div id="cap"></div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

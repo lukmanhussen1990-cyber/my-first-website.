@@ -1,0 +1,2483 @@
+{
+"duration": 123.167,
+"words": [
+{
+"t": "you",
+"n": "you",
+"brk": false,
+"s": 0.0,
+"e": 0.12
+},
+{
+"t": "put",
+"n": "put",
+"brk": false,
+"s": 0.12,
+"e": 0.3
+},
+{
+"t": "an",
+"n": "an",
+"brk": false,
+"s": 0.3,
+"e": 0.42
+},
+{
+"t": "empty",
+"n": "empty",
+"brk": false,
+"s": 0.42,
+"e": 0.82
+},
+{
+"t": "wooden",
+"n": "wooden",
+"brk": false,
+"s": 0.82,
+"e": 1.06
+},
+{
+"t": "box",
+"n": "box",
+"brk": false,
+"s": 1.06,
+"e": 1.44
+},
+{
+"t": "in",
+"n": "in",
+"brk": false,
+"s": 1.44,
+"e": 1.66
+},
+{
+"t": "your",
+"n": "your",
+"brk": false,
+"s": 1.66,
+"e": 1.76
+},
+{
+"t": "backyard",
+"n": "backyard",
+"brk": true,
+"s": 1.76,
+"e": 2.18
+},
+{
+"t": "no",
+"n": "no",
+"brk": false,
+"s": 2.872,
+"e": 3.0
+},
+{
+"t": "bees",
+"n": "bees",
+"brk": true,
+"s": 3.0,
+"e": 3.22
+},
+{
+"t": "no",
+"n": "no",
+"brk": false,
+"s": 3.8,
+"e": 3.9
+},
+{
+"t": "honey",
+"n": "honey",
+"brk": true,
+"s": 3.9,
+"e": 4.12
+},
+{
+"t": "nothing",
+"n": "nothing",
+"brk": true,
+"s": 4.666,
+"e": 4.86
+},
+{
+"t": "then",
+"n": "then",
+"brk": false,
+"s": 5.725,
+"e": 5.88
+},
+{
+"t": "one",
+"n": "one",
+"brk": false,
+"s": 5.88,
+"e": 6.1
+},
+{
+"t": "day",
+"n": "day",
+"brk": true,
+"s": 6.1,
+"e": 6.32
+},
+{
+"t": "a",
+"n": "a",
+"brk": false,
+"s": 6.72,
+"e": 6.77
+},
+{
+"t": "cloud",
+"n": "cloud",
+"brk": false,
+"s": 6.74,
+"e": 7.0
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 7.0,
+"e": 7.22
+},
+{
+"t": "10,000",
+"n": "10000",
+"brk": false,
+"s": 7.22,
+"e": 8.28
+},
+{
+"t": "bees",
+"n": "bees",
+"brk": false,
+"s": 8.28,
+"e": 8.54
+},
+{
+"t": "shows",
+"n": "shows",
+"brk": false,
+"s": 8.54,
+"e": 8.84
+},
+{
+"t": "up",
+"n": "up",
+"brk": true,
+"s": 8.84,
+"e": 9.12
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 9.12,
+"e": 9.74
+},
+{
+"t": "moves",
+"n": "moves",
+"brk": false,
+"s": 9.74,
+"e": 9.96
+},
+{
+"t": "in",
+"n": "in",
+"brk": true,
+"s": 9.96,
+"e": 10.26
+},
+{
+"t": "scout",
+"n": "scout",
+"brk": false,
+"s": 10.965,
+"e": 11.2
+},
+{
+"t": "bees",
+"n": "bees",
+"brk": false,
+"s": 11.2,
+"e": 11.46
+},
+{
+"t": "picked",
+"n": "picked",
+"brk": false,
+"s": 11.46,
+"e": 11.72
+},
+{
+"t": "this",
+"n": "this",
+"brk": false,
+"s": 11.72,
+"e": 11.92
+},
+{
+"t": "box",
+"n": "box",
+"brk": false,
+"s": 11.92,
+"e": 12.16
+},
+{
+"t": "days",
+"n": "days",
+"brk": false,
+"s": 12.16,
+"e": 12.58
+},
+{
+"t": "ago",
+"n": "ago",
+"brk": true,
+"s": 12.58,
+"e": 12.94
+},
+{
+"t": "now",
+"n": "now",
+"brk": false,
+"s": 13.62,
+"e": 13.68
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 13.68,
+"e": 13.88
+},
+{
+"t": "whole",
+"n": "whole",
+"brk": false,
+"s": 13.88,
+"e": 14.16
+},
+{
+"t": "swarm",
+"n": "swarm",
+"brk": false,
+"s": 14.16,
+"e": 14.58
+},
+{
+"t": "follows",
+"n": "follows",
+"brk": false,
+"s": 14.58,
+"e": 15.08
+},
+{
+"t": "their",
+"n": "their",
+"brk": false,
+"s": 15.08,
+"e": 15.26
+},
+{
+"t": "queen",
+"n": "queen",
+"brk": false,
+"s": 15.26,
+"e": 15.46
+},
+{
+"t": "inside",
+"n": "inside",
+"brk": true,
+"s": 15.46,
+"e": 15.76
+},
+{
+"t": "but",
+"n": "but",
+"brk": false,
+"s": 16.62,
+"e": 16.67
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 16.64,
+"e": 16.74
+},
+{
+"t": "box",
+"n": "box",
+"brk": false,
+"s": 16.74,
+"e": 16.9
+},
+{
+"t": "is",
+"n": "is",
+"brk": false,
+"s": 16.9,
+"e": 17.12
+},
+{
+"t": "empty",
+"n": "empty",
+"brk": true,
+"s": 17.12,
+"e": 17.42
+},
+{
+"t": "so",
+"n": "so",
+"brk": false,
+"s": 17.875,
+"e": 18.0
+},
+{
+"t": "first",
+"n": "first",
+"brk": true,
+"s": 18.0,
+"e": 18.42
+},
+{
+"t": "they",
+"n": "they",
+"brk": false,
+"s": 18.42,
+"e": 18.92
+},
+{
+"t": "need",
+"n": "need",
+"brk": false,
+"s": 18.92,
+"e": 19.08
+},
+{
+"t": "walls",
+"n": "walls",
+"brk": true,
+"s": 19.08,
+"e": 19.38
+},
+{
+"t": "young",
+"n": "young",
+"brk": false,
+"s": 20.224,
+"e": 20.4
+},
+{
+"t": "worker",
+"n": "worker",
+"brk": false,
+"s": 20.4,
+"e": 20.64
+},
+{
+"t": "bees",
+"n": "bees",
+"brk": false,
+"s": 20.64,
+"e": 21.0
+},
+{
+"t": "hang",
+"n": "hang",
+"brk": false,
+"s": 21.0,
+"e": 21.3
+},
+{
+"t": "together",
+"n": "together",
+"brk": false,
+"s": 21.3,
+"e": 21.7
+},
+{
+"t": "in",
+"n": "in",
+"brk": false,
+"s": 21.7,
+"e": 21.94
+},
+{
+"t": "long",
+"n": "long",
+"brk": false,
+"s": 21.94,
+"e": 22.16
+},
+{
+"t": "chains",
+"n": "chains",
+"brk": true,
+"s": 22.16,
+"e": 22.66
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 22.66,
+"e": 23.24
+},
+{
+"t": "tiny",
+"n": "tiny",
+"brk": false,
+"s": 23.24,
+"e": 23.52
+},
+{
+"t": "flakes",
+"n": "flakes",
+"brk": false,
+"s": 23.52,
+"e": 23.86
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 23.86,
+"e": 24.12
+},
+{
+"t": "wax",
+"n": "wax",
+"brk": false,
+"s": 24.12,
+"e": 24.32
+},
+{
+"t": "start",
+"n": "start",
+"brk": false,
+"s": 24.32,
+"e": 24.72
+},
+{
+"t": "coming",
+"n": "coming",
+"brk": false,
+"s": 24.72,
+"e": 25.0
+},
+{
+"t": "out",
+"n": "out",
+"brk": false,
+"s": 25.0,
+"e": 25.2
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 25.2,
+"e": 25.3
+},
+{
+"t": "glands",
+"n": "glands",
+"brk": false,
+"s": 25.3,
+"e": 25.52
+},
+{
+"t": "on",
+"n": "on",
+"brk": false,
+"s": 25.52,
+"e": 25.84
+},
+{
+"t": "their",
+"n": "their",
+"brk": false,
+"s": 25.84,
+"e": 25.96
+},
+{
+"t": "bellies",
+"n": "bellies",
+"brk": true,
+"s": 25.96,
+"e": 26.42
+},
+{
+"t": "they",
+"n": "they",
+"brk": false,
+"s": 26.989,
+"e": 27.04
+},
+{
+"t": "chew",
+"n": "chew",
+"brk": false,
+"s": 27.04,
+"e": 27.22
+},
+{
+"t": "each",
+"n": "each",
+"brk": false,
+"s": 27.22,
+"e": 27.64
+},
+{
+"t": "flake",
+"n": "flake",
+"brk": false,
+"s": 27.64,
+"e": 27.94
+},
+{
+"t": "soft",
+"n": "soft",
+"brk": true,
+"s": 27.94,
+"e": 28.2
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 28.2,
+"e": 28.78
+},
+{
+"t": "shape",
+"n": "shape",
+"brk": false,
+"s": 28.78,
+"e": 29.04
+},
+{
+"t": "it",
+"n": "it",
+"brk": false,
+"s": 29.04,
+"e": 29.22
+},
+{
+"t": "into",
+"n": "into",
+"brk": false,
+"s": 29.22,
+"e": 29.44
+},
+{
+"t": "perfect",
+"n": "perfect",
+"brk": false,
+"s": 29.44,
+"e": 29.92
+},
+{
+"t": "hexagons",
+"n": "hexagons",
+"brk": true,
+"s": 29.92,
+"e": 30.52
+},
+{
+"t": "why",
+"n": "why",
+"brk": false,
+"s": 31.341,
+"e": 31.48
+},
+{
+"t": "hexagons",
+"n": "hexagons",
+"brk": true,
+"s": 31.48,
+"e": 31.96
+},
+{
+"t": "because",
+"n": "because",
+"brk": false,
+"s": 32.68,
+"e": 32.82
+},
+{
+"t": "it's",
+"n": "its",
+"brk": false,
+"s": 32.82,
+"e": 33.04
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 33.04,
+"e": 33.12
+},
+{
+"t": "shape",
+"n": "shape",
+"brk": false,
+"s": 33.12,
+"e": 33.4
+},
+{
+"t": "that",
+"n": "that",
+"brk": false,
+"s": 33.4,
+"e": 33.56
+},
+{
+"t": "holds",
+"n": "holds",
+"brk": false,
+"s": 33.56,
+"e": 33.8
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 33.8,
+"e": 34.0
+},
+{
+"t": "most",
+"n": "most",
+"brk": false,
+"s": 34.0,
+"e": 34.26
+},
+{
+"t": "honey",
+"n": "honey",
+"brk": false,
+"s": 34.26,
+"e": 34.62
+},
+{
+"t": "using",
+"n": "using",
+"brk": false,
+"s": 34.62,
+"e": 35.04
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 35.04,
+"e": 35.24
+},
+{
+"t": "least",
+"n": "least",
+"brk": false,
+"s": 35.24,
+"e": 35.52
+},
+{
+"t": "wax",
+"n": "wax",
+"brk": true,
+"s": 35.52,
+"e": 35.8
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 36.498,
+"e": 36.56
+},
+{
+"t": "wax",
+"n": "wax",
+"brk": false,
+"s": 36.56,
+"e": 36.76
+},
+{
+"t": "is",
+"n": "is",
+"brk": false,
+"s": 36.76,
+"e": 37.16
+},
+{
+"t": "expensive",
+"n": "expensive",
+"brk": true,
+"s": 37.16,
+"e": 37.62
+},
+{
+"t": "bees",
+"n": "bees",
+"brk": false,
+"s": 38.51,
+"e": 38.62
+},
+{
+"t": "eat",
+"n": "eat",
+"brk": false,
+"s": 38.62,
+"e": 38.84
+},
+{
+"t": "up",
+"n": "up",
+"brk": false,
+"s": 38.84,
+"e": 39.0
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 39.0,
+"e": 39.14
+},
+{
+"t": "8",
+"n": "8",
+"brk": false,
+"s": 39.14,
+"e": 39.46
+},
+{
+"t": "pounds",
+"n": "pounds",
+"brk": false,
+"s": 39.46,
+"e": 39.94
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 39.94,
+"e": 40.14
+},
+{
+"t": "honey",
+"n": "honey",
+"brk": false,
+"s": 40.14,
+"e": 40.38
+},
+{
+"t": "just",
+"n": "just",
+"brk": false,
+"s": 40.38,
+"e": 40.68
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 40.68,
+"e": 40.84
+},
+{
+"t": "make",
+"n": "make",
+"brk": false,
+"s": 40.84,
+"e": 40.96
+},
+{
+"t": "1",
+"n": "1",
+"brk": false,
+"s": 40.96,
+"e": 41.26
+},
+{
+"t": "pound",
+"n": "pound",
+"brk": false,
+"s": 41.26,
+"e": 41.62
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 41.62,
+"e": 41.76
+},
+{
+"t": "wax",
+"n": "wax",
+"brk": true,
+"s": 41.76,
+"e": 41.98
+},
+{
+"t": "within",
+"n": "within",
+"brk": false,
+"s": 42.861,
+"e": 43.0
+},
+{
+"t": "a",
+"n": "a",
+"brk": false,
+"s": 43.0,
+"e": 43.12
+},
+{
+"t": "week",
+"n": "week",
+"brk": true,
+"s": 43.12,
+"e": 43.34
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 43.71,
+"e": 43.76
+},
+{
+"t": "first",
+"n": "first",
+"brk": false,
+"s": 43.76,
+"e": 44.06
+},
+{
+"t": "combs",
+"n": "combs",
+"brk": false,
+"s": 44.06,
+"e": 44.56
+},
+{
+"t": "hang",
+"n": "hang",
+"brk": false,
+"s": 44.56,
+"e": 44.74
+},
+{
+"t": "from",
+"n": "from",
+"brk": false,
+"s": 44.74,
+"e": 44.94
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 44.94,
+"e": 45.06
+},
+{
+"t": "ceiling",
+"n": "ceiling",
+"brk": true,
+"s": 45.06,
+"e": 45.26
+},
+{
+"t": "now",
+"n": "now",
+"brk": false,
+"s": 46.03,
+"e": 46.26
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 46.26,
+"e": 46.54
+},
+{
+"t": "queen",
+"n": "queen",
+"brk": false,
+"s": 46.54,
+"e": 46.8
+},
+{
+"t": "gets",
+"n": "gets",
+"brk": false,
+"s": 46.8,
+"e": 47.08
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 47.08,
+"e": 47.28
+},
+{
+"t": "work",
+"n": "work",
+"brk": true,
+"s": 47.28,
+"e": 47.46
+},
+{
+"t": "she",
+"n": "she",
+"brk": false,
+"s": 48.126,
+"e": 48.24
+},
+{
+"t": "checks",
+"n": "checks",
+"brk": false,
+"s": 48.24,
+"e": 48.44
+},
+{
+"t": "every",
+"n": "every",
+"brk": false,
+"s": 48.44,
+"e": 48.9
+},
+{
+"t": "cell",
+"n": "cell",
+"brk": true,
+"s": 48.9,
+"e": 49.34
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 49.34,
+"e": 49.7
+},
+{
+"t": "lays",
+"n": "lays",
+"brk": false,
+"s": 49.7,
+"e": 49.86
+},
+{
+"t": "one",
+"n": "one",
+"brk": false,
+"s": 49.86,
+"e": 50.22
+},
+{
+"t": "egg",
+"n": "egg",
+"brk": false,
+"s": 50.22,
+"e": 50.52
+},
+{
+"t": "in",
+"n": "in",
+"brk": false,
+"s": 50.52,
+"e": 50.7
+},
+{
+"t": "each",
+"n": "each",
+"brk": true,
+"s": 50.7,
+"e": 50.9
+},
+{
+"t": "up",
+"n": "up",
+"brk": false,
+"s": 51.523,
+"e": 51.58
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 51.58,
+"e": 51.74
+},
+{
+"t": "2,000",
+"n": "2000",
+"brk": false,
+"s": 51.74,
+"e": 52.7
+},
+{
+"t": "eggs",
+"n": "eggs",
+"brk": false,
+"s": 52.7,
+"e": 52.96
+},
+{
+"t": "a",
+"n": "a",
+"brk": false,
+"s": 52.96,
+"e": 53.14
+},
+{
+"t": "day",
+"n": "day",
+"brk": true,
+"s": 53.14,
+"e": 53.34
+},
+{
+"t": "that's",
+"n": "thats",
+"brk": false,
+"s": 53.923,
+"e": 54.06
+},
+{
+"t": "about",
+"n": "about",
+"brk": false,
+"s": 54.06,
+"e": 54.2
+},
+{
+"t": "her",
+"n": "her",
+"brk": false,
+"s": 54.2,
+"e": 54.36
+},
+{
+"t": "own",
+"n": "own",
+"brk": false,
+"s": 54.36,
+"e": 54.64
+},
+{
+"t": "body",
+"n": "body",
+"brk": false,
+"s": 54.64,
+"e": 54.92
+},
+{
+"t": "weight",
+"n": "weight",
+"brk": true,
+"s": 54.92,
+"e": 55.24
+},
+{
+"t": "three",
+"n": "three",
+"brk": false,
+"s": 55.938,
+"e": 56.06
+},
+{
+"t": "days",
+"n": "days",
+"brk": false,
+"s": 56.06,
+"e": 56.28
+},
+{
+"t": "later",
+"n": "later",
+"brk": true,
+"s": 56.28,
+"e": 56.58
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 56.956,
+"e": 57.02
+},
+{
+"t": "eggs",
+"n": "eggs",
+"brk": false,
+"s": 57.02,
+"e": 57.22
+},
+{
+"t": "hatch",
+"n": "hatch",
+"brk": false,
+"s": 57.22,
+"e": 57.52
+},
+{
+"t": "into",
+"n": "into",
+"brk": false,
+"s": 57.52,
+"e": 57.86
+},
+{
+"t": "larvae",
+"n": "larvae",
+"brk": true,
+"s": 57.86,
+"e": 58.08
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 58.44,
+"e": 58.7
+},
+{
+"t": "nurse",
+"n": "nurse",
+"brk": false,
+"s": 58.7,
+"e": 58.94
+},
+{
+"t": "bees",
+"n": "bees",
+"brk": false,
+"s": 58.94,
+"e": 59.2
+},
+{
+"t": "feed",
+"n": "feed",
+"brk": false,
+"s": 59.2,
+"e": 59.56
+},
+{
+"t": "them",
+"n": "them",
+"brk": false,
+"s": 59.56,
+"e": 59.78
+},
+{
+"t": "around",
+"n": "around",
+"brk": false,
+"s": 59.78,
+"e": 59.98
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 59.98,
+"e": 60.14
+},
+{
+"t": "clock",
+"n": "clock",
+"brk": true,
+"s": 60.14,
+"e": 60.4
+},
+{
+"t": "on",
+"n": "on",
+"brk": false,
+"s": 61.1,
+"e": 61.18
+},
+{
+"t": "day",
+"n": "day",
+"brk": false,
+"s": 61.18,
+"e": 61.34
+},
+{
+"t": "9",
+"n": "9",
+"brk": true,
+"s": 61.34,
+"e": 61.68
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 62.13,
+"e": 62.18
+},
+{
+"t": "workers",
+"n": "workers",
+"brk": false,
+"s": 62.18,
+"e": 62.44
+},
+{
+"t": "seal",
+"n": "seal",
+"brk": false,
+"s": 62.44,
+"e": 62.86
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 62.86,
+"e": 63.04
+},
+{
+"t": "cells",
+"n": "cells",
+"brk": false,
+"s": 63.04,
+"e": 63.28
+},
+{
+"t": "shut",
+"n": "shut",
+"brk": false,
+"s": 63.28,
+"e": 63.62
+},
+{
+"t": "with",
+"n": "with",
+"brk": false,
+"s": 63.62,
+"e": 63.86
+},
+{
+"t": "wax",
+"n": "wax",
+"brk": true,
+"s": 63.86,
+"e": 64.1
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 64.78,
+"e": 64.83
+},
+{
+"t": "on",
+"n": "on",
+"brk": false,
+"s": 64.82,
+"e": 64.9
+},
+{
+"t": "day",
+"n": "day",
+"brk": false,
+"s": 64.9,
+"e": 65.08
+},
+{
+"t": "21",
+"n": "21",
+"brk": true,
+"s": 65.08,
+"e": 65.5
+},
+{
+"t": "a",
+"n": "a",
+"brk": false,
+"s": 66.07,
+"e": 66.12
+},
+{
+"t": "brand",
+"n": "brand",
+"brk": false,
+"s": 66.12,
+"e": 66.4
+},
+{
+"t": "new",
+"n": "new",
+"brk": false,
+"s": 66.4,
+"e": 66.74
+},
+{
+"t": "bee",
+"n": "bee",
+"brk": false,
+"s": 66.74,
+"e": 67.0
+},
+{
+"t": "chews",
+"n": "chews",
+"brk": false,
+"s": 67.0,
+"e": 67.52
+},
+{
+"t": "her",
+"n": "her",
+"brk": false,
+"s": 67.52,
+"e": 67.66
+},
+{
+"t": "way",
+"n": "way",
+"brk": false,
+"s": 67.66,
+"e": 67.82
+},
+{
+"t": "out",
+"n": "out",
+"brk": true,
+"s": 67.82,
+"e": 68.12
+},
+{
+"t": "meanwhile",
+"n": "meanwhile",
+"brk": true,
+"s": 68.781,
+"e": 68.94
+},
+{
+"t": "foragers",
+"n": "foragers",
+"brk": false,
+"s": 69.522,
+"e": 69.92
+},
+{
+"t": "fly",
+"n": "fly",
+"brk": false,
+"s": 69.92,
+"e": 70.3
+},
+{
+"t": "out",
+"n": "out",
+"brk": false,
+"s": 70.3,
+"e": 70.54
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 70.54,
+"e": 70.7
+},
+{
+"t": "find",
+"n": "find",
+"brk": false,
+"s": 70.7,
+"e": 70.96
+},
+{
+"t": "flowers",
+"n": "flowers",
+"brk": true,
+"s": 70.96,
+"e": 71.2
+},
+{
+"t": "on",
+"n": "on",
+"brk": false,
+"s": 72.097,
+"e": 72.16
+},
+{
+"t": "every",
+"n": "every",
+"brk": false,
+"s": 72.16,
+"e": 72.38
+},
+{
+"t": "trip",
+"n": "trip",
+"brk": true,
+"s": 72.38,
+"e": 72.84
+},
+{
+"t": "one",
+"n": "one",
+"brk": false,
+"s": 73.217,
+"e": 73.38
+},
+{
+"t": "bee",
+"n": "bee",
+"brk": false,
+"s": 73.38,
+"e": 73.62
+},
+{
+"t": "visits",
+"n": "visits",
+"brk": false,
+"s": 73.62,
+"e": 73.94
+},
+{
+"t": "up",
+"n": "up",
+"brk": false,
+"s": 73.94,
+"e": 74.18
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 74.18,
+"e": 74.32
+},
+{
+"t": "100",
+"n": "100",
+"brk": false,
+"s": 74.32,
+"e": 74.66
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 74.66,
+"e": 75.24
+},
+{
+"t": "them",
+"n": "them",
+"brk": true,
+"s": 75.24,
+"e": 75.42
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 75.42,
+"e": 75.8
+},
+{
+"t": "carries",
+"n": "carries",
+"brk": false,
+"s": 75.8,
+"e": 76.12
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 76.12,
+"e": 76.32
+},
+{
+"t": "nectar",
+"n": "nectar",
+"brk": false,
+"s": 76.32,
+"e": 76.54
+},
+{
+"t": "home",
+"n": "home",
+"brk": false,
+"s": 76.54,
+"e": 76.86
+},
+{
+"t": "in",
+"n": "in",
+"brk": false,
+"s": 76.86,
+"e": 77.12
+},
+{
+"t": "a",
+"n": "a",
+"brk": false,
+"s": 77.12,
+"e": 77.2
+},
+{
+"t": "special",
+"n": "special",
+"brk": false,
+"s": 77.2,
+"e": 77.54
+},
+{
+"t": "second",
+"n": "second",
+"brk": false,
+"s": 77.54,
+"e": 77.98
+},
+{
+"t": "stomach",
+"n": "stomach",
+"brk": true,
+"s": 77.98,
+"e": 78.48
+},
+{
+"t": "back",
+"n": "back",
+"brk": false,
+"s": 79.233,
+"e": 79.32
+},
+{
+"t": "inside",
+"n": "inside",
+"brk": true,
+"s": 79.32,
+"e": 79.6
+},
+{
+"t": "they",
+"n": "they",
+"brk": false,
+"s": 80.146,
+"e": 80.2
+},
+{
+"t": "pass",
+"n": "pass",
+"brk": false,
+"s": 80.2,
+"e": 80.4
+},
+{
+"t": "it",
+"n": "it",
+"brk": false,
+"s": 80.4,
+"e": 80.64
+},
+{
+"t": "from",
+"n": "from",
+"brk": false,
+"s": 80.64,
+"e": 80.82
+},
+{
+"t": "bee",
+"n": "bee",
+"brk": false,
+"s": 80.82,
+"e": 81.04
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 81.04,
+"e": 81.26
+},
+{
+"t": "bee",
+"n": "bee",
+"brk": true,
+"s": 81.26,
+"e": 81.44
+},
+{
+"t": "then",
+"n": "then",
+"brk": false,
+"s": 81.44,
+"e": 81.98
+},
+{
+"t": "fan",
+"n": "fan",
+"brk": false,
+"s": 81.98,
+"e": 82.24
+},
+{
+"t": "their",
+"n": "their",
+"brk": false,
+"s": 82.24,
+"e": 82.5
+},
+{
+"t": "wings",
+"n": "wings",
+"brk": false,
+"s": 82.5,
+"e": 82.68
+},
+{
+"t": "all",
+"n": "all",
+"brk": false,
+"s": 82.68,
+"e": 83.16
+},
+{
+"t": "night",
+"n": "night",
+"brk": false,
+"s": 83.16,
+"e": 83.42
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 83.42,
+"e": 83.68
+},
+{
+"t": "dry",
+"n": "dry",
+"brk": false,
+"s": 83.68,
+"e": 83.82
+},
+{
+"t": "it",
+"n": "it",
+"brk": false,
+"s": 83.82,
+"e": 84.0
+},
+{
+"t": "out",
+"n": "out",
+"brk": true,
+"s": 84.0,
+"e": 84.18
+},
+{
+"t": "until",
+"n": "until",
+"brk": false,
+"s": 84.18,
+"e": 84.66
+},
+{
+"t": "it",
+"n": "it",
+"brk": false,
+"s": 84.66,
+"e": 84.82
+},
+{
+"t": "turns",
+"n": "turns",
+"brk": false,
+"s": 84.82,
+"e": 85.08
+},
+{
+"t": "into",
+"n": "into",
+"brk": false,
+"s": 85.08,
+"e": 85.36
+},
+{
+"t": "thick",
+"n": "thick",
+"brk": false,
+"s": 85.36,
+"e": 85.74
+},
+{
+"t": "honey",
+"n": "honey",
+"brk": true,
+"s": 85.74,
+"e": 86.1
+},
+{
+"t": "then",
+"n": "then",
+"brk": false,
+"s": 86.779,
+"e": 86.98
+},
+{
+"t": "they",
+"n": "they",
+"brk": false,
+"s": 86.98,
+"e": 87.34
+},
+{
+"t": "seal",
+"n": "seal",
+"brk": false,
+"s": 87.34,
+"e": 87.6
+},
+{
+"t": "it",
+"n": "it",
+"brk": false,
+"s": 87.6,
+"e": 87.76
+},
+{
+"t": "with",
+"n": "with",
+"brk": false,
+"s": 87.76,
+"e": 87.86
+},
+{
+"t": "wax",
+"n": "wax",
+"brk": true,
+"s": 87.86,
+"e": 88.06
+},
+{
+"t": "in",
+"n": "in",
+"brk": false,
+"s": 88.918,
+"e": 88.98
+},
+{
+"t": "her",
+"n": "her",
+"brk": false,
+"s": 88.98,
+"e": 89.12
+},
+{
+"t": "whole",
+"n": "whole",
+"brk": false,
+"s": 89.12,
+"e": 89.4
+},
+{
+"t": "life",
+"n": "life",
+"brk": true,
+"s": 89.4,
+"e": 89.84
+},
+{
+"t": "one",
+"n": "one",
+"brk": false,
+"s": 90.269,
+"e": 90.46
+},
+{
+"t": "bee",
+"n": "bee",
+"brk": false,
+"s": 90.46,
+"e": 90.7
+},
+{
+"t": "makes",
+"n": "makes",
+"brk": false,
+"s": 90.7,
+"e": 91.06
+},
+{
+"t": "just",
+"n": "just",
+"brk": false,
+"s": 91.06,
+"e": 91.26
+},
+{
+"t": "one",
+"n": "one",
+"brk": false,
+"s": 91.26,
+"e": 91.6
+},
+{
+"t": "twelfth",
+"n": "twelfth",
+"brk": false,
+"s": 91.6,
+"e": 92.16
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 92.16,
+"e": 92.34
+},
+{
+"t": "a",
+"n": "a",
+"brk": false,
+"s": 92.34,
+"e": 92.42
+},
+{
+"t": "teaspoon",
+"n": "teaspoon",
+"brk": false,
+"s": 92.42,
+"e": 92.7
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 92.7,
+"e": 93.0
+},
+{
+"t": "honey",
+"n": "honey",
+"brk": true,
+"s": 93.0,
+"e": 93.24
+},
+{
+"t": "but",
+"n": "but",
+"brk": false,
+"s": 93.787,
+"e": 93.84
+},
+{
+"t": "by",
+"n": "by",
+"brk": false,
+"s": 93.84,
+"e": 93.98
+},
+{
+"t": "summer",
+"n": "summer",
+"brk": true,
+"s": 93.98,
+"e": 94.3
+},
+{
+"t": "there",
+"n": "there",
+"brk": false,
+"s": 94.751,
+"e": 94.82
+},
+{
+"t": "are",
+"n": "are",
+"brk": false,
+"s": 94.82,
+"e": 94.94
+},
+{
+"t": "60,000",
+"n": "60000",
+"brk": false,
+"s": 94.94,
+"e": 96.1
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 96.1,
+"e": 96.28
+},
+{
+"t": "them",
+"n": "them",
+"brk": true,
+"s": 96.28,
+"e": 96.46
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 97.09,
+"e": 97.14
+},
+{
+"t": "keep",
+"n": "keep",
+"brk": false,
+"s": 97.14,
+"e": 97.3
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 97.3,
+"e": 97.46
+},
+{
+"t": "babies",
+"n": "babies",
+"brk": false,
+"s": 97.46,
+"e": 97.64
+},
+{
+"t": "warm",
+"n": "warm",
+"brk": true,
+"s": 97.64,
+"e": 98.06
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 98.47,
+"e": 98.52
+},
+{
+"t": "hive",
+"n": "hive",
+"brk": false,
+"s": 98.52,
+"e": 98.7
+},
+{
+"t": "stays",
+"n": "stays",
+"brk": false,
+"s": 98.7,
+"e": 99.02
+},
+{
+"t": "at",
+"n": "at",
+"brk": false,
+"s": 99.02,
+"e": 99.26
+},
+{
+"t": "about",
+"n": "about",
+"brk": false,
+"s": 99.26,
+"e": 99.44
+},
+{
+"t": "95",
+"n": "95",
+"brk": false,
+"s": 99.44,
+"e": 99.86
+},
+{
+"t": "degrees",
+"n": "degrees",
+"brk": true,
+"s": 99.86,
+"e": 100.42
+},
+{
+"t": "no",
+"n": "no",
+"brk": false,
+"s": 100.8,
+"e": 100.92
+},
+{
+"t": "matter",
+"n": "matter",
+"brk": false,
+"s": 100.92,
+"e": 101.12
+},
+{
+"t": "what's",
+"n": "whats",
+"brk": false,
+"s": 101.12,
+"e": 101.56
+},
+{
+"t": "happening",
+"n": "happening",
+"brk": false,
+"s": 101.56,
+"e": 101.88
+},
+{
+"t": "outside",
+"n": "outside",
+"brk": true,
+"s": 101.88,
+"e": 102.1
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 103.023,
+"e": 103.08
+},
+{
+"t": "by",
+"n": "by",
+"brk": false,
+"s": 103.08,
+"e": 103.22
+},
+{
+"t": "fall",
+"n": "fall",
+"brk": true,
+"s": 103.22,
+"e": 103.48
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 104.01,
+"e": 104.06
+},
+{
+"t": "box",
+"n": "box",
+"brk": false,
+"s": 104.06,
+"e": 104.28
+},
+{
+"t": "that",
+"n": "that",
+"brk": false,
+"s": 104.28,
+"e": 104.5
+},
+{
+"t": "was",
+"n": "was",
+"brk": false,
+"s": 104.5,
+"e": 104.76
+},
+{
+"t": "empty",
+"n": "empty",
+"brk": false,
+"s": 104.76,
+"e": 105.1
+},
+{
+"t": "is",
+"n": "is",
+"brk": false,
+"s": 105.1,
+"e": 105.6
+},
+{
+"t": "packed",
+"n": "packed",
+"brk": false,
+"s": 105.6,
+"e": 106.0
+},
+{
+"t": "with",
+"n": "with",
+"brk": false,
+"s": 106.0,
+"e": 106.34
+},
+{
+"t": "honey",
+"n": "honey",
+"brk": true,
+"s": 106.34,
+"e": 106.58
+},
+{
+"t": "around",
+"n": "around",
+"brk": false,
+"s": 107.13,
+"e": 107.22
+},
+{
+"t": "60",
+"n": "60",
+"brk": false,
+"s": 107.22,
+"e": 107.72
+},
+{
+"t": "pounds",
+"n": "pounds",
+"brk": false,
+"s": 107.72,
+"e": 108.22
+},
+{
+"t": "of",
+"n": "of",
+"brk": false,
+"s": 108.22,
+"e": 108.48
+},
+{
+"t": "it",
+"n": "it",
+"brk": true,
+"s": 108.48,
+"e": 108.6
+},
+{
+"t": "exactly",
+"n": "exactly",
+"brk": false,
+"s": 109.118,
+"e": 109.28
+},
+{
+"t": "what",
+"n": "what",
+"brk": false,
+"s": 109.28,
+"e": 109.8
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 109.8,
+"e": 109.9
+},
+{
+"t": "colony",
+"n": "colony",
+"brk": false,
+"s": 109.9,
+"e": 110.14
+},
+{
+"t": "needs",
+"n": "needs",
+"brk": false,
+"s": 110.14,
+"e": 110.48
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 110.48,
+"e": 110.74
+},
+{
+"t": "survive",
+"n": "survive",
+"brk": false,
+"s": 110.74,
+"e": 110.94
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 110.94,
+"e": 111.26
+},
+{
+"t": "winter",
+"n": "winter",
+"brk": true,
+"s": 111.26,
+"e": 111.44
+},
+{
+"t": "so",
+"n": "so",
+"brk": false,
+"s": 112.201,
+"e": 112.28
+},
+{
+"t": "when",
+"n": "when",
+"brk": false,
+"s": 112.28,
+"e": 112.42
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 112.42,
+"e": 112.52
+},
+{
+"t": "cold",
+"n": "cold",
+"brk": false,
+"s": 112.52,
+"e": 112.7
+},
+{
+"t": "comes",
+"n": "comes",
+"brk": true,
+"s": 112.7,
+"e": 113.12
+},
+{
+"t": "they",
+"n": "they",
+"brk": false,
+"s": 113.55,
+"e": 113.6
+},
+{
+"t": "huddle",
+"n": "huddle",
+"brk": false,
+"s": 113.6,
+"e": 113.92
+},
+{
+"t": "into",
+"n": "into",
+"brk": false,
+"s": 113.92,
+"e": 114.22
+},
+{
+"t": "a",
+"n": "a",
+"brk": false,
+"s": 114.22,
+"e": 114.32
+},
+{
+"t": "tight",
+"n": "tight",
+"brk": false,
+"s": 114.32,
+"e": 114.6
+},
+{
+"t": "ball",
+"n": "ball",
+"brk": false,
+"s": 114.6,
+"e": 114.92
+},
+{
+"t": "around",
+"n": "around",
+"brk": false,
+"s": 114.92,
+"e": 115.22
+},
+{
+"t": "their",
+"n": "their",
+"brk": false,
+"s": 115.22,
+"e": 115.4
+},
+{
+"t": "queen",
+"n": "queen",
+"brk": true,
+"s": 115.4,
+"e": 115.68
+},
+{
+"t": "shivering",
+"n": "shivering",
+"brk": false,
+"s": 116.125,
+"e": 116.52
+},
+{
+"t": "their",
+"n": "their",
+"brk": false,
+"s": 116.52,
+"e": 116.76
+},
+{
+"t": "wing",
+"n": "wing",
+"brk": false,
+"s": 116.76,
+"e": 116.94
+},
+{
+"t": "muscles",
+"n": "muscles",
+"brk": false,
+"s": 116.94,
+"e": 117.28
+},
+{
+"t": "to",
+"n": "to",
+"brk": false,
+"s": 117.28,
+"e": 117.54
+},
+{
+"t": "stay",
+"n": "stay",
+"brk": false,
+"s": 117.54,
+"e": 117.72
+},
+{
+"t": "warm",
+"n": "warm",
+"brk": true,
+"s": 117.72,
+"e": 118.06
+},
+{
+"t": "and",
+"n": "and",
+"brk": false,
+"s": 118.06,
+"e": 118.48
+},
+{
+"t": "eating",
+"n": "eating",
+"brk": false,
+"s": 118.48,
+"e": 118.72
+},
+{
+"t": "the",
+"n": "the",
+"brk": false,
+"s": 118.72,
+"e": 118.96
+},
+{
+"t": "honey",
+"n": "honey",
+"brk": false,
+"s": 118.96,
+"e": 119.18
+},
+{
+"t": "they",
+"n": "they",
+"brk": false,
+"s": 119.18,
+"e": 119.4
+},
+{
+"t": "made",
+"n": "made",
+"brk": false,
+"s": 119.4,
+"e": 119.58
+},
+{
+"t": "all",
+"n": "all",
+"brk": false,
+"s": 119.58,
+"e": 119.98
+},
+{
+"t": "summer",
+"n": "summer",
+"brk": true,
+"s": 119.98,
+"e": 120.26
+},
+{
+"t": "all",
+"n": "all",
+"brk": false,
+"s": 120.94,
+"e": 121.12
+},
+{
+"t": "from",
+"n": "from",
+"brk": false,
+"s": 121.12,
+"e": 121.46
+},
+{
+"t": "one",
+"n": "one",
+"brk": false,
+"s": 121.46,
+"e": 121.8
+},
+{
+"t": "empty",
+"n": "empty",
+"brk": false,
+"s": 121.8,
+"e": 122.34
+},
+{
+"t": "box",
+"n": "box",
+"brk": true,
+"s": 122.34,
+"e": 122.64
+}
+]
+}
