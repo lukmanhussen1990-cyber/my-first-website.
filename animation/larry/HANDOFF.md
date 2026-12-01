@@ -3,7 +3,7 @@
 ## START HERE (new account / new AI session)
 
 You are continuing a finished, working pipeline. **Do not redesign anything and do not rewrite the pipeline.**
-Episodes 1-21 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep21/`).**
+Episodes 1-22 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep22/`).**
 
 **Step 1: get the code.** Branch `claude/character-setup-lineup-4cq7u3` of the user's GitHub repo
 `my-first-website.`; the project is `animation/larry/`. If you cannot reach the repo, the user uploads
@@ -143,6 +143,9 @@ Never create a new character or a new tool: costumes and props are scene objects
   brother); every plan fails, Dale hacks the license and you marry Larry in a graveyard. Semi Genius is the one
   character built in code (`ep21/semi_genius.py`, from `ref/semi_genius.jpg`) at the user's request; voices from the
   ElevenLabs connector (narration "Mike", Semi Genius "Todd - Clear, Engaging and Educational").
+- Ep22 "Get Off My Bike": all you want is to ride your bike but Dale's always on it (lock, tree, attic, sold, new
+  bike); at 3 AM it's yours - Dale welded on a second seat and Larry's in the basket. The bike is code-built
+  (`ep22/shots.py`, class Bike); riders pedal via `mount()`, which solves both legs onto the pedals every frame.
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
