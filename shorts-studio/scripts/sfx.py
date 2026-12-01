@@ -202,6 +202,95 @@ if story == 'checkout':
     add(fl, at("doesn't") + 0.12, -21)
     add(chaching(), at('Twelve percent') - 0.05, -15)
 
+
+def sleigh(sec, rate=6.0, seed=3):
+    r = np.random.default_rng(seed); out = np.zeros(int(sec * SR))
+    for k in range(int(sec * rate)):
+        p = int((k / rate + r.uniform(0, 0.02)) * SR)
+        for _ in range(4):
+            q = p + int(r.uniform(0, 0.03) * SR)
+            c = hp(r.standard_normal(int(0.06 * SR)), 5000) * expdec(0.06, 0.012) * r.uniform(0.3, 1)
+            out[q:q + len(c)] += c[: max(0, len(out) - q)]
+    return norm1(out)
+
+def musicbox_jingle(sec, bpm=150, octave=2.0):
+    # "Jingle Bells" chorus melody (public domain, 1857) on a music-box timbre
+    E, G, C, D, F = 329.63, 392.0, 261.63, 293.66, 349.23
+    seq = [(E,1),(E,1),(E,2),(E,1),(E,1),(E,2),(E,1),(G,1),(C,1.5),(D,0.5),(E,4),
+           (F,1),(F,1),(F,1.5),(F,0.5),(F,1),(E,1),(E,1),(E,0.5),(E,0.5),(E,1),(D,1),(D,1),(E,1),(D,2),(G,2)]
+    beat = 60.0 / bpm; out = np.zeros(int(sec * SR)); t0 = 0.0
+    while t0 < sec:
+        for f, b in seq:
+            if t0 >= sec: break
+            n = int(1.2 * SR); tt = np.arange(n) / SR; ff = f * octave
+            note = (np.sin(2 * np.pi * ff * tt) + 0.35 * np.sin(2 * np.pi * 2 * ff * tt) + 0.12 * np.sin(2 * np.pi * 3 * ff * tt)) * np.exp(-tt / 0.45)
+            i = int(t0 * SR); j = min(len(out), i + n); out[i:j] += note[: j - i]
+            t0 += b * beat
+    return norm1(out)
+
+def choir(sec, root=220.0):
+    t = tvec(sec); s = np.zeros_like(t)
+    for m in [1, 1.25, 1.5, 2.0]:
+        for d in [-0.4, 0.0, 0.4]:
+            f = root * m * (1 + d / 100) * (1 + 0.004 * np.sin(2 * np.pi * 5.2 * t + m))
+            ph = 2 * np.pi * np.cumsum(f) / SR
+            s += np.sin(ph) + 0.3 * np.sin(2 * ph)
+    e = np.minimum(1, t / 0.35) * np.minimum(1, (sec - t) / 0.4)
+    return norm1(lp(s, 3000) * e)
+
+def sweep_tone(sec, f0, f1, harm=0.4):
+    t = tvec(sec); f = f0 * (f1 / f0) ** (t / sec); ph = 2 * np.pi * np.cumsum(f) / SR
+    return fade(norm1(np.sin(ph) + harm * np.sin(2 * ph) + 0.15 * bp(noise(sec), 80, 600)), 0.02, 0.08)
+
+def ring(sec):
+    t = tvec(sec); on = ((t % 0.5) < 0.2).astype(float)
+    return fade(norm1((np.sin(2 * np.pi * 1320 * t) + np.sin(2 * np.pi * 1760 * t)) * on), 0.005, 0.02)
+
+def roar(sec, f0=200, f1=1200):
+    return norm1(whoosh(sec, f0, f1, 0.8) + 0.6 * norm1(lp(noise(sec), 300)) * np.linspace(0.2, 1, int(sec * SR)))
+
+def chime_run(n=6, step=0.07, base=1046.5):
+    out = np.zeros(int((n * step + 1.2) * SR))
+    for k in range(n):
+        b = bell(base * 2 ** (k / 12 * 2), 1.0); i = int(k * step * SR); out[i:i + len(b)] += b[: len(out) - i]
+    return norm1(out)
+
+if story == 'lights':
+    add(musicbox_jingle(DUR), 0.0, -31)
+    add(sleigh(DUR, 2.5, 4), 0.0, -40)
+    add(chime_run(5, 0.06), at('Christmas') + 0.05, -24)
+    add(chime_run(6, 0.05, 1318.5), at('brighter'), -22)
+    add(rattle(1.6, 20, 0.4, 2), at('buy every light'), -29)
+    for k in range(2): add(norm1(bp(noise(0.05), 1500, 6000) * expdec(0.05, 0.01)), at('staple') + 0.05 + k * 0.14, -16)
+    add(sweep_tone(0.35, 900, 1400, 0.1), at('dog') + 0.1, -30)
+    add(chime_run(10, 0.04, 880), at('whole') - 0.05, -20)
+    add(chime_run(12, 0.035, 1046.5), at('You do the street') + 0.05, -20)
+    add(norm1(bp(noise(0.35), 300, 5000) * expdec(0.35, 0.08)), at('in', after=at('You plug everything')) + 0.03, -14)
+    add(thump(), at('in', after=at('You plug everything')) + 0.03, -18)
+    add(sweep_tone(1.0, 220, 40, 0.5), at('The whole city') + 0.15, -16)
+    add(bell(1568, 1.2), at('Genius') + 0.05, -26)
+    add(sweep_tone(0.9, 50, 120, 0.6), at('Wait') + 0.05, -20)
+    add(thump(), at('power plant') - 0.02, -16)
+    add(roar(1.5, 120, 600), at('power plant') + 0.1, -24)
+    add(roar(2.0, 300, 2500), at('His house is'), -19)
+    add(whoosh(0.9, 200, 1500, 0.3), at('hot air balloon') - 0.05, -21)
+    add(roar(1.4, 80, 900), at('He launches his'), -16)
+    add(ring(0.7), at('NASA calls'), -22)
+    add(chime_run(14, 0.05, 784), at('You string lights'), -22)
+    add(chime_run(8, 0.04, 1568), at('Mars'), -20)
+    add(riser(0.7), at('Fifty years later') - 0.68, -24)
+    wind = fade(norm1(bp(noise(DUR - at('Fifty years later')), 200, 2500)) * 0.9, 0.5, 0.4)
+    add(wind, at('Fifty years later'), -30)
+    add(norm1(bp(noise(0.4), 200, 1200) * expdec(0.4, 0.15)), at('slips') - 0.05, -18)
+    add(whoosh(0.8, 800, 200, 0.4), at('slips') + 0.1, -20)
+    add(thump(), at('He finally fucking') - 0.15, -16)
+    add(choir(1.6, 261.6), at('saw') - 0.35, -18)
+    add(norm1(bp(noise(0.04), 1000, 6000) * expdec(0.04, 0.01)), at('outlet') - 0.05, -14)
+    add(sweep_tone(0.6, 300, 60, 0.4), at('outlet') + 0.05, -22)
+    add(chime_run(8, 0.05, 1046.5), at('outlet') + 0.12, -20)
+    add(sleigh(1.6, 9, 7), at('Merry fucking Christmas'), -22)
+    add(bell(2093, 1.4), at('Christmas', after=at('Merry')) + 0.1, -18)
+
 sfx_path = os.path.join(A, '_sfx.wav')
 import wave
 def write_wav(path, x):
