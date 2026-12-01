@@ -47,7 +47,7 @@ cuts = []  # (cut_start, cut_end) regions removed
 for i in range(len(words) - 1):
     a, b = words[i]["end"], words[i + 1]["start"]
     keep = beats.get(i + 1, pause_after(words[i]["text"]))
-    keep = max(keep, 0.035)
+    keep = max(keep, 0.06)
     if b - a <= keep + 0.02:
         continue
     ca, cb = a + keep / 2, b - keep / 2
