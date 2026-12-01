@@ -8,6 +8,8 @@ import numpy as np
 
 src, align_path, out_dir = sys.argv[1:4]
 target = float(sys.argv[4]) if len(sys.argv) > 4 else 48.0
+PAUSE = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0   # scale for kept pauses (0.4 = very tight, like the reference)
+BEATS = json.loads(sys.argv[6]) if len(sys.argv) > 6 else {}  # {"phrase": seconds} longer comedic pauses
 SR = 48000
 os.makedirs(out_dir, exist_ok=True)
 
@@ -19,10 +21,10 @@ words = json.load(open(align_path))["words"]
 def pause_after(text):
     """Pause length (pre-tempo seconds) to keep after a word, by its punctuation."""
     if text.endswith((".", "!", "?")):
-        return 0.09
+        return 0.09 * PAUSE
     if text.endswith(","):
-        return 0.06
-    return 0.05
+        return 0.06 * PAUSE
+    return 0.05 * PAUSE
 
 # Comedic beats: keep a slightly longer pause before these phrases (index of first word).
 def find(phrase):
@@ -31,8 +33,7 @@ def find(phrase):
         if [w["text"].lower().strip(".,!?") for w in words[i:i + len(p)]] == p:
             return i
     raise SystemExit("phrase not found: " + phrase)
-beats = {find("he finally fucking checked"): 0.34, find("fucking genius"): 0.22,
-         find("his heart doesn't"): 0.16, find("fuck"): 0.16}
+beats = {find(k): v for k, v in BEATS.items()}
 
 def rms(a, b):
     seg = x[int(a * SR):int(b * SR)]
@@ -46,7 +47,7 @@ cuts = []  # (cut_start, cut_end) regions removed
 for i in range(len(words) - 1):
     a, b = words[i]["end"], words[i + 1]["start"]
     keep = beats.get(i + 1, pause_after(words[i]["text"]))
-    keep = max(keep, 0.06)
+    keep = max(keep, 0.035)
     if b - a <= keep + 0.02:
         continue
     ca, cb = a + keep / 2, b - keep / 2

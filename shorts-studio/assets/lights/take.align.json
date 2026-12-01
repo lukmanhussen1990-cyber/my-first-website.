@@ -1,0 +1,970 @@
+{
+ "words": [
+  {
+   "i": 0,
+   "text": "Your",
+   "start": 0.0,
+   "end": 0.18
+  },
+  {
+   "i": 1,
+   "text": "neighbor",
+   "start": 0.18,
+   "end": 0.52
+  },
+  {
+   "i": 2,
+   "text": "puts",
+   "start": 0.52,
+   "end": 0.77
+  },
+  {
+   "i": 3,
+   "text": "up",
+   "start": 0.77,
+   "end": 0.89
+  },
+  {
+   "i": 4,
+   "text": "Christmas",
+   "start": 0.89,
+   "end": 1.27
+  },
+  {
+   "i": 5,
+   "text": "lights,",
+   "start": 1.27,
+   "end": 1.64
+  },
+  {
+   "i": 6,
+   "text": "and",
+   "start": 1.64,
+   "end": 1.85
+  },
+  {
+   "i": 7,
+   "text": "his",
+   "start": 1.85,
+   "end": 2.1
+  },
+  {
+   "i": 8,
+   "text": "are",
+   "start": 2.1,
+   "end": 2.19
+  },
+  {
+   "i": 9,
+   "text": "brighter",
+   "start": 2.19,
+   "end": 2.55
+  },
+  {
+   "i": 10,
+   "text": "than",
+   "start": 2.55,
+   "end": 2.69
+  },
+  {
+   "i": 11,
+   "text": "yours.",
+   "start": 2.69,
+   "end": 3.2
+  },
+  {
+   "i": 12,
+   "text": "So",
+   "start": 3.3,
+   "end": 3.51
+  },
+  {
+   "i": 13,
+   "text": "you,",
+   "start": 3.51,
+   "end": 3.92
+  },
+  {
+   "i": 14,
+   "text": "being",
+   "start": 3.92,
+   "end": 4.28
+  },
+  {
+   "i": 15,
+   "text": "a",
+   "start": 4.28,
+   "end": 4.32
+  },
+  {
+   "i": 16,
+   "text": "genius,",
+   "start": 4.32,
+   "end": 4.84
+  },
+  {
+   "i": 17,
+   "text": "buy",
+   "start": 5.12,
+   "end": 5.4
+  },
+  {
+   "i": 18,
+   "text": "every",
+   "start": 5.4,
+   "end": 5.74
+  },
+  {
+   "i": 19,
+   "text": "light",
+   "start": 5.74,
+   "end": 5.95
+  },
+  {
+   "i": 20,
+   "text": "at",
+   "start": 5.95,
+   "end": 6.05
+  },
+  {
+   "i": 21,
+   "text": "the",
+   "start": 6.05,
+   "end": 6.13
+  },
+  {
+   "i": 22,
+   "text": "hardware",
+   "start": 6.13,
+   "end": 6.48
+  },
+  {
+   "i": 23,
+   "text": "store",
+   "start": 6.48,
+   "end": 6.88
+  },
+  {
+   "i": 24,
+   "text": "and",
+   "start": 7.25,
+   "end": 7.37
+  },
+  {
+   "i": 25,
+   "text": "staple",
+   "start": 7.37,
+   "end": 7.74
+  },
+  {
+   "i": 26,
+   "text": "them",
+   "start": 7.74,
+   "end": 7.85
+  },
+  {
+   "i": 27,
+   "text": "to",
+   "start": 7.85,
+   "end": 7.94
+  },
+  {
+   "i": 28,
+   "text": "the",
+   "start": 7.94,
+   "end": 8.04
+  },
+  {
+   "i": 29,
+   "text": "dog.",
+   "start": 8.04,
+   "end": 8.48
+  },
+  {
+   "i": 30,
+   "text": "He",
+   "start": 8.88,
+   "end": 8.97
+  },
+  {
+   "i": 31,
+   "text": "does",
+   "start": 8.97,
+   "end": 9.12
+  },
+  {
+   "i": 32,
+   "text": "his",
+   "start": 9.12,
+   "end": 9.23
+  },
+  {
+   "i": 33,
+   "text": "whole",
+   "start": 9.23,
+   "end": 9.44
+  },
+  {
+   "i": 34,
+   "text": "fucking",
+   "start": 9.44,
+   "end": 9.81
+  },
+  {
+   "i": 35,
+   "text": "roof.",
+   "start": 9.81,
+   "end": 10.22
+  },
+  {
+   "i": 36,
+   "text": "You",
+   "start": 10.65,
+   "end": 10.74
+  },
+  {
+   "i": 37,
+   "text": "do",
+   "start": 10.74,
+   "end": 10.86
+  },
+  {
+   "i": 38,
+   "text": "the",
+   "start": 10.86,
+   "end": 10.92
+  },
+  {
+   "i": 39,
+   "text": "street.",
+   "start": 10.92,
+   "end": 11.32
+  },
+  {
+   "i": 40,
+   "text": "You",
+   "start": 11.74,
+   "end": 11.84
+  },
+  {
+   "i": 41,
+   "text": "can't",
+   "start": 11.84,
+   "end": 12.07
+  },
+  {
+   "i": 42,
+   "text": "say",
+   "start": 12.07,
+   "end": 12.25
+  },
+  {
+   "i": 43,
+   "text": "anything.",
+   "start": 12.25,
+   "end": 12.57
+  },
+  {
+   "i": 44,
+   "text": "Saying",
+   "start": 13.04,
+   "end": 13.3
+  },
+  {
+   "i": 45,
+   "text": "something",
+   "start": 13.3,
+   "end": 13.56
+  },
+  {
+   "i": 46,
+   "text": "makes",
+   "start": 13.56,
+   "end": 13.77
+  },
+  {
+   "i": 47,
+   "text": "it",
+   "start": 13.77,
+   "end": 13.83
+  },
+  {
+   "i": 48,
+   "text": "a",
+   "start": 13.83,
+   "end": 13.87
+  },
+  {
+   "i": 49,
+   "text": "competition.",
+   "start": 13.87,
+   "end": 14.69
+  },
+  {
+   "i": 50,
+   "text": "So",
+   "start": 14.87,
+   "end": 14.98
+  },
+  {
+   "i": 51,
+   "text": "you",
+   "start": 14.98,
+   "end": 15.14
+  },
+  {
+   "i": 52,
+   "text": "both",
+   "start": 15.14,
+   "end": 15.36
+  },
+  {
+   "i": 53,
+   "text": "wave",
+   "start": 15.36,
+   "end": 15.78
+  },
+  {
+   "i": 54,
+   "text": "every",
+   "start": 15.78,
+   "end": 15.96
+  },
+  {
+   "i": 55,
+   "text": "morning",
+   "start": 15.96,
+   "end": 16.2
+  },
+  {
+   "i": 56,
+   "text": "like",
+   "start": 16.2,
+   "end": 16.38
+  },
+  {
+   "i": 57,
+   "text": "you're",
+   "start": 16.38,
+   "end": 16.48
+  },
+  {
+   "i": 58,
+   "text": "just",
+   "start": 16.48,
+   "end": 16.7
+  },
+  {
+   "i": 59,
+   "text": "really",
+   "start": 16.7,
+   "end": 16.9
+  },
+  {
+   "i": 60,
+   "text": "fucking",
+   "start": 16.9,
+   "end": 17.23
+  },
+  {
+   "i": 61,
+   "text": "festive.",
+   "start": 17.23,
+   "end": 17.71
+  },
+  {
+   "i": 62,
+   "text": "You",
+   "start": 18.0,
+   "end": 18.1
+  },
+  {
+   "i": 63,
+   "text": "plug",
+   "start": 18.1,
+   "end": 18.34
+  },
+  {
+   "i": 64,
+   "text": "everything",
+   "start": 18.34,
+   "end": 18.65
+  },
+  {
+   "i": 65,
+   "text": "in.",
+   "start": 18.65,
+   "end": 18.89
+  },
+  {
+   "i": 66,
+   "text": "The",
+   "start": 19.1,
+   "end": 19.17
+  },
+  {
+   "i": 67,
+   "text": "whole",
+   "start": 19.17,
+   "end": 19.33
+  },
+  {
+   "i": 68,
+   "text": "city",
+   "start": 19.33,
+   "end": 19.58
+  },
+  {
+   "i": 69,
+   "text": "goes",
+   "start": 19.58,
+   "end": 19.78
+  },
+  {
+   "i": 70,
+   "text": "dark.",
+   "start": 19.78,
+   "end": 20.11
+  },
+  {
+   "i": 71,
+   "text": "Except",
+   "start": 20.35,
+   "end": 20.64
+  },
+  {
+   "i": 72,
+   "text": "your",
+   "start": 20.64,
+   "end": 20.74
+  },
+  {
+   "i": 73,
+   "text": "house.",
+   "start": 20.74,
+   "end": 21.14
+  },
+  {
+   "i": 74,
+   "text": "Genius.",
+   "start": 21.36,
+   "end": 21.83
+  },
+  {
+   "i": 75,
+   "text": "Wait.",
+   "start": 22.22,
+   "end": 22.59
+  },
+  {
+   "i": 76,
+   "text": "He",
+   "start": 23.02,
+   "end": 23.15
+  },
+  {
+   "i": 77,
+   "text": "built",
+   "start": 23.15,
+   "end": 23.34
+  },
+  {
+   "i": 78,
+   "text": "a",
+   "start": 23.34,
+   "end": 23.37
+  },
+  {
+   "i": 79,
+   "text": "fucking",
+   "start": 23.37,
+   "end": 23.7
+  },
+  {
+   "i": 80,
+   "text": "power",
+   "start": 23.7,
+   "end": 23.98
+  },
+  {
+   "i": 81,
+   "text": "plant.",
+   "start": 23.98,
+   "end": 24.33
+  },
+  {
+   "i": 82,
+   "text": "His",
+   "start": 24.58,
+   "end": 24.72
+  },
+  {
+   "i": 83,
+   "text": "house",
+   "start": 24.72,
+   "end": 24.94
+  },
+  {
+   "i": 84,
+   "text": "is",
+   "start": 24.94,
+   "end": 25.03
+  },
+  {
+   "i": 85,
+   "text": "so",
+   "start": 25.03,
+   "end": 25.25
+  },
+  {
+   "i": 86,
+   "text": "bright",
+   "start": 25.25,
+   "end": 25.51
+  },
+  {
+   "i": 87,
+   "text": "planes",
+   "start": 25.51,
+   "end": 25.78
+  },
+  {
+   "i": 88,
+   "text": "start",
+   "start": 25.78,
+   "end": 26.03
+  },
+  {
+   "i": 89,
+   "text": "landing",
+   "start": 26.03,
+   "end": 26.34
+  },
+  {
+   "i": 90,
+   "text": "on",
+   "start": 26.34,
+   "end": 26.47
+  },
+  {
+   "i": 91,
+   "text": "it.",
+   "start": 26.47,
+   "end": 26.57
+  },
+  {
+   "i": 92,
+   "text": "You",
+   "start": 26.91,
+   "end": 27.04
+  },
+  {
+   "i": 93,
+   "text": "wrap",
+   "start": 27.04,
+   "end": 27.25
+  },
+  {
+   "i": 94,
+   "text": "a",
+   "start": 27.25,
+   "end": 27.29
+  },
+  {
+   "i": 95,
+   "text": "hot",
+   "start": 27.29,
+   "end": 27.58
+  },
+  {
+   "i": 96,
+   "text": "air",
+   "start": 27.58,
+   "end": 27.72
+  },
+  {
+   "i": 97,
+   "text": "balloon",
+   "start": 27.72,
+   "end": 28.0
+  },
+  {
+   "i": 98,
+   "text": "in",
+   "start": 28.0,
+   "end": 28.09
+  },
+  {
+   "i": 99,
+   "text": "lights.",
+   "start": 28.09,
+   "end": 28.41
+  },
+  {
+   "i": 100,
+   "text": "He",
+   "start": 28.41,
+   "end": 28.57
+  },
+  {
+   "i": 101,
+   "text": "launches",
+   "start": 28.57,
+   "end": 28.9
+  },
+  {
+   "i": 102,
+   "text": "his",
+   "start": 28.9,
+   "end": 29.06
+  },
+  {
+   "i": 103,
+   "text": "into",
+   "start": 29.06,
+   "end": 29.22
+  },
+  {
+   "i": 104,
+   "text": "orbit.",
+   "start": 29.22,
+   "end": 29.57
+  },
+  {
+   "i": 105,
+   "text": "NASA",
+   "start": 29.99,
+   "end": 30.35
+  },
+  {
+   "i": 106,
+   "text": "calls.",
+   "start": 30.35,
+   "end": 30.72
+  },
+  {
+   "i": 107,
+   "text": "The",
+   "start": 30.72,
+   "end": 30.87
+  },
+  {
+   "i": 108,
+   "text": "astronauts",
+   "start": 30.87,
+   "end": 31.32
+  },
+  {
+   "i": 109,
+   "text": "can't",
+   "start": 31.32,
+   "end": 31.56
+  },
+  {
+   "i": 110,
+   "text": "sleep.",
+   "start": 31.56,
+   "end": 31.86
+  },
+  {
+   "i": 111,
+   "text": "You",
+   "start": 32.08,
+   "end": 32.17
+  },
+  {
+   "i": 112,
+   "text": "string",
+   "start": 32.17,
+   "end": 32.41
+  },
+  {
+   "i": 113,
+   "text": "lights",
+   "start": 32.41,
+   "end": 32.66
+  },
+  {
+   "i": 114,
+   "text": "to",
+   "start": 32.66,
+   "end": 32.77
+  },
+  {
+   "i": 115,
+   "text": "the",
+   "start": 32.77,
+   "end": 32.85
+  },
+  {
+   "i": 116,
+   "text": "moon.",
+   "start": 32.85,
+   "end": 33.21
+  },
+  {
+   "i": 117,
+   "text": "He",
+   "start": 33.4,
+   "end": 33.5
+  },
+  {
+   "i": 118,
+   "text": "does",
+   "start": 33.5,
+   "end": 33.71
+  },
+  {
+   "i": 119,
+   "text": "fucking",
+   "start": 33.71,
+   "end": 34.03
+  },
+  {
+   "i": 120,
+   "text": "Mars.",
+   "start": 34.03,
+   "end": 34.47
+  },
+  {
+   "i": 121,
+   "text": "Fifty",
+   "start": 34.65,
+   "end": 34.99
+  },
+  {
+   "i": 122,
+   "text": "years",
+   "start": 34.99,
+   "end": 35.2
+  },
+  {
+   "i": 123,
+   "text": "later,",
+   "start": 35.2,
+   "end": 35.45
+  },
+  {
+   "i": 124,
+   "text": "you're",
+   "start": 35.45,
+   "end": 35.59
+  },
+  {
+   "i": 125,
+   "text": "both",
+   "start": 35.59,
+   "end": 35.83
+  },
+  {
+   "i": 126,
+   "text": "ninety,",
+   "start": 35.83,
+   "end": 36.36
+  },
+  {
+   "i": 127,
+   "text": "on",
+   "start": 36.36,
+   "end": 36.6
+  },
+  {
+   "i": 128,
+   "text": "ladders,",
+   "start": 36.6,
+   "end": 37.0
+  },
+  {
+   "i": 129,
+   "text": "in",
+   "start": 37.0,
+   "end": 37.09
+  },
+  {
+   "i": 130,
+   "text": "a",
+   "start": 37.09,
+   "end": 37.13
+  },
+  {
+   "i": 131,
+   "text": "blizzard,",
+   "start": 37.13,
+   "end": 37.52
+  },
+  {
+   "i": 132,
+   "text": "fighting",
+   "start": 37.52,
+   "end": 37.93
+  },
+  {
+   "i": 133,
+   "text": "over",
+   "start": 37.93,
+   "end": 38.1
+  },
+  {
+   "i": 134,
+   "text": "the",
+   "start": 38.1,
+   "end": 38.16
+  },
+  {
+   "i": 135,
+   "text": "last",
+   "start": 38.16,
+   "end": 38.49
+  },
+  {
+   "i": 136,
+   "text": "outlet.",
+   "start": 38.49,
+   "end": 38.92
+  },
+  {
+   "i": 137,
+   "text": "He",
+   "start": 39.01,
+   "end": 39.16
+  },
+  {
+   "i": 138,
+   "text": "reaches",
+   "start": 39.16,
+   "end": 39.49
+  },
+  {
+   "i": 139,
+   "text": "for",
+   "start": 39.49,
+   "end": 39.58
+  },
+  {
+   "i": 140,
+   "text": "the",
+   "start": 39.58,
+   "end": 39.65
+  },
+  {
+   "i": 141,
+   "text": "star.",
+   "start": 39.65,
+   "end": 40.15
+  },
+  {
+   "i": 142,
+   "text": "The",
+   "start": 40.37,
+   "end": 40.43
+  },
+  {
+   "i": 143,
+   "text": "ladder",
+   "start": 40.43,
+   "end": 40.73
+  },
+  {
+   "i": 144,
+   "text": "slips.",
+   "start": 40.73,
+   "end": 41.23
+  },
+  {
+   "i": 145,
+   "text": "He",
+   "start": 41.39,
+   "end": 41.51
+  },
+  {
+   "i": 146,
+   "text": "finally",
+   "start": 41.51,
+   "end": 41.88
+  },
+  {
+   "i": 147,
+   "text": "fucking",
+   "start": 41.88,
+   "end": 42.22
+  },
+  {
+   "i": 148,
+   "text": "saw",
+   "start": 42.22,
+   "end": 42.39
+  },
+  {
+   "i": 149,
+   "text": "the",
+   "start": 42.39,
+   "end": 42.46
+  },
+  {
+   "i": 150,
+   "text": "light.",
+   "start": 42.46,
+   "end": 42.78
+  },
+  {
+   "i": 151,
+   "text": "You",
+   "start": 43.42,
+   "end": 43.52
+  },
+  {
+   "i": 152,
+   "text": "plug",
+   "start": 43.52,
+   "end": 43.73
+  },
+  {
+   "i": 153,
+   "text": "your",
+   "start": 43.73,
+   "end": 43.83
+  },
+  {
+   "i": 154,
+   "text": "lights",
+   "start": 43.83,
+   "end": 44.1
+  },
+  {
+   "i": 155,
+   "text": "into",
+   "start": 44.1,
+   "end": 44.31
+  },
+  {
+   "i": 156,
+   "text": "his",
+   "start": 44.31,
+   "end": 44.44
+  },
+  {
+   "i": 157,
+   "text": "outlet.",
+   "start": 44.44,
+   "end": 44.86
+  },
+  {
+   "i": 158,
+   "text": "Merry",
+   "start": 45.1,
+   "end": 45.41
+  },
+  {
+   "i": 159,
+   "text": "fucking",
+   "start": 45.41,
+   "end": 45.75
+  },
+  {
+   "i": 160,
+   "text": "Christmas.",
+   "start": 45.75,
+   "end": 46.33
+  }
+ ]
+}
