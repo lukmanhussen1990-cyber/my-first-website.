@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ant Colony</title>
+<style>
+  @font-face { font-family: Poppins; font-weight: 800; src: url(node_modules/@fontsource/poppins/files/poppins-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: Poppins; font-weight: 700; src: url(node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff2) format('woff2'); }
+  html, body { margin: 0; width: 720px; height: 1280px; overflow: hidden; background: #000; font-family: Poppins, sans-serif; }
+  #stage canvas { display: block; }
+  #ui { position: absolute; inset: 0; pointer-events: none; }
+
+  /* outlined text = stroke layer + fill layer stacked */
+  .ol { position: relative; display: inline-block; white-space: nowrap; }
+  .ol .s { -webkit-text-stroke: var(--sw, 14px) var(--sc, #16110d); color: var(--sc, #16110d); }
+  .ol .f { position: absolute; left: 0; top: 0; color: var(--fc, #fff); }
+
+  #cap { position: absolute; left: 0; right: 0; top: 790px; text-align: center; font-weight: 800; font-size: 78px; line-height: 1; letter-spacing: -1px; }
+  #cap .ol { --sw: 15px; filter: drop-shadow(0 6px 0 rgba(0,0,0,.22)); transform-origin: 50% 60%; }
+
+  .badge { position: absolute; transform-origin: 50% 50%; text-align: center; line-height: 1; }
+  .badge .big { font-weight: 800; font-size: 66px; --fc: #ffc928; --sw: 13px; }
+  .badge .small { display: block; margin-top: 2px; font-weight: 700; font-size: 28px; }
+  .badge .small .ol { --fc: #fff3c4; --sw: 8px; }
+
+  #chip { position: absolute; left: 40px; top: 205px; display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 52px; transform-origin: 0 50%; }
+  #chip svg { width: 58px; height: 58px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.25)); }
+  #chip .ol { --sw: 12px; }
+
+  #bar { position: absolute; left: 64px; right: 64px; top: 92px; transform-origin: 50% 0; }
+  #bar .lbl { display: flex; justify-content: center; align-items: baseline; gap: 16px; font-weight: 800; font-size: 38px; }
+  #bar .lbl .num .ol { --fc: #ffc928; }
+  #bar .lbl .ol { --sw: 10px; }
+  #bar .track { margin-top: 8px; height: 20px; border-radius: 14px; background: #fff; border: 4px solid #16110d; overflow: hidden; }
+  #bar .fill { height: 100%; width: 0; background: linear-gradient(#ffd54a, #f5b41e); }
+  #bar .ticks { display: flex; justify-content: space-between; margin-top: 4px; font-weight: 700; font-size: 24px; color: #fff;
+                text-shadow: 2px 2px 0 #16110d, -2px 2px 0 #16110d, 2px -2px 0 #16110d, -2px -2px 0 #16110d, 0 3px 0 #16110d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="ui">
+    <div id="bar" style="opacity:0">
+      <div class="lbl"><span class="ol"><span class="s">colony</span><span class="f">colony</span></span><span class="num" id="barnum"></span></div>
+      <div class="track"><div class="fill" id="barfill"></div></div>
+      <div class="ticks"><span>1</span><span>10</span><span>100</span><span>1k</span><span>5k</span></div>
+    </div>
+    <div id="chip" style="opacity:0">
+      <svg viewBox="0 0 60 60"><g fill="#ffc928" stroke="#16110d" stroke-width="4" stroke-linejoin="round">
+        <path d="M6 12 L28 30 L6 48 Z"/><path d="M30 12 L52 30 L30 48 Z"/></g></svg>
+      <span id="chiptext"></span>
+    </div>
+    <div id="badges"></div>
+    <div id="cap"></div>
+  </div>
+  <script type="module" src="./scene.js"></script>
+</body>
+</html>
