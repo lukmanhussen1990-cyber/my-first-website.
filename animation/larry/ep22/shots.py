@@ -90,7 +90,7 @@ SADDLE = Vector((-0.27, 0, 0.93))   # saddle top
 HT_BOT, HT_TOP = Vector((0.40, 0, 0.66)), Vector((0.36, 0, 0.80))
 GRIPS = {"Left": Vector((0.17, 0.27, 1.03)), "Right": Vector((0.17, -0.27, 1.03))}   # rider faces +X: left is +Y
 BELL = Vector((0.24, -0.19, 1.035))
-SADDLE2 = Vector((-0.95, 0, 0.99))  # the welded second seat
+SADDLE2 = Vector((-0.8, 0, 0.99))   # the welded second seat
 BASKET = Vector((0.78, 0, 0.74))    # big basket: centre of its floor
 
 
@@ -200,12 +200,20 @@ class Bike:
                            ("r", (w, 0.03, h), (0, -d / 2, h / 2))):
             box(f"{self.name}_bskt_{nm}", sz, c + Vector(lc), wick, bevel=0.01).parent = root
         steel = mat_flat("bk_steel", (0.62, 0.63, 0.65), metal=0.9, rough=0.3)
+        bpy.ops.mesh.primitive_torus_add(major_radius=d / 2, minor_radius=0.018, major_segments=32, minor_segments=6,
+                                         location=c + Vector((0, 0, h)), rotation=(0, math.pi / 2, 0))
+        hd_ = bpy.context.object
+        bm = bmesh.new(); bm.from_mesh(hd_.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0),
+                               clear_outer=True)
+        bm.to_mesh(hd_.data); bm.free()
+        hd_.data.materials.append(wick); hd_.parent = root
         tube(f"{self.name}_bskt_strut", FA, c + Vector((0, 0, 0.0)), 0.012, steel, root)
         tube(f"{self.name}_bskt_arm", HT_TOP + Vector((0.0, 0, 0.1)), c + Vector((-w / 2, 0, 0.3)), 0.012, steel, root)
 
     def _tandem(self, root, paint, black, steel):
         """Dale's work: a second saddle on a post welded to the back, struts to the rear axle, foot pegs, weld beads."""
-        base = Vector((-0.74, 0, 0.5))
+        base = Vector((-0.64, 0, 0.5))
         tube(f"{self.name}_t_post", base, SADDLE2 + Vector((0, 0, -0.04)), 0.02, steel, root)
         for s in (1, -1):
             tube(f"{self.name}_t_strut{s}", RA + Vector((0, s * 0.06, 0)), base, 0.014, steel, root)
@@ -363,7 +371,7 @@ def mount(ch, bike, n, seat="front", lean=18.0, hands="grips", feet="pedals"):
 # ============================================================================ props
 def helmet(ch, color=(0.95, 0.72, 0.05), name="helmet"):
     m = mat_flat(f"{name}_m", color, rough=0.35)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.135, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.125, location=(0, 0, 0))
     h = bpy.context.object; h.name = name
     bm = bmesh.new(); bm.from_mesh(h.data)
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, -0.01, 0), plane_no=(0, 1, 0),
@@ -373,7 +381,7 @@ def helmet(ch, color=(0.95, 0.72, 0.05), name="helmet"):
     dark = mat_flat(f"{name}_vent", (0.04, 0.04, 0.05), rough=0.6)
     for k, x in enumerate((-0.045, 0.0, 0.045)):
         v = box(f"{name}_vent{k}", (0.016, 0.02, 0.17), (x, 0.125, 0.0), dark); v.parent = h
-    on_bone(ch, h, "Head", (0.0, 0.1, -0.005), rot=(0, 0, 0))
+    on_bone(ch, h, "Head", (0.0, 0.085, -0.005), rot=(0, 0, 0))
     return h
 
 
@@ -791,8 +799,8 @@ def sh04():
     garage(door="open")
     bike, dale = dale_on_bike_in_garage(n, bell_hand=True)
     face(dale, 1, CREEPY_ENJOY)
-    cam = Cam(lens=34, loc=(4.95, 4.55, 1.45), target=(5.22, 5.45, 1.22))
-    cam.key(1, loc=(4.95, 4.55, 1.45)); cam.key(n, loc=(4.98, 4.68, 1.44))
+    cam = Cam(lens=30, loc=(4.85, 4.3, 1.7), target=(5.25, 5.5, 1.4))
+    cam.key(1, loc=(4.85, 4.3, 1.7)); cam.key(n, loc=(4.9, 4.45, 1.68))
     face_light(cam, energy=10, size=1.0)
     return n
 
@@ -846,8 +854,8 @@ def sh06():
     key_loc(t, 20, lp + Vector((-0.15, -0.3, 0.12))); key_loc(t, n, lp + Vector((-0.15, -0.3, 0.12)))
     hand_ik(you, "Right", t)
     face(you, 1, DETERMINED); face(you, 18, SMUG)
-    cam = Cam(lens=30, loc=(4.6, 3.3, 1.45), target=(GC.x + 0.1, 5.7, 0.95))
-    cam.key(1, loc=(4.6, 3.3, 1.45)); cam.key(n, loc=(4.65, 3.55, 1.43))
+    cam = Cam(lens=30, loc=(4.8, 7.45, 1.5), target=(GC.x + 0.05, 5.55, 1.0))
+    cam.key(1, loc=(4.8, 7.45, 1.5)); cam.key(n, loc=(4.85, 7.3, 1.48))
     face_light(cam, energy=12, size=1.2)
     return n
 
@@ -856,7 +864,7 @@ def dale_at_lock(n, bite=False):
     bike, ch, lk, sh = locked_bike(n)
     lp = bike.world(LOCK_LOCAL)
     dale = dale_char((lp.x - 0.05, lp.y - 0.62, 0), rot_z=180)
-    pose(dale, dict(ep2.SQUAT, lowerneck={"rx": 30}, upperneck={"rx": 22}))
+    pose(dale, dict(ep2.SQUAT, lowerneck={"rx": 14}, upperneck={"rx": 10}))
     settle(dale, "LeftFoot", 0.08)
     look_at(dale, empty("lock_look", lp), 0.7)
     return bike, ch, lk, sh, dale, lp
@@ -877,8 +885,8 @@ def sh07():
         hand_ik(dale, side, t)
     helmet(dale)
     face(dale, 1, dict(CREEPY_ENJOY, eyeSquintLeft=0.6, eyeSquintRight=0.6))
-    cam = Cam(lens=32, loc=(4.35, 4.3, 1.25), target=(lp.x - 0.1, lp.y - 0.4, 0.95))
-    cam.key(1, loc=(4.35, 4.3, 1.25)); cam.key(n, loc=(4.45, 4.45, 1.23))
+    cam = Cam(lens=30, loc=(4.75, 7.3, 1.3), target=(lp.x - 0.05, lp.y - 0.45, 0.85))
+    cam.key(1, loc=(4.75, 7.3, 1.3)); cam.key(n, loc=(4.8, 7.15, 1.28))
     face_light(cam, energy=12, size=1.2)
     return n
 
@@ -905,8 +913,8 @@ def sh08():
         hold(dale, side, lp + Vector((dx, -0.15, -0.12)), name=f"bite_{side}")
     face(dale, 1, BITE); face(dale, pop + 2, dict(CREEPY_ENJOY, jawOpen=0.3))
     hd = head(dale)
-    c0 = hd + Vector((0.32, 0.62, -0.08)); c1 = hd + Vector((0.28, 0.5, -0.08))
-    cam = Cam(lens=34, loc=tuple(c0), target=tuple(hd + Vector((0, 0, -0.08))))
+    c0 = Vector((lp.x + 0.82, lp.y - 0.36, hd.z - 0.02)); c1 = Vector((lp.x + 0.7, lp.y - 0.38, hd.z - 0.03))   # side on
+    cam = Cam(lens=32, loc=tuple(c0), target=tuple(Vector((lp.x - 0.02, lp.y - 0.5, hd.z - 0.06))))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=10, size=1.0)
     return n
@@ -928,15 +936,15 @@ def sh09():
     chain("treechain", loop, link=0.05)
     seat = bike.world(Vector((-0.1, 0, 0.6)))
     chain("treechain2", [Vector((tx + 0.24, ty, 0.62)), seat], link=0.05, sag=0.05)
-    you = you_char((tx + 1.0, ty - 0.75, 0), rot_z=40)
+    you = you_char((tx + 1.25, ty - 0.55, 0), rot_z=-114)
     idle(you, n)
     face(you, 1, SMUG)
     t = empty("pat_hand")
     key_loc(t, 1, seat + Vector((0.15, -0.12, 0.25))); key_loc(t, 14, seat + Vector((0.05, -0.05, 0.32)))
     key_loc(t, n, seat + Vector((0.05, -0.05, 0.32)))
     hand_ik(you, "Right", t)
-    cam = Cam(lens=30, loc=(tx + 2.4, ty - 2.6, 1.45), target=(tx + 0.4, ty, 1.0))
-    cam.key(1, loc=(tx + 2.4, ty - 2.6, 1.45)); cam.key(n, loc=(tx + 2.25, ty - 2.35, 1.43))
+    cam = Cam(lens=28, loc=(tx + 1.3, ty - 3.0, 1.45), target=(tx + 0.5, ty, 0.95))
+    cam.key(1, loc=(tx + 1.3, ty - 3.0, 1.45)); cam.key(n, loc=(tx + 1.25, ty - 2.75, 1.43))
     face_light(cam, energy=14, size=1.2)
     return n
 
@@ -956,11 +964,11 @@ def sh10():
     mount(dale, bike, n, lean=16.0)
     helmet(dale)
     face(dale, 1, WHEE)
-    t = ep6.tree_at((0, 0, 0), k=0, s=0.9, rz=0)
+    t = ep6.tree_at((0, 0, 0), k=0, s=0.75, rz=0)
     t.parent = bike.root; t.location = (-1.45, 0.0, 0.25); t.rotation_euler = (0, math.radians(-78), 0)
     chain("dragchain", [RA + Vector((-0.05, 0, 0)), Vector((-1.25, 0, 0.3))], link=0.05).parent = bike.root
-    cam = Cam(lens=28, loc=(-1.6, -1.2, 1.4), target=(-3.0, -4.7, 1.0))
-    cam.key(1, target=(-3.5, -4.7, 1.0)); cam.key(n, target=(1.8, -4.7, 1.0))
+    cam = Cam(lens=22, loc=(-1.0, 0.9, 1.7), target=(-9.0, -4.7, 1.0))
+    cam.key(1, target=(-9.0, -4.7, 1.0), interp="LINEAR"); cam.key(n, target=(2.6, -4.7, 1.0), interp="LINEAR")
     face_light(cam, energy=10, size=1.2)
     return n
 
@@ -1064,7 +1072,7 @@ def sh14():
     kitchen()
     bowl, flakes = breakfast()
     you = you_at_breakfast(n)
-    hit = 15
+    hit = 16
     spoon_hand = empty("spoon_hand")
     mp = head(you) + Vector((0.02, -0.12, -0.12))
     key_loc(spoon_hand, 1, mp + Vector((0.05, -0.1, -0.15))); key_loc(spoon_hand, 7, mp)
@@ -1074,7 +1082,7 @@ def sh14():
     splat_on(you, f_on=hit + 1, n_head=6, n_body=4, seed=22)
     bike = Bike("bike", stand=False)
     z = TABLE.z + 0.02
-    bike.move(n, line_path((2.8, TABLE.y - 0.3), (-3.2, TABLE.y - 0.3), 5, n - 6, yaw=180.0, z=z))
+    bike.move(n, line_path((2.8, TABLE.y - 0.3), (-3.2, TABLE.y - 0.3), 10, 24, yaw=180.0, z=z))
     dale = dale_char()
     mount(dale, bike, n, lean=12.0)
     helmet(dale)
@@ -1101,9 +1109,9 @@ def sale_set(n):
     street()
     garage()
     bike = Bike("bike")
-    bike.park(n, (5.3, 0.1, 0), yaw=0)
-    decal("forsale", f"{D22}/for_sale.png", 0.62, (4.5, 0.55, 0.85), rot=(90, 0, 10))
-    cylinder("forsale_stake", 0.02, 0.9, (4.5, 0.57, 0.4), mat_flat("stake", (0.45, 0.3, 0.15)), verts=8)
+    bike.park(n, (5.3, 0.35, 0), yaw=-90)
+    decal("forsale", f"{D22}/for_sale.png", 0.62, (4.45, 0.75, 0.85), rot=(90, 0, 10))
+    cylinder("forsale_stake", 0.02, 0.9, (4.45, 0.77, 0.4), mat_flat("stake", (0.45, 0.3, 0.15)), verts=8)
     return bike
 
 
@@ -1120,8 +1128,8 @@ def sh15():
     n = frames_of("sh15")
     closeup()
     bike = sale_set(n)
-    buyer, cap, chin = masked_buyer(n)
-    you = you_char((4.2, 0.0, 0), rot_z=90)
+    buyer, cap, chin = masked_buyer(n, loc=(6.05, -0.15, 0))
+    you = you_char((4.55, -0.15, 0), rot_z=90)
     idle(you, n)
     cash = box("cash22", (0.16, 0.003, 0.07), (0, 0, 0), mat_flat("cash22", (0.35, 0.65, 0.35), rough=0.8))
     mid = Vector((5.3, -0.55, 1.05))
@@ -1133,8 +1141,8 @@ def sh15():
     key_loc(ty, 1, mid + Vector((-0.45, 0, -0.1))); key_loc(ty, 12, mid + Vector((-0.08, 0, 0))); key_loc(ty, n, mid + Vector((-0.08, 0, 0)))
     hand_ik(you, "Right", ty)                                                 # facing +X: right is -Y
     face(you, 1, SMILE)
-    cam = Cam(lens=28, loc=(5.15, -3.3, 1.5), target=(5.3, 0.0, 1.15))
-    cam.key(1, loc=(5.15, -3.3, 1.5)); cam.key(n, loc=(5.15, -3.05, 1.48))
+    cam = Cam(lens=28, loc=(5.3, -2.85, 1.5), target=(5.3, 0.0, 1.2))
+    cam.key(1, loc=(5.3, -2.85, 1.5)); cam.key(n, loc=(5.3, -2.65, 1.48))
     face_light(cam, energy=14, size=1.2)
     return n
 
@@ -1224,8 +1232,8 @@ def sh19():
         key_loc(t, f, hy + Vector((-0.28, -0.12, 0.28 + (0.04 if i % 2 else 0.0))))
     hand_ik(you, "Right", t)
     cash.parent = t; cash.location = (0, 0, 0.06); cash.rotation_euler = (math.radians(90), 0, 0)
-    cam = Cam(lens=28, loc=(-0.2, -2.6, 1.55), target=(-0.5, 0.9, 1.15))
-    cam.key(1, loc=(-0.2, -2.6, 1.55)); cam.key(n, loc=(-0.25, -2.35, 1.53))
+    cam = Cam(lens=28, loc=(-0.55, -2.6, 1.55), target=(-0.75, 0.9, 1.15))
+    cam.key(1, loc=(-0.55, -2.6, 1.55)); cam.key(n, loc=(-0.55, -2.35, 1.53))
     face_light(cam, energy=12, size=1.2)
     return n
 
@@ -1308,8 +1316,8 @@ def sh22():
 def night_garage(door="open"):
     street(night=True)
     h = garage(door=door, night=True, clock=False)
-    decal("gar_clock", f"{D22}/clock_3am.png", 0.4, (GC.x, GY0 + 0.006, 2.4), rot=(90, 0, 180), emit=3.0)
-    point("gar_clockglow", (GC.x, GY0 + 0.25, 2.35), energy=5, color=(1.0, 0.2, 0.15), radius=0.05)
+    decal("gar_clock", f"{D22}/clock_3am.png", 0.46, (GX1 - 0.006, GY0 + 0.75, 1.85), rot=(90, 0, -90), emit=3.0)
+    point("gar_clockglow", (GX1 - 0.3, GY0 + 0.75, 1.85), energy=5, color=(1.0, 0.2, 0.15), radius=0.05)
     return h
 
 
@@ -1336,14 +1344,13 @@ def sh23():
     bike.park(n, (GC.x + 0.2, 6.6, 0), yaw=200)
     you = you_char((GC.x - 0.3, GY0 - 1.3, 0), rot_z=180)
     you.clip("07_01", **src(n, 60, speed=0.5, in_place=False))
-    piv = rocker(you, at="floor")
-    rock(piv, [(1, 14.0), (n, 14.0)])
-    fl, sp, tgt = flashlight_in(you, (GC.x + 0.2, 6.6, 0.6))
+    fl, sp, tgt = flashlight_in(you, (GC.x + 0.2, 6.6, 0.6), energy=1500)
     face(you, 1, dict(UNEASY, eyeWideLeft=0.4, eyeWideRight=0.4))
-    cam = Cam(lens=26, loc=(4.25, 8.0, 1.75), target=(5.35, 4.0, 1.25))
+    cam = Cam(lens=26, loc=(4.25, 8.0, 1.75), target=(5.65, 4.0, 1.3))
     cam.key(1, loc=(4.25, 8.0, 1.75)); cam.key(n, loc=(4.3, 7.8, 1.72))
-    area("gar_moon", (GC.x, GY0 - 3.0, 3.0), (GC.x, GY0 + 2.0, 0.5), energy=120, size=3.0, color=NIGHT)
-    face_light(cam, energy=6, size=1.2, color=NIGHT)
+    area("sneak_fill", (5.0, 6.6, 2.3), (5.0, 3.2, 1.0), energy=70, size=1.5, color=NIGHT)
+    area("gar_moon", (GC.x, GY0 - 3.0, 3.0), (GC.x, GY0 + 2.0, 0.5), energy=320, size=3.0, color=NIGHT)
+    face_light(cam, energy=16, size=1.2, color=NIGHT)
     return n
 
 
@@ -1400,7 +1407,7 @@ def night_ride(n, path, full=False, theta0=0.0):
     out = {"bike": bike, "you": you}
     if full:
         dale = dale_char()
-        mount(dale, bike, n, seat="rear", lean=8.0, hands=None, feet="pegs")
+        mount(dale, bike, n, seat="rear", lean=20.0, hands=None, feet="pegs")
         bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
         inv = bike.root.matrix_world.inverted()
         for side, bone in (("Left", "LeftArm"), ("Right", "RightArm")):
@@ -1450,8 +1457,8 @@ def sh28():
     closeup()
     o = night_ride(n, street_path(n, 1.0, 1.0 + 0.04 * (n - 1), yaw=0.0))
     you = o["you"]
-    look_keys(you, empty("look_back28", (0.0, 0.0, 0.0)), [(1, 0.0), (6, 0.0), (16, 0.85)])
-    lb = bpy.data.objects["look_back28"]; lb.parent = o["bike"].root; lb.location = (-1.6, 0.9, 1.6)
+    look_keys(you, empty("look_back28", (0.0, 0.0, 0.0)), [(1, 0.0), (6, 0.0), (16, 0.62)])
+    lb = bpy.data.objects["look_back28"]; lb.parent = o["bike"].root; lb.location = (-0.35, 1.45, 1.62)
     face(you, 1, STRAIN); face(you, 10, UNEASY)
     cam = Cam(lens=34, loc=(0, 0, 0), target=(0, 0, 0))
     ride_cam_follow(cam, o["bike"], (0.55, 0.85, 1.62), (-0.25, 0.0, 1.55))
@@ -1467,8 +1474,8 @@ def sh29():
     o = night_ride(n, street_path(n, 0.0, 0.04 * (n - 1), yaw=0.0), full=True)
     face(o["you"], 1, SHOCK)
     face(o["dale"], 1, CREEPY_ENJOY); blink(o["dale"], [30])
-    look_keys(o["you"], empty("look29", (0, 0, 0)), [(1, 0.75)])
-    lb = bpy.data.objects["look29"]; lb.parent = o["bike"].root; lb.location = (-1.4, 0.7, 1.7)
+    look_keys(o["you"], empty("look29", (0, 0, 0)), [(1, 0.55)])
+    lb = bpy.data.objects["look29"]; lb.parent = o["bike"].root; lb.location = (-0.5, 1.2, 1.7)
     face(o["larry"], 1, LOVE)
     cam = Cam(lens=30, loc=(0, 0, 0), target=(0, 0, 0))
     ride_cam_follow(cam, o["bike"], (-1.0, 2.0, 1.6), (-0.55, 0.0, 1.4))
