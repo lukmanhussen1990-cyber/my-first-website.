@@ -103,11 +103,13 @@ BACK = (-90, 0, 0)          # rig tipped over: on the back, head toward +Y
 SIDE_PX = (-90, 90, 0)      # on the left side, facing +X
 SIDE_NX = (-90, -90, 0)     # on the right side, facing -X
 PRONE = (-90, 180, 0)       # face down, head toward +Y
+TURN_R = {"lowerneck": {"rx": 18, "ry": -35}, "upperneck": {"rx": 16, "ry": -35}}   # head turned to the right
 CURL = {"lfemur": {"rx": -48}, "rfemur": {"rx": -58}, "ltibia": {"rx": 62}, "rtibia": {"rx": 74},
         "lowerback": {"rx": 8}}                                  # a sleeper's side curl (thighs forward, knees bent)
 CURL_R = {"lfemur": {"rx": -58}, "rfemur": {"rx": -48}, "ltibia": {"rx": 74}, "rtibia": {"rx": 62},
           "lowerback": {"rx": 8}}                                # the same with the left leg on top
 FLAT = {"lfemur": {"rx": -4}, "rfemur": {"rx": -4}, "ltibia": {"rx": 6}, "rtibia": {"rx": 6}}
+LONG = {"lfemur": {"rx": -16}, "rfemur": {"rx": -24}, "ltibia": {"rx": 22}, "rtibia": {"rx": 30}}   # on the side, legs long
 
 
 def _update(f=1):
@@ -171,7 +173,7 @@ def rest_on(ch, under, res=0.025, sink=0.02):
     return lift
 
 
-def duvet_over(chars, bed_c, top, y_top, width=1.6, length=2.05, color=(0.1, 0.28, 0.62), band=(0.18, 0.42),
+def duvet_over(chars, bed_c, top, y_top, width=1.6, length=2.05, color=(0.1, 0.28, 0.62), band=(0.1, 0.26),
                res=0.025, name="duvet"):
     """A duvet over everyone in the bed (episode 4's blanket_over, for several people): a height field of the bodies
     from the foot of the bed up to y_top, dilated and relaxed so it tents softly over them, hung over the mattress
@@ -261,8 +263,13 @@ def lie_side(ch, x, y_head, top, facing=+1, curl=None, name=None):
     return ch
 
 
+PILLOW_NECK = {"lowerneck": {"rx": 30}, "upperneck": {"rx": 24}}   # on the back, head propped on the pillow
+
+
 def lie_back(ch, x, y_head, top, legs=None, name=None):
-    lie(ch, BACK, legs if legs is not None else FLAT, name=name)
+    ov = dict(legs if legs is not None else FLAT)
+    ov.update(PILLOW_NECK)
+    lie(ch, BACK, ov, name=name)
     place(ch, (x, y_head), top)
     return ch
 
@@ -319,7 +326,8 @@ ZZZ = os.path.join(D23, "zzz.png")
 
 def love(cam, ch, n, f0=2, seed=1, count=5, size=0.07):
     hd = head(ch)
-    pops(cam, HEART, hd + Vector((0, 0, 0.12)), n, count=count, size=size, seed=seed, f0=f0, name=f"hrt{ch.name}")
+    pops(cam, HEART, hd + Vector((0, 0, 0.12)), n, count=count, size=size, seed=seed, f0=f0, rise=0.006,
+         spread=(0.16, 0.08), name=f"hrt{ch.name}")
 
 
 def snore(cam, ch, n, f0=2, seed=3, count=4, size=0.07):
@@ -517,9 +525,9 @@ def sh01():
     blink(y, [int(n * 0.28)])
     bc, top = info["bed"], info["mattress_top"]
     hd = head(y)
-    c0 = (bc.x + 0.95, hd.y - 1.25, top + 0.62); c1 = (bc.x + 0.78, hd.y - 1.0, top + 0.55)
-    cam = Cam(lens=26, loc=c0, target=(hd.x - 0.25, hd.y + 0.1, hd.z + 0.02))
-    cam.key(1, loc=c0); cam.key(n, loc=c1)
+    c0 = hd + Vector((0.55, -0.72, 0.5)); c1 = hd + Vector((0.45, -0.58, 0.42))
+    cam = Cam(lens=26, loc=tuple(c0), target=(hd.x - 0.12, hd.y + 0.06, hd.z - 0.05))
+    cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=7, size=1.2, color=(1.0, 0.86, 0.72))
     return n
 
@@ -536,8 +544,8 @@ def sh02():
     sp = y.world("Spine1")
     zt = duvet_z(bc.x - 0.45, sp.y) - 0.01
     fl, fd = int(n * 0.24), int(n * 0.46)
-    l = lie_side(larry(), bc.x - 0.36, bc.y + BED_YH + 0.02, zt, facing=+1)
-    d = lie_side(dale(), bc.x + 0.37, bc.y + BED_YH + 0.05, zt, facing=-1)
+    l = lie_side(larry(), bc.x - 0.38, bc.y + BED_YH + 0.02, zt, facing=+1, curl=LONG)
+    d = lie_side(dale(), bc.x + 0.39, bc.y + BED_YH + 0.05, zt, facing=-1, curl=LONG)
     bounce(l, fl, drop=0.75, side=-0.9); bounce(d, fd, drop=0.75, side=0.9)
     arm_ik(l, "Right", sp + Vector((0.06, 0.02, 0.17)), keys=[(fl + 3, 0.0), (fl + 10, 1.0)])
     arm_ik(d, "Left", sp + Vector((-0.04, 0.07, 0.19)), keys=[(fd + 3, 0.0), (fd + 10, 1.0)])
@@ -545,8 +553,9 @@ def sh02():
     face(l, 1, GRIN); face(l, fl + 6, BLISS); face(d, 1, GRIN); face(d, fd + 6, BLISS)
     look_keys(y, empty("look_l2", head(y) + Vector((-0.5, 0.1, 0.25))), [(1, 0.0), (fl - 2, 0.0), (fl + 2, 0.7),
                                                                           (fd - 2, 0.7), (fd + 3, 0.0)])
-    cam = Cam(lens=24, loc=(bc.x + 0.2, bc.y - 2.05, 1.95), target=(bc.x, bc.y + 0.45, top + 0.12))
-    cam.key(1, loc=(bc.x + 0.2, bc.y - 2.05, 1.95)); cam.key(n, loc=(bc.x + 0.15, bc.y - 1.8, 1.88))
+    c0, c1 = (bc.x + 0.12, bc.y - 1.05, 2.45), (bc.x + 0.1, bc.y - 0.9, 2.4)
+    cam = Cam(lens=28, loc=c0, target=(bc.x, bc.y + 0.6, top + 0.05))
+    cam.key(1, loc=c0); cam.key(n, loc=c1)
     face_light(cam, energy=10, size=1.4, color=(1.0, 0.9, 0.8))
     return n
 
@@ -566,7 +575,7 @@ def sh03():
     face(y, 1, DEAD_INSIDE); blink(y, [int(n * 0.55)])
     face(d, 1, BLISS); face(l, 1, BLISS)
     sp = y.world("Spine1")
-    cam = over(n, (bc.x, sp.y + 0.2, top), height=1.85, back=0.38, lens=27)
+    cam = over(n, (bc.x, sp.y + 0.36, top), height=1.75, back=0.34, lens=29)
     face_light(cam, energy=10, size=1.2, color=(1.0, 0.9, 0.8))
     love(cam, d, n, f0=3, seed=1); love(cam, l, n, f0=6, seed=2)
     return n
@@ -586,16 +595,17 @@ def sh04():
     k = key_prop(); k.location = kp
     k.rotation_mode = "XYZ"
     key_rot(k, 1, (0, 0, 0)); key_rot(k, ft, (0, 0, 0)); key_rot(k, ft + 5, (0, 90, 0))
-    y = you((kp.x + 0.06, kp.y + 0.42, 0), rot_z=0, pj=True)
+    y = you((kp.x + 0.1, kp.y + 0.42, 0), rot_z=0, pj=True)
     idle(y, n)
     t = empty("keyhand", kp + Vector((0.0, 0.07, -0.01))); t.parent = k; t.location = (0.0, 0.07, -0.01)
     hand_ik(y, "Right", t)
     face(y, 1, DETERMINED); face(y, ft + 7, SMUG)
-    lk = empty("look_cam4", (-2.0, -1.2, 1.55))
+    c0, c1 = Vector((-0.82, -2.05, 1.5)), Vector((-0.92, -2.08, 1.48))
+    lk = empty("look_cam4", c0 + Vector((0, 0.1, 0)))
     look_keys(y, lk, [(1, 0.0), (ft + 6, 0.0), (ft + 13, 0.85)])
-    cam = Cam(lens=30, loc=(-2.02, -1.3, 1.52), target=(kp.x + 0.05, kp.y + 0.15, 1.12))
-    cam.key(1, loc=(-2.02, -1.3, 1.52)); cam.key(n, loc=(-1.98, -1.45, 1.5))
-    face_light(cam, energy=10, size=1.0, color=(1.0, 0.9, 0.8))
+    cam = Cam(lens=26, loc=tuple(c0), target=(kp.x + 0.05, kp.y + 0.2, 1.15))
+    cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
+    face_light(cam, energy=16, size=1.0, color=(1.0, 0.86, 0.7))
     return n
 
 
@@ -612,7 +622,8 @@ def sh05():
     cy = (y0 + y1) / 2
     wx = rooms.W / 2
     l = larry((wx + 0.95, cy - 0.05, 0), rot_z=-90)
-    pose(l, {"root": {"rx": 52}, "lowerneck": {"rx": -10}, "upperneck": {"rx": -12}})
+    pose(l, {"root": {"rx": 52}, "lfemur": {"rx": -52}, "rfemur": {"rx": -52},      # bent at the waist, legs straight
+             "lowerneck": {"rx": -10}, "upperneck": {"rx": -12}})
     p = l.rig.location.copy()
     key_loc(l.rig, 1, p); key_loc(l.rig, fw1 - 2, p); key_loc(l.rig, n - 4, p + Vector((-0.62, 0, 0)))
     for side, dy in (("Left", -0.28), ("Right", 0.28)):              # facing -X: his left hand is at -Y
@@ -623,8 +634,9 @@ def sh05():
     face(y, 1, SLEEPY); face(y, fw0 + 4, WIDE); face(y, fw1 + 8, SHOCK)
     look_keys(y, empty("look_win5", (wx, cy, 1.2)), [(1, 0.0), (fw0 + 2, 0.0), (fw0 + 8, 0.8)])
     area("win_moon5", (wx + 1.6, cy - 0.4, 2.2), (wx + 0.6, cy, 1.3), energy=90, size=1.2, color=(0.55, 0.65, 1.0))
-    cam = Cam(lens=22, loc=(0.98, 2.22, 1.08), target=(wx - 0.1, cy, 1.22))
-    cam.key(1, loc=(0.98, 2.22, 1.08)); cam.key(n, loc=(1.05, 2.05, 1.1))
+    c0, c1 = (1.02, 0.78, 1.32), (1.12, 0.62, 1.3)
+    cam = Cam(lens=26, loc=c0, target=(wx - 0.05, cy - 0.02, 1.25))
+    cam.key(1, loc=c0); cam.key(n, loc=c1)
     face_light(cam, energy=9, size=1.2, color=(1.0, 0.9, 0.8))
     return n
 
@@ -690,8 +702,10 @@ def sh07():
     face(y, 1, WIDE); face(y, int(n * 0.45), SHOCK)
     look_keys(y, empty("look_hole7", ((x0 + x1) / 2, (yy0 + yy1) / 2, 0.4)), [(1, 0.75)])
     point("pit_glow", ((x0 + x1) / 2, (yy0 + yy1) / 2 - 0.2, 0.25), energy=8, color=(1.0, 0.75, 0.5), radius=0.1)
-    cam = Cam(lens=24, loc=(0.85, 2.2, 1.55), target=((x0 + x1) / 2, (yy0 + yy1) / 2, 0.3))
-    cam.key(1, loc=(0.85, 2.2, 1.55)); cam.key(n, loc=(0.75, 2.05, 1.5))
+    hc = Vector(((x0 + x1) / 2, (yy0 + yy1) / 2, 0.32))
+    c0, c1 = hc + Vector((0.55, 1.05, 0.5)), hc + Vector((0.5, 0.92, 0.42))
+    cam = Cam(lens=26, loc=tuple(c0), target=tuple(hc))
+    cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=11, size=1.2, color=(1.0, 0.9, 0.8))
     return n
 
@@ -711,8 +725,9 @@ def sh08():
     arm_ik(y, "Left", hd + Vector((0.13, 0.07, -0.04)))
     face(y, 1, SMUG); blink(y, [int(n * 0.6)])
     tag = decal("pricetag", os.path.join(D23, "tag_single.png"), 0.12, (bc.x + 0.3, bc.y - 1.06, 0.2), rot=(90, 0, 8))
-    cam = Cam(lens=24, loc=(bc.x - 0.35, bc.y - 2.05, 1.38), target=(bc.x, bc.y + 0.25, top + 0.12))
-    cam.key(1, loc=(bc.x - 0.35, bc.y - 2.05, 1.38)); cam.key(n, loc=(bc.x - 0.3, bc.y - 1.8, 1.33))
+    c0, c1 = (bc.x + 1.2, bc.y - 1.0, 1.95), (bc.x + 1.1, bc.y - 0.85, 1.85)
+    cam = Cam(lens=24, loc=c0, target=(bc.x - 0.05, bc.y + 0.15, top + 0.1))
+    cam.key(1, loc=c0); cam.key(n, loc=c1)
     face_light(cam, energy=10, size=1.3, color=(1.0, 0.9, 0.8))
     return n
 
@@ -727,16 +742,16 @@ def sh09():
     bc, top = info["bed"], info["mattress_top"]
     y = lie_back(you(), bc.x, bc.y + BED_YH, top + 0.1)
     yh = head(y)
-    l = lie(larry(), PRONE, {"lfemur": {"rx": 4}, "rfemur": {"rx": 4}})
+    l = lie(larry(), PRONE, dict(TURN_R, lfemur={"rx": 4}, rfemur={"rx": 4}))
     place(l, (bc.x + 0.02, yh.y + 0.04), top + 0.6)
     rest_on(l, [y])
-    d = lie(dale(), PRONE, {"lfemur": {"rx": 4}, "rfemur": {"rx": 4}})
+    d = lie(dale(), PRONE, dict(TURN_R, lfemur={"rx": 4}, rfemur={"rx": 4}))
     place(d, (bc.x - 0.02, yh.y + 0.09), top + 1.0)
     rest_on(d, [y, l])
     for ch, dx in ((l, 0.0), (d, 0.03)):                           # arms hanging off both sides of the bed
         sp = ch.world("Spine1")
-        arm_ik(ch, "Left", (bc.x + 0.55 + dx, sp.y - 0.05, 0.45))   # face down: left is +X
-        arm_ik(ch, "Right", (bc.x - 0.55 - dx, sp.y - 0.05, 0.45))
+        arm_ik(ch, "Left", (bc.x - 0.55 - dx, sp.y - 0.05, 0.45))   # face down: left is -X
+        arm_ik(ch, "Right", (bc.x + 0.55 + dx, sp.y - 0.05, 0.45))
     face(y, 1, CRUSHED); face(l, 1, BLISS); face(d, 1, BLISS)
     for ch, amp in ((l, 0.008), (d, 0.01)):                        # breathing: the stack heaves
         p = ch.rig.location.copy()
@@ -818,8 +833,9 @@ def sh12():
     hand_ik(l, "Right", t)                                         # facing +Y: his right hand is at +X (the cart side)
     face(l, 1, BEAM); face(d, 1, GRIN); face(d, int(n * 0.62), WINK); face(d, int(n * 0.8), GRIN)
     bc = info["bed"]
-    cam = Cam(lens=28, loc=(cx + 0.35, cyy + 1.75, 1.52), target=(cx, cyy - 0.6, 1.38))
-    cam.key(1, loc=(cx + 0.35, cyy + 1.75, 1.52)); cam.key(n, loc=(cx + 0.3, cyy + 1.5, 1.5))
+    c0, c1 = (cx + 0.25, cyy + 1.05, 1.55), (cx + 0.22, cyy + 0.9, 1.53)
+    cam = Cam(lens=28, loc=c0, target=(cx + 0.02, cyy - 0.62, 1.32))
+    cam.key(1, loc=c0); cam.key(n, loc=c1)
     face_light(cam, energy=10, size=1.2, color=(1.0, 0.9, 0.8))
     return n
 
@@ -858,10 +874,10 @@ def sh13():
     dome = point("dome13", (0, 0, 0), energy=6, color=(1.0, 0.85, 0.6), radius=0.15)
     dome.parent = car.root; dome.location = (-0.4, 0.0, 1.45)
     M = car.root.matrix_world
-    seat = M @ Vector((car.seats[0][0] - 0.1, car.seats[0][1], 1.05))
-    c0 = M @ Vector((car.seats[0][0] + 0.2, car.seats[0][1] + 1.75, 1.32))
-    c1 = M @ Vector((car.seats[0][0] + 0.12, car.seats[0][1] + 1.45, 1.3))
-    cam = Cam(lens=30, loc=tuple(c0), target=tuple(seat))
+    seat = M @ Vector((car.seats[0][0] - 0.22, car.seats[0][1] - 0.05, 1.0))
+    c0 = M @ Vector((2.3, car.seats[0][1] - 0.15, 1.4))
+    c1 = M @ Vector((2.1, car.seats[0][1] - 0.12, 1.36))
+    cam = Cam(lens=32, loc=tuple(c0), target=tuple(seat))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=6, size=1.0, color=(0.7, 0.8, 1.0))
     return n
@@ -892,11 +908,11 @@ def sh14():
     w = bpy.data.objects["wave_d14"]
     M = car.root.matrix_world
     for i, f in enumerate(range(1, n + 1, 6)):
-        key_loc(w, f, hd + M.to_3x3() @ Vector((0.18, -0.2 if i % 2 else -0.12, 0.1)))
-    dome = point("dome14", (0, 0, 0), energy=8, color=(1.0, 0.85, 0.6), radius=0.15)
-    dome.parent = car.root; dome.location = (-0.6, 0.0, 1.45)
-    c0 = M @ Vector((0.16, -0.06, 1.3)); tg = M @ Vector((-0.95, 0.06, 1.06))
-    c1 = M @ Vector((0.12, -0.05, 1.29))
+        key_loc(w, f, hd + M.to_3x3() @ Vector((0.2, 0.2 if i % 2 else 0.12, 0.08)))     # his left: car +Y
+    dome = point("dome14", (0, 0, 0), energy=3, color=(1.0, 0.85, 0.6), radius=0.25)
+    dome.parent = car.root; dome.location = (-1.1, 0.0, 1.38)
+    c0 = M @ Vector((0.05, -0.08, 1.36)); tg = M @ Vector((-1.0, 0.06, 1.05))
+    c1 = M @ Vector((0.01, -0.07, 1.35))
     cam = Cam(lens=20, loc=tuple(c0), target=tuple(tg))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=7, size=1.0, color=(1.0, 0.9, 0.8))
@@ -918,7 +934,7 @@ def hold_mug(ch, name="mug"):
     _update()
     sp = ch.world("Spine1")
     f = Vector((1, 0, 0))
-    m = mug(name, sp + f * 0.3 + Vector((0, 0, -0.16)))
+    m = mug(name, sp + f * 0.3 + Vector((0, 0, -0.1)))
     for side, dy in (("Left", 0.05), ("Right", -0.05)):            # facing +X: left is +Y
         arm_ik(ch, side, m.location + Vector((-0.02, dy, 0.04)))
     return m
@@ -936,8 +952,9 @@ def sh15():
     face(y, 1, WIRED)
     twitch(y, [int(n * 0.35), int(n * 0.42), int(n * 0.7)])
     hd = head(y)
-    cam = Cam(lens=32, loc=(hd.x + 1.15, hd.y - 0.25, hd.z - 0.05), target=(hd.x, hd.y, hd.z - 0.2))
-    cam.key(1, loc=(hd.x + 1.15, hd.y - 0.25, hd.z - 0.05)); cam.key(n, loc=(hd.x + 0.85, hd.y - 0.18, hd.z - 0.04))
+    c0, c1 = (hd.x + 0.9, hd.y - 0.3, hd.z - 0.04), (hd.x + 0.7, hd.y - 0.22, hd.z - 0.04)
+    cam = Cam(lens=30, loc=c0, target=(hd.x, hd.y, hd.z - 0.18))
+    cam.key(1, loc=c0); cam.key(n, loc=c1)
     face_light(cam, energy=10, size=1.0, color=(1.0, 0.9, 0.8))
     return n
 
@@ -960,8 +977,9 @@ def sh16():
     cups_everywhere(spots)
     decal("day3", os.path.join(D23, "day3.png"), 0.26, (-rooms.W / 2 + 0.66, 0.15, 1.45), rot=(90, 0, 90))
     hd = head(y)
-    cam = Cam(lens=26, loc=(hd.x + 1.3, hd.y - 0.55, hd.z + 0.1), target=(hd.x - 0.3, hd.y + 0.1, hd.z - 0.25))
-    cam.key(1, loc=(hd.x + 1.3, hd.y - 0.55, hd.z + 0.1)); cam.key(n, loc=(hd.x + 0.75, hd.y - 0.3, hd.z + 0.02))
+    c0, c1 = (hd.x + 0.92, hd.y - 0.5, hd.z + 0.1), (hd.x + 0.68, hd.y - 0.32, hd.z + 0.03)
+    cam = Cam(lens=26, loc=c0, target=(hd.x - 0.3, hd.y + 0.12, hd.z - 0.25))
+    cam.key(1, loc=c0); cam.key(n, loc=c1)
     face_light(cam, energy=6, size=1.0)
     return n
 
@@ -983,11 +1001,8 @@ def sh17():
     for f, p in ((1, door), (int(n * 0.3), door), (int(n * 0.38), win), (int(n * 0.62), win), (int(n * 0.7), floor_), (n, floor_)):
         key_loc(lk, f, p)
     look_keys(y, lk, [(1, 0.8)])
-    hd = head(y)
-    bc = info["bed"]
-    c0 = (bc.x + 0.45, bc.y - 1.6, 2.15); c1 = (bc.x + 0.25, bc.y - 0.9, 1.75)
-    cam = Cam(lens=26, loc=c0, target=(hd.x, hd.y - 0.15, hd.z))
-    cam.key(1, loc=c0); cam.key(n, loc=c1)
+    bc, top = info["bed"], info["mattress_top"]
+    cam = over(n, (bc.x, bc.y + 0.15, top), height=2.0, back=0.45, lens=22, drift=0.25)   # alone in the big bed
     face_light(cam, energy=8, size=1.2, color=(0.85, 0.9, 1.0))
     for nm in ("rm_fill", "rm_moon"):
         dim(nm, 0.75)
@@ -1026,7 +1041,7 @@ def sh19():
     hide_flat_duvet()
     duvet_over([y], bc, top, y_top=hd.y - 0.2)
     face(y, 1, dict(SLEEP, mouthSmileLeft=0.45, mouthSmileRight=0.45))
-    cam = over(n, (hd.x + 0.12, hd.y - 0.35, top + 0.1), height=1.15, back=0.3, lens=32, drift=0.05)
+    cam = over(n, (hd.x + 0.06, hd.y - 0.12, hd.z - 0.05), height=0.95, back=0.22, lens=30, drift=0.05)
     face_light(cam, energy=5, size=1.2, color=(0.75, 0.82, 1.0))
     snore(cam, y, n, f0=3, seed=9, count=4, size=0.08)
     return n
@@ -1049,12 +1064,14 @@ def sh20():
     info = their_room()
     bc, top = info["bed"], info["mattress_top"]
     y, d, l = spoon3(info, (you, dale, larry), (+1, +1, +1), color=(0.86, 0.16, 0.3))
+    sd = d.world("Spine1")
+    reik(y, "Right", empty("hug_dale20", sd + Vector((0.06, -0.08, 0.17))))
     fo = int(n * 0.18)
     face(y, 1, SLEEP); face(y, fo, UNEASY); face(y, int(n * 0.6), WIDE)
     face(d, 1, BLISS); face(l, 1, BLISS)
     hd = head(y)
     c0 = hd + Vector((0.12, -0.32, 0.42)); t0 = hd + Vector((0.02, 0.0, 0.0))
-    c1 = (bc.x + 0.35, bc.y - 1.95, 2.0); t1 = (bc.x + 0.05, bc.y + 0.8, 1.15)
+    c1 = (bc.x + 0.28, bc.y - 1.15, 1.85); t1 = (bc.x + 0.02, bc.y + 1.0, 1.3)
     cam = Cam(lens=30, loc=tuple(c0), target=tuple(t0))
     cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(fo + 6, loc=tuple(c0), target=tuple(t0))
     cam.key(n, loc=c1, target=t1, lens=22)
@@ -1072,6 +1089,8 @@ def sh21():
     info = their_room()
     bc, top = info["bed"], info["mattress_top"]
     y, d, l = spoon3(info, (you, dale, larry), (+1, +1, +1), color=(0.86, 0.16, 0.3))
+    sd = d.world("Spine1")                                         # your arm draped over Dale, on top where it shows
+    reik(y, "Right", empty("hug_dale21", sd + Vector((0.06, -0.08, 0.17))))
     fo = int(n * 0.4)
     face(y, 1, WIDE); face(y, int(n * 0.25), SHOCK)
     face(d, 1, BLISS); face(l, 1, BLISS); face(d, fo, CREEPY); face(l, fo + 3, CREEPY)

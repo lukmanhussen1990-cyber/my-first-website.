@@ -25,7 +25,8 @@ STYLES = {
 
 
 def _wall_mat(rgb):
-    return nb._mat(f"rwall{rgb}", lambda: mat_tex("rm_wall", "painted_plaster_wall", scale=0.7, tint=rgb))
+    """Smooth painted walls (the reference's rooms are clean and plain; the plaster texture read as dirty)."""
+    return nb._mat(f"rwall{rgb}", lambda: mat_flat("rm_wall", rgb, rough=0.88))
 
 
 def _floor(tint, hole=None):
@@ -122,18 +123,27 @@ def _window(night, open_frames=None, boards=None):
         low = sashes[1]
         z = low.location.z
         key_loc(low, 1, (low.location.x, cy, z)); key_loc(low, f0, (low.location.x, cy, z)); key_loc(low, f1, (low.location.x, cy, z + h / 2 - 0.05))
-    # outside
-    ox = x + 2.6
+    # outside: a clean backdrop (sky, moon, the house next door with a lit window, a fence) - no noisy leaves
+    ox = x + 3.2
     if night:
-        sky = nb._mat("outnight", lambda: mat_flat("rm_outnight", (0.02, 0.035, 0.09), emit=(0.02, 0.035, 0.1), emit_strength=1.0))
-        plane("rm_outside", (14, 6), (ox, cy, 2.0), sky, rot=(90, 0, -90))
+        sky = nb._mat("outnight", lambda: mat_flat("rm_outnight", (0.02, 0.035, 0.09), emit=(0.03, 0.05, 0.14), emit_strength=1.0))
         moon = nb._mat("moon", lambda: mat_flat("rm_moon", (1, 1, 0.95), emit=(1, 0.98, 0.9), emit_strength=3.0))
-        cylinder("rm_moondisc", 0.18, 0.01, (ox - 0.05, cy + 0.6, 2.7), moon, rot=(0, 90, 0), verts=24)
-        nb.tree((ox - 0.6, cy - 1.4, -1.2), height=4.0, seed=31)
+        cylinder("rm_moondisc", 0.16, 0.01, (ox - 0.05, cy + 0.75, 2.75), moon, rot=(0, 90, 0), verts=32)
+        house_c, win_c, fence_c = (0.07, 0.08, 0.12), (1.0, 0.72, 0.38), (0.12, 0.13, 0.17)
     else:
         sky = nb._mat("outday", lambda: mat_flat("rm_outday", (0.55, 0.75, 0.95), emit=(0.55, 0.75, 0.95), emit_strength=2.0))
-        plane("rm_outside", (14, 6), (ox, cy, 2.0), sky, rot=(90, 0, -90))
-        nb.tree((ox - 0.6, cy - 1.4, -1.0), height=4.0, seed=32)
+        house_c, win_c, fence_c = (0.85, 0.83, 0.78), (0.35, 0.45, 0.55), (0.9, 0.9, 0.88)
+    plane("rm_outside", (14, 7), (ox, cy, 2.0), sky, rot=(90, 0, -90))
+    hm = nb._mat(f"nexthouse{night}", lambda: mat_flat("rm_nexthouse", house_c, rough=0.9))
+    box("rm_nexthouse", (0.2, 4.5, 2.4), (ox - 0.4, cy - 1.6, 1.0), hm)
+    box("rm_nextroof", (0.2, 4.9, 0.5), (ox - 0.42, cy - 1.6, 2.35), nb._mat(f"nextroof{night}", lambda: mat_flat("rm_nextroof", (0.05, 0.05, 0.06) if night else (0.3, 0.3, 0.32), rough=0.8)), rot=(0, 0, 0))
+    wm = nb._mat(f"nextwin{night}", lambda: mat_flat("rm_nextwin", win_c, emit=win_c if night else None, emit_strength=1.6))
+    for k, wy in enumerate((cy - 0.7, cy - 2.4)):
+        plane(f"rm_nextwin{k}", (0.55, 0.7), (ox - 0.52, wy, 1.35), wm, rot=(90, 0, -90))
+    fm = nb._mat(f"fence{night}", lambda: mat_flat("rm_fence", fence_c, rough=0.8))
+    for k in range(14):
+        box(f"rm_picket{k}", (0.03, 0.09, 1.0), (ox - 1.2, cy - 2.6 + k * 0.4, 0.2), fm)
+    box("rm_fencerail", (0.03, 6.0, 0.08), (ox - 1.2, cy, 0.5), fm)
     if boards:
         wood = nb._mat("plank", lambda: mat_tex("rm_plank", "wood_planks_grey", scale=1.0, tint=(0.9, 0.72, 0.5)))
         for k, (ang, dz) in enumerate(((0, 0.38), (0, -0.38), (26, 0.0), (-26, 0.0))):
@@ -228,15 +238,21 @@ def bedroom(night=False, lamp_on=True, style="yours", single=False, window_open=
         hz = os.path.join(decals_dir, "hanger_dnd.png")
         if os.path.exists(hz):                                      # DO NOT DISTURB on the inside knob
             decal("rm_dnd", hz, 0.12, (-DOOR_W + 0.1, 0.075, 0.86), rot=(90, 0, 180), alpha=True).parent = hinge
-    if style == "theirs" and photos:
+    if style == "theirs" and photos:                                # a shrine: photos of you all over their wall
         frame = nb._mat("frame", lambda: mat_flat("rm_frame", (0.85, 0.7, 0.3), metal=0.6, rough=0.3))
-        for k, (px, pz, pw) in enumerate(((-1.5, 1.7, 0.45), (-0.85, 1.95, 0.32), (1.55, 1.75, 0.45), (2.05, 1.35, 0.3),
-                                          (-1.9, 1.15, 0.3), (1.2, 2.15, 0.28))):
+        spots = ((0.0, 1.68, 0.5), (-1.25, 1.82, 0.4), (-0.78, 2.18, 0.3), (-0.72, 1.4, 0.28), (1.25, 1.78, 0.4),
+                 (0.8, 2.2, 0.3), (0.76, 1.38, 0.28), (-1.7, 1.25, 0.3), (1.72, 1.22, 0.3))
+        for k, (px, pz, pw) in enumerate(spots):
             img = photos[k % len(photos)]
-            decal(f"rm_photo{k}", img, pw, (bc.x + px * 0.75, BACK - 0.012, pz), rot=(90, 0, 0))
-            box(f"rm_photoframe{k}", (pw + 0.06, 0.015, pw * 1.33 + 0.06), (bc.x + px * 0.75, BACK - 0.005, pz), frame)
+            im = bpy.data.images.load(img, check_existing=True)
+            ph = pw * im.size[1] / im.size[0]
+            rz = (-4, 3, -6, 5, 4, -3, 6, -5, 3)[k]
+            d = decal(f"rm_photo{k}", img, pw, (bc.x + px, BACK - 0.018, pz), rot=(90, 0, 0))
+            d.rotation_euler.y = math.radians(rz)
+            fb = box(f"rm_photoframe{k}", (pw + 0.05, 0.012, ph + 0.05), (bc.x + px, BACK - 0.006, pz), frame)
+            fb.rotation_euler.y = math.radians(rz)
         if decals_dir:
-            decal("rm_banner", os.path.join(decals_dir, "banner.png"), 1.5, (bc.x, BACK - 0.012, 2.35), rot=(90, 0, 0), emit=0.2, alpha=True)
+            decal("rm_banner", os.path.join(decals_dir, "banner.png"), 1.9, (bc.x, BACK - 0.012, 2.47), rot=(90, 0, 0), emit=0.2, alpha=True)
     if night:
         area("rm_moon", (W / 2 - 0.3, -0.3, 1.6), (0, 0.5, 0.6), energy=60, size=1.0, color=(0.5, 0.6, 1.0))
         area("rm_fill", (0, -D / 2 + 0.4, 2.3), (0, 0.5, 0.8), energy=40, size=2.0, color=(0.6, 0.65, 0.9))
