@@ -6,7 +6,7 @@ Everything is built in Blender **from Python code**: characters, sets, lighting,
 | Episode | Topic | Video |
 |---|---|---|
 | 1 | Opportunity Cost | `episodes/ep1/little_johnny_ep1.mp4` |
-| 2 | Scarcity | `episodes/ep2/` |
+| 2 | Scarcity | `episodes/ep2/little_johnny_ep2.mp4` |
 
 ## What's here
 | Path | What it is |

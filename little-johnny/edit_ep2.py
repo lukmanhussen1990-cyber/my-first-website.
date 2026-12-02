@@ -415,7 +415,7 @@ def phone_frame(t, c):
     for p in c["punch"]:
         if t >= p:
             z += 0.08 * math.exp(-(t - p) / 0.12)
-    z *= min(1.0, 0.85 + lt * 1.5)
+    z *= min(1.0, 0.85 + lt * 1.5) * 0.76     # smaller so the caption sits below the phone
     im = _phone[key]
     im = im.resize((int(im.width * z), int(im.height * z)), Image.BILINEAR)
     dx = dy = 0
@@ -424,7 +424,7 @@ def phone_frame(t, c):
             a = amp * K * math.exp(-(t - ts) / dec)
             dx += rng.uniform(-a, a)
             dy += rng.uniform(-a, a)
-    base.alpha_composite(im, (int((W - im.width) / 2 + dx), int((H - im.height) / 2 - 40 * K + dy)))
+    base.alpha_composite(im, (int((W - im.width) / 2 + dx), int(H * 0.36 - im.height / 2 + dy)))
     return base.convert("RGB")
 
 
