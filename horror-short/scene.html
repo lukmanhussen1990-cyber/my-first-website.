@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Anton;src:url(node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2)}
+html,body{margin:0;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000}
+#cam{position:absolute;inset:0;will-change:transform}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;transform-origin:540px 960px}
+#chars{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible}
+#lights{position:absolute;inset:0;pointer-events:none}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 62% at 50% 46%, rgba(0,0,0,0) 55%, rgba(0,0,0,.62) 100%)}
+#grain{position:absolute;inset:0;opacity:.11;mix-blend-mode:overlay;background-size:512px 512px}
+#capsvg{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#black{position:absolute;inset:0;background:#000;opacity:0}
+</style></head><body>
+<div id="stage">
+  <div id="cam"><img id="bg" alt=""><svg id="chars" viewBox="0 0 1080 1920"></svg><div id="lights"></div></div>
+  <div id="vig"></div><div id="grain"></div>
+  <svg id="capsvg" viewBox="0 0 1080 1920"><defs><filter id="capsh" x="-20%" y="-50%" width="140%" height="200%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000" flood-opacity=".75"/></filter></defs><g id="cap"></g></svg>
+  <div id="black"></div>
+</div>
+<script src="src/characters.js"></script>
+<script src="src/vo_env.js"></script>
+<script src="src/bg_manifest.js"></script>
+<script src="src/film.js"></script>
+<script>
+  // preload backgrounds so frames never render with a missing image
+  window.READY = Promise.all(Object.values(window.BG).map(src => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src; })))
+    .then(() => document.fonts.load('96px Anton')).then(() => true);
+</script>
+</body></html>

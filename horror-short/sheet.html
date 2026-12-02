@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Anton;src:url(node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2)}
+body{margin:0;width:1080px;background:radial-gradient(circle at 50% 30%,#1f3540,#0b1418);font-family:Anton,sans-serif;color:#f4efe6}
+h1{margin:0;padding:26px 0 6px;text-align:center;font-size:58px;letter-spacing:1px}
+.sub{text-align:center;font:500 22px Inter,sans-serif;color:#9fc0cc;margin-bottom:10px}
+.row{display:flex;align-items:flex-end;justify-content:center;gap:6px;padding:4px 10px 0}
+.lbl{font-size:34px;text-align:center;margin:14px 0 0;color:#ffd257;text-shadow:0 3px 0 #000}
+.cap{font:600 17px Inter,sans-serif;color:#cfe3ea;text-align:center;margin-top:-4px}
+.cell{display:flex;flex-direction:column;align-items:center}
+</style></head><body>
+<h1>MUJHE BHI GHAR CHHOD DOGE?</h1><div class="sub">Characters built in code</div>
+<script src="src/characters.js"></script>
+<script>
+const C = window.CHAR;
+const svg=(w,h,vb,c)=>`<svg width="${w}" height="${h}" viewBox="${vb}">${c}</svg>`;
+const face=(n,e)=>{const H=C.head(C.PAL[n],e);return H.back+H.front;};
+const cell=(s,c)=>`<div class="cell">${s}<div class="cap">${c}</div></div>`;
+const add=(h)=>document.body.insertAdjacentHTML('beforeend',h);
+add(`<div class="lbl">POOJA</div><div class="row">`+
+ cell(svg(230,470,'-260 -370 520 1300',C.figure('pooja',{pose:'stand',head:{mouth:'smile'}})),'party look')+
+ cell(svg(205,240,'-170 -210 340 400',face('pooja',{mouth:'laugh'})),'happy')+
+ cell(svg(205,240,'-170 -210 340 400',face('pooja',{hairOver:.5,pitch:.5,lookY:.4})),'silent after jungle')+
+ cell(svg(205,240,'-170 -210 340 400',face('pooja',{mouth:'talk',mo:.5,brow:'worried',tears:1})),'scared')+`</div>`);
+add(`<div class="lbl">FAKE POOJA</div><div class="row">`+
+ cell(svg(260,470,'-300 -480 600 1410',C.figure('fake',{pose:'wave',t:.15,head:{mouth:'talk',mo:.6,kajal:1,brow:'sad'}})),'waving on road')+
+ cell(svg(205,240,'-170 -210 340 400',face('fake',{mouth:'talk',mo:.7,brow:'sad',kajal:1})),'fake crying')+
+ cell(svg(205,240,'-170 -210 340 400',face('fake',{mouth:'grin',mo:1,creepy:1,brow:'creepy',mess:.7,kajal:.6})),'the grin')+
+ cell(svg(205,240,'-170 -210 340 400',`<g transform="translate(0,20)">${C.hand(C.PAL.fake,{pose:'claw',scale:2,rot:0,x:0,y:150})}</g>`),'nails')+`</div>`);
+add(`<div class="lbl">VICKY &nbsp; · &nbsp; ME (DRIVER)</div><div class="row">`+
+ cell(svg(250,330,'-280 -400 560 740',C.figure('vicky',{pose:'phone',head:{mouth:'o',brow:'worried',lookX:.5,glow:.25},phone:{screen:'callActive',wave:.8,t:.3}})),'on the call')+
+ cell(svg(190,230,'-170 -210 340 400',face('vicky',{mouth:'laugh'})),'laughing')+
+ cell(svg(250,330,'-280 -400 560 740',C.figure('me',{pose:'sit',head:{brow:'worried',lookX:-.4}})),'driving')+
+ cell(svg(230,230,'-330 -330 660 660',C.wheel(-25)),'U-turn')+`</div>`);
+add(`<div class="lbl">PHONES</div><div class="row" style="padding-bottom:30px">`+
+ cell(svg(170,330,'-90 -175 180 350',C.phone({screen:'call'})),'Pooja calling')+
+ cell(svg(170,330,'-90 -175 180 350',C.phone({screen:'callActive',wave:.9,t:.5})),'on speaker')+
+ cell(svg(170,330,'-90 -175 180 350',C.phone({screen:'off'})),'Pooja\'s phone (charging)')+
+ cell(svg(170,330,'-90 -175 180 350',C.phone({screen:'lock'})),'lights up: 31%')+`</div>`);
+</script></body></html>

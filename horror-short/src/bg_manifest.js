@@ -1,0 +1,1 @@
+window.BG={"b01": "assets/bg/01.png", "b02": "assets/bg/02.png", "b03": "assets/bg/03.png", "b04": "assets/bg/04.png", "b05": "assets/bg/05.png", "b06": "assets/bg/06.png", "b07": "assets/bg/07.png", "b08": "assets/bg/08.png", "b09": "assets/bg/09.png"};
