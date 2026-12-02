@@ -21,7 +21,7 @@ def load(path, af=None):
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).copy()
 
 
-TEMPO = 1.07   # narration sped up slightly (pitch preserved) to land under 60s
+TEMPO = 1.0    # natural narrator speed (no speed-up)
 words = json.load(open(os.path.join(A, "words.json")))["words"]
 for _w in words:
     _w["s"] /= TEMPO
@@ -40,13 +40,15 @@ def wi(token, occ=1):
 
 
 # --- gap compression plan (index of word BEFORE the gap -> kept gap seconds)
-special = {wi("johnny", 1): 0.75, wi("dog", 1): 0.6, wi("bob", 1): 0.6, wi("thing"): 0.55, wi("out", 1): 0.45,
-           wi("out", 2): 0.45, wi("one", 4): 0.4, wi("up"): 0.5, wi("card"): 0.5, wi("stanley", 3): 0.45}
+special = {wi("johnny", 1): 0.8, wi("dog", 1): 0.6, wi("bob", 1): 0.9, wi("thing"): 0.6, wi("cup"): 0.9,
+           wi("one", 2): 0.5, wi("bob", 3): 0.5, wi("out", 1): 0.85, wi("online"): 0.5, wi("out", 2): 0.7, wi("day"): 0.5,
+           wi("block"): 0.6, wi("scarcity"): 0.7, wi("unlimited"): 0.55, wi("one", 4): 0.5, wi("one", 5): 0.75, wi("up"): 0.9,
+           wi("stanley", 2): 0.5, wi("card"): 0.85, wi("stanley", 3): 0.6}
 cuts = []
 for i in range(len(words) - 1):
     g = words[i + 1]["s"] - words[i]["e"]
     if g > 0.5:
-        keep = special.get(i, 0.26)
+        keep = special.get(i, 0.42)
         if g > keep:
             pad = keep / 2
             cuts.append((words[i]["e"] + pad, words[i + 1]["s"] - pad))
@@ -87,18 +89,20 @@ def E(token, occ=1):
 
 
 T_NARR = len(voice) / SR
-T_CUT = T_NARR + 0.4          # comedic beat of Bob lapping toilet water
-T_H2 = T_CUT + 2.0            # "FIVE HUNDRED DOLLARS?!" over the doorway, then "JOHNNY!" close-up
-T_H3 = T_H2 + 0.9
-T_END = T_H3 + 1.25
-TOTAL = T_END + 2.0
+T_CUT = T_NARR + 0.6          # comedic beat of Bob lapping toilet water
+T_H2 = T_CUT + 2.3            # "FIVE HUNDRED DOLLARS?!" over the doorway, then "JOHNNY!" close-up
+T_H3 = T_H2 + 1.0
+T_END = T_H3 + 1.5
+TOTAL = T_END + 2.6
 print(f"narration {len(narr)/SR:.2f}s -> {T_CUT:.2f}s, total video {TOTAL:.2f}s")
 
 # ------------------------------------------------------------------ mix
-mix = np.zeros((int(TOTAL * SR) + SR, 2), np.float32)
+mix = np.zeros((int(TOTAL * SR) + SR, 2), np.float32)   # sound-effects bus
+vbus = np.zeros_like(mix)                                # dialogue bus
+mbus = np.zeros_like(mix)                                # music bus
 
 
-def put(sig, t, gain=1.0, fade_out_at=None, fade=0.25):
+def put(sig, t, gain=1.0, fade_out_at=None, fade=0.25, bus=None):
     sig = sig * gain
     if fade_out_at is not None:
         n = max(0, int((fade_out_at - t) * SR))
@@ -108,15 +112,16 @@ def put(sig, t, gain=1.0, fade_out_at=None, fade=0.25):
             sig[n:n + f] *= np.linspace(1, 0, len(sig[n:n + f]))[:, None]
     i = int(t * SR)
     j = min(len(mix), i + len(sig))
-    mix[i:j] += sig[:j - i]
+    tgt = mix if bus is None else bus
+    j = min(len(tgt), i + len(sig))
+    tgt[i:j] += sig[:j - i]
 
 
 sfx = {n[:-4]: load(os.path.join(A1, "sfx", n)) for n in os.listdir(os.path.join(A1, "sfx"))}
 sfx.update({n[:-4]: load(os.path.join(A, "sfx", n)) for n in os.listdir(os.path.join(A, "sfx"))})
 music = load(os.path.join(A1, "music.mp3"))     # series theme
 mom = load(os.path.join(A, "mom_500.mp3"))
-mom = np.concatenate([mom[:int(1.92 * SR)], mom[int(2.22 * SR):]])   # tighten "...DOLLARS?! JOHNNY!"
-T_SCRATCH = S("and", 3) - 0.05                  # music dies on a record scratch before the punchline
+T_SCRATCH = E("stanley", 3) + 0.05             # music dies on a record scratch before the punchline
 
 mus = music[:int(T_SCRATCH * SR)].copy()
 env = np.abs(voice[:, 0])
@@ -126,42 +131,51 @@ duck = 1 - 0.45 * np.clip(env / (env.max() * 0.25), 0, 1)
 n = min(len(mus), len(duck))
 mus[:n] *= duck[:n, None]
 mus[:int(0.8 * SR)] *= np.linspace(0, 1, int(0.8 * SR))[:, None]
-put(mus, 0.0, 0.32)
-put(voice, 0.0, 1.0)
+put(mus, 0.0, 0.2, bus=mbus)
+put(voice, 0.0, 1.0, bus=vbus)
 
-put(sfx["record_scratch"], E("johnny", 1) - 0.05, 0.8)
-put(sfx["whoosh"], S("and", 1) - 0.12, 0.5)
-put(sfx["record_scratch"], S("bob", 1) - 0.03, 0.8)
-put(sfx["dog_bark"], S("bob", 1) + 0.25, 0.9)
-put(sfx["whoosh"], S("bob", 2) - 0.12, 0.5)
-put(sfx["angelic_choir"], S("the", 1) - 0.25, 0.75)
-put(sfx["vine_boom"], S("stanley", 1) - 0.02, 0.8)
-put(sfx["dog_crowd"], S("every", 1) - 0.1, 0.55, fade_out_at=S("so", 1), fade=0.3)
-for w_, o_ in (("town", 1), ("has", 2), ("one", 2)):
-    put(sfx["whoosh"], S(w_, o_) - 0.08, 0.35)
-put(sfx["whoosh"], S("so", 1) - 0.12, 0.5)
-put(sfx["vine_boom"], S("sold", 1) - 0.02, 0.85)
-put(sfx["phone_ding"], S("online") - 0.05, 0.7)
-put(sfx["vine_boom"], S("sold", 2) - 0.02, 0.6)
-put(sfx["whoosh"], S("restock") - 0.1, 0.5)
-put(sfx["ticking_clock"], S("restock") + 0.1, 0.35, fade_out_at=S("in", 2) - 0.15, fade=0.2)
-put(sfx["whoosh"], S("in", 2) - 0.12, 0.5)
-put(sfx["vine_boom"], S("scarcity") - 0.02, 0.55)
-put(sfx["whoosh"], S("there's") - 0.1, 0.45)
-put(sfx["sad_violin"], S("so", 5) - 0.15, 0.6, fade_out_at=S("and", 2) - 0.05, fade=0.25)
-put(sfx["psst"], S("and", 2) - 0.25, 0.9)
-put(sfx["cash_register"], S("up") - 0.05, 0.85)
-put(sfx["whoosh"], S("little", 3) - 0.1, 0.5)
-put(sfx["vine_boom"], S("card") - 0.02, 0.7)
-put(sfx["angelic_choir"], S("bob", 4) - 0.2, 0.6, fade_out_at=S("and", 3) - 0.05, fade=0.1)
-put(sfx["record_scratch"], T_SCRATCH, 0.9)
-put(sfx["dog_lapping"], S("and", 3) + 0.25, 0.8)
-put(sfx["door_burst"], T_CUT, 1.0)
-put(sfx["dun_dun_dun"], T_CUT + 0.05, 0.6)
-put(mom, T_CUT + 0.1, 1.25)
-put(sfx["whoosh"], T_H3 - 0.12, 0.7)
-put(sfx["explosion"], T_H3, 1.0)
-put(sfx["dog_bark"], T_H3 + 0.5, 0.6)
+# sound effects: few, and placed in the gaps AFTER lines, not on top of the words
+put(sfx["record_scratch"], E("johnny", 1) + 0.02, 0.7)
+put(sfx["record_scratch"], E("bob", 1) + 0.02, 0.7)
+put(sfx["dog_bark"], E("bob", 1) + 0.3, 0.8)
+put(sfx["angelic_choir"], S("the", 1) - 0.3, 0.45)
+put(sfx["vine_boom"], E("cup") + 0.03, 0.8)
+put(sfx["dog_crowd"], S("every", 1), 0.3, fade_out_at=S("so", 1), fade=0.3)
+put(sfx["whoosh"], S("so", 1) - 0.12, 0.3)
+put(sfx["vine_boom"], E("out", 1) + 0.03, 0.85)
+put(sfx["phone_ding"], S("online") - 0.08, 0.6)
+put(sfx["whoosh"], S("in", 2) - 0.12, 0.3)
+put(sfx["vine_boom"], E("scarcity") + 0.02, 0.45)
+put(sfx["sad_violin"], S("so", 5) - 0.1, 0.35, fade_out_at=E("one", 5) + 0.4, fade=0.3)
+put(sfx["psst"], E("one", 5) + 0.15, 0.6)
+put(sfx["cash_register"], E("up") + 0.03, 0.8)
+put(sfx["whoosh"], S("little", 3) - 0.1, 0.3)
+put(sfx["vine_boom"], E("card") + 0.03, 0.7)
+put(sfx["angelic_choir"], S("bob", 4) - 0.2, 0.35, fade_out_at=S("and", 3) - 0.05, fade=0.1)
+put(sfx["record_scratch"], T_SCRATCH, 0.85)
+put(sfx["dog_lapping"], E("toilet"), 0.85)
+put(sfx["door_burst"], T_CUT, 0.9)
+put(sfx["dun_dun_dun"], T_CUT + 0.05, 0.4)
+put(mom, T_CUT + 0.1, 1.15, bus=vbus)
+put(sfx["whoosh"], T_H3 - 0.12, 0.5)
+put(sfx["explosion"], T_H3, 0.9)
+put(sfx["dog_bark"], T_H3 + 0.6, 0.5)
+
+# voice-priority mix: SFX and music duck automatically whenever someone is talking
+venv = np.abs(vbus).max(axis=1)
+w_ = int(0.12 * SR)
+venv = np.convolve(venv, np.ones(w_) / w_, mode="same")
+ref = np.percentile(venv[venv > 1e-4], 60) if np.any(venv > 1e-4) else 1.0
+act = np.clip(venv / (ref * 0.5), 0, 1)
+r_ = int(0.3 * SR)
+act = np.clip(np.convolve(act, np.ones(r_) / r_, mode="same") * 1.3, 0, 1)
+SFX_LEVEL = 0.65
+bg = mix * (SFX_LEVEL * (1 - 0.7 * act))[:, None] + mbus * (1 - 0.6 * act)[:, None]
+_m = act > 0.6
+_rms = lambda x: float(np.sqrt(np.mean(x ** 2)) + 1e-9)
+print(f"voice vs background while talking: {20 * np.log10(_rms(vbus[_m]) / _rms(bg[_m])):.1f} dB "
+      f"(loudest SFX moment under voice: {20 * np.log10(np.abs(vbus[_m]).max() / max(np.abs(bg[_m]).max(), 1e-9)):.1f} dB peak ratio)")
+mix = bg + vbus
 
 mix = mix[:int(TOTAL * SR)]
 peak = np.abs(mix).max()
