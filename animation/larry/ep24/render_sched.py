@@ -16,6 +16,8 @@ SHOTS = sys.argv[2:] or cuts.SHOT_NAMES
 # (no render subdivision outside close-ups: ~40% less than the first estimate)
 HEAVY = {"sh16": 7.0, "sh17": 7.0, "sh20": 7.0, "sh24": 5.5}              # the street (3D grass) and the highway
 NEED = {s: HEAVY.get(s, 4.2) for s in SHOTS}
+# more draft-final samples where the grain shows: sunlit skin, big faces
+FAST_SPP = {"sh10": "8", "sh12": "8", "sh03": "6", "sh06": "6", "sh07": "6", "sh11": "6", "sh22": "6", "sh14": "6"}
 os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
 
 
@@ -53,8 +55,11 @@ while queue or running:
             args = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24", B, "-b", "--python",
                     os.path.join(HERE, "render_shot.py"), "--", sh, OUT, os.environ.get("MODE", "full"), SPP,
                     str(done + 1), str(want)]                         # resume a partly rendered shot / render its tail
+            env = dict(os.environ)
+            if sh in FAST_SPP:
+                env["FAST_SPP"] = FAST_SPP[sh]
             p = subprocess.Popen(args, cwd="/tmp", stdout=open(os.path.join(OUT, "logs", f"{sh}.log"), "w"),
-                                 stderr=subprocess.STDOUT)
+                                 stderr=subprocess.STDOUT, env=env)
             running[sh] = (p, time.time()); queue.remove(sh); started = True
             time.sleep(60)                                   # let it load before measuring memory again
             break
