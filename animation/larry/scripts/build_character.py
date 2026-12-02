@@ -146,8 +146,8 @@ SPECS = {
         phenotype=dict(gender=1.0, age=0.36, muscle=0.5, weight=0.5, height=0.55, proportions=0.6,
                        race={"caucasian": 0.85, "african": 0.05, "asian": 0.1}),
         skin="toigo_light_skin_male_bronze.mhmat", hair="short02.mhclo", eyebrows="mindfront_eyebrows_05.mhclo",
-        clothes=["toigo_basic_tucked_t-shirt.mhclo", "toigo_wool_pants.mhclo", "shoes05.mhclo"],
-        tint={"basic_tucked": (0.95, 0.95, 0.95), "wool_pants": (0.12, 0.2, 0.38), "short02": (0.02, 0.016, 0.013),
+        clothes=["elvs_crude_t-shirt_male.mhclo", "toigo_wool_pants.mhclo", "shoes05.mhclo"],
+        tint={"crude_t-shirt": (0.95, 0.95, 0.95), "wool_pants": (0.12, 0.2, 0.38), "short02": (0.02, 0.016, 0.013),
               "mindfront_eyebrows": (0.03, 0.022, 0.016)},
     ),
     "dale_ref": dict(       # the reference's Dale: same skin as Dale, tall and lanky, younger, cornrows, dark jacket + jeans
