@@ -40,7 +40,7 @@ elif MODE == "blend":
 else:
     if MODE == "fast":                       # draft-final: 75% resolution, 2 samples (upscaled at assembly)
         sc.render.resolution_percentage = 75
-        sc.eevee.taa_render_samples = 2
+        sc.eevee.taa_render_samples = int(os.environ.get("FAST_SPP", "2"))
     sc.render.filepath = os.path.join(OUTD, NAME, "f_")
     if F0:
         sc.frame_start = F0

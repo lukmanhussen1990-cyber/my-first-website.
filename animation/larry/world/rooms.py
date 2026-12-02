@@ -256,7 +256,7 @@ def bedroom(night=False, lamp_on=True, style="yours", single=False, window_open=
         area("rm_moon", (W / 2 - 0.3, -0.3, 1.6), (0, 0.5, 0.6), energy=60, size=1.0, color=(0.5, 0.6, 1.0))
         area("rm_fill", (0, -D / 2 + 0.4, 2.3), (0, 0.5, 0.8), energy=40, size=2.0, color=(0.6, 0.65, 0.9))
     else:
-        area("rm_sun", (W / 2 - 0.3, -0.3, 1.6), (-0.5, 0.6, 0.6), energy=110, size=1.2, color=(1.0, 0.95, 0.88), shadow=True)
+        area("rm_sun", (W / 2 - 0.3, -0.3, 1.6), (-0.5, 0.6, 0.6), energy=110, size=0.6, color=(1.0, 0.95, 0.88), shadow=True)
         area("rm_fill", (0, -D / 2 + 0.4, 2.4), (0, 0.5, 0.8), energy=60, size=2.5, color=(1.0, 0.97, 0.92))
         point("rm_ceilglow", (0, 0, H - 0.2), energy=20, color=(1.0, 0.95, 0.88), radius=0.25)
     return {"bed": bc, "mattress_top": top, "door": hinge, "sashes": sashes, "single": single}

@@ -41,7 +41,15 @@ from ep2shots import (SMILE, SMUG, CREEPY, CREEPY_ENJOY, UNEASY, DETERMINED, SHO
                       blink, look_at, hand_ik, src, pose, settle, on_bone)  # noqa: E402
 STERN, RAGE, SLEEP = ep1.STERN, ep1.RAGE, ep1.SLEEP
 GRIN, SAD, SCREAM, GROSSED = ep6.GRIN, ep7.SAD, ep9.SCREAM, ep12.GROSSED
-closeup, face_light = ep9.closeup, ep9.face_light
+closeup = ep9.closeup
+
+
+def face_light(cam, energy=60, size=0.8, offset=(0.35, 0.35, 0.0), color=(0.85, 0.9, 1.0)):
+    """Episode 9's soft key riding with the camera, without shadows: its big soft shadows on the walls were the grain
+    in the draft renders, and a fill this close to the lens has nothing useful to shade."""
+    o = ep9.face_light(cam, energy=energy, size=size, offset=offset, color=color)
+    o.data.use_shadow = False
+    return o
 look_keys = ep12.look_keys
 glue, hold, head = ep13.glue, ep13.hold, ep13.head
 idle = ep15.idle
@@ -1084,6 +1092,8 @@ def sh20():
     c1 = (bc.x + 0.28, bc.y - 1.15, 1.85); t1 = (bc.x + 0.02, bc.y + 1.0, 1.3)
     cam = Cam(lens=30, loc=tuple(c0), target=tuple(t0))
     cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(fo + 6, loc=tuple(c0), target=tuple(t0))
+    fm = fo + 6 + (n - fo - 6) // 3                                # up and away from the bodies first, then back
+    cam.key(fm, loc=tuple(hd + Vector((0.05, -0.55, 0.95))), target=tuple(hd + Vector((0.0, 0.3, 0.15))))
     cam.key(n, loc=c1, target=t1, lens=22)
     cam.key(1, lens=30); cam.key(fo + 6, lens=30)
     face_light(cam, energy=8, size=1.2, color=(1.0, 0.9, 0.9))
