@@ -109,14 +109,13 @@ def _window(night, open_frames=None, boards=None):
     for nm, sz, lc in (("t", (0.18, w + 0.16, 0.09), (x - 0.02, cy, z1 + 0.04)), ("b", (0.24, w + 0.2, 0.07), (x - 0.05, cy, z0 - 0.03)),
                        ("l", (0.18, 0.08, h), (x - 0.02, y0 - 0.04, cz)), ("r", (0.18, 0.08, h), (x - 0.02, y1 + 0.04, cz))):
         box(f"rm_wf{nm}", sz, lc, t)
-    glass = nb._mat("winglass", lambda: mat_flat("rm_winglass", (0.6, 0.7, 0.8), rough=0.05, alpha=0.18))
     sashes = []
     for k, (zz, xo) in enumerate(((cz + h / 4, 0.04), (cz - h / 4, -0.0))):
         s = empty(f"rm_sash{k}", (x - 0.06 + xo, cy, zz))
         for nm, sz, lc in (("t", (0.05, w, 0.05), (0, 0, h / 4 - 0.025)), ("b", (0.05, w, 0.05), (0, 0, -h / 4 + 0.025)),
                            ("l", (0.05, 0.05, h / 2), (0, -w / 2 + 0.025, 0)), ("r", (0.05, 0.05, h / 2), (0, w / 2 - 0.025, 0))):
             box(f"rm_sash{k}{nm}", sz, lc, t).parent = s
-        pl = plane(f"rm_pane{k}", (h / 2 - 0.05, w - 0.05), (0, 0, 0), glass, rot=(0, 90, 0)); pl.parent = s
+        # no glass pane: a dithered transparent pane turns to noise at the draft sample counts
         sashes.append(s)
     if open_frames:
         f0, f1 = open_frames

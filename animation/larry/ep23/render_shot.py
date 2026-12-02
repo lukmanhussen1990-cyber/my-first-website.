@@ -28,6 +28,8 @@ if MODE == "preview":
         sc.render.filepath = os.path.join(OUTD, f"{NAME}_p{f:03d}.png")
         bpy.ops.render.render(write_still=True)
 elif MODE == "motion":                      # motion check: every 3rd frame, small and fast (lag / pops / jitter)
+    import cuts
+    sc.frame_end = cuts.DESIGN.get(NAME, n)   # the keyed (design) length
     sc.render.resolution_percentage = 20
     sc.eevee.taa_render_samples = 1
     sc.frame_step = 3

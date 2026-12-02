@@ -156,10 +156,14 @@ def place(ch, head_xy, z_rest, sink=0.015):
     return ch
 
 
-def rest_on(ch, under, res=0.025, sink=0.02):
+def rest_on(ch, under, res=0.025, sink=0.02, y_range=None):
     """Lower ch (already over them in x/y) straight down onto the characters under it: height fields of their top
-    surfaces and of its underside, lifted by the largest overlap so it touches at the highest point."""
+    surfaces and of its underside, lifted by the largest overlap so it touches at the highest point. y_range limits
+    the contact to a band (e.g. the torso: toes pointing up would otherwise hold the whole body off)."""
     top = _verts(under); bot = _verts([ch])
+    if y_range:
+        top = top[(top[:, 1] > y_range[0]) & (top[:, 1] < y_range[1])]
+        bot = bot[(bot[:, 1] > y_range[0]) & (bot[:, 1] < y_range[1])]
     lo = np.minimum(top[:, :2].min(0), bot[:, :2].min(0)); hi = np.maximum(top[:, :2].max(0), bot[:, :2].max(0))
     nx, ny = (((hi - lo) / res).astype(int) + 1)
     Ht = np.full((ny, nx), -1e9); Lb = np.full((ny, nx), 1e9)
@@ -553,9 +557,7 @@ def sh02():
     face(l, 1, GRIN); face(l, fl + 6, BLISS); face(d, 1, GRIN); face(d, fd + 6, BLISS)
     look_keys(y, empty("look_l2", head(y) + Vector((-0.5, 0.1, 0.25))), [(1, 0.0), (fl - 2, 0.0), (fl + 2, 0.7),
                                                                           (fd - 2, 0.7), (fd + 3, 0.0)])
-    c0, c1 = (bc.x + 0.12, bc.y - 1.05, 2.45), (bc.x + 0.1, bc.y - 0.9, 2.4)
-    cam = Cam(lens=28, loc=c0, target=(bc.x, bc.y + 0.6, top + 0.05))
-    cam.key(1, loc=c0); cam.key(n, loc=c1)
+    cam = over(n, (bc.x, bc.y + 0.3, top), height=2.0, back=0.6, lens=24, drift=0.1)
     face_light(cam, energy=10, size=1.4, color=(1.0, 0.9, 0.8))
     return n
 
@@ -600,7 +602,7 @@ def sh04():
     t = empty("keyhand", kp + Vector((0.0, 0.07, -0.01))); t.parent = k; t.location = (0.0, 0.07, -0.01)
     hand_ik(y, "Right", t)
     face(y, 1, DETERMINED); face(y, ft + 7, SMUG)
-    c0, c1 = Vector((-0.82, -2.05, 1.5)), Vector((-0.92, -2.08, 1.48))
+    c0, c1 = Vector((-0.55, -1.72, 1.55)), Vector((-0.66, -1.8, 1.53))
     lk = empty("look_cam4", c0 + Vector((0, 0.1, 0)))
     look_keys(y, lk, [(1, 0.0), (ft + 6, 0.0), (ft + 13, 0.85)])
     cam = Cam(lens=26, loc=tuple(c0), target=(kp.x + 0.05, kp.y + 0.2, 1.15))
@@ -743,11 +745,12 @@ def sh09():
     y = lie_back(you(), bc.x, bc.y + BED_YH, top + 0.1)
     yh = head(y)
     l = lie(larry(), PRONE, dict(TURN_R, lfemur={"rx": 4}, rfemur={"rx": 4}))
+    torso = (y.world("Hips").y - 0.12, y.world("Spine1").y + 0.1)
     place(l, (bc.x + 0.02, yh.y + 0.04), top + 0.6)
-    rest_on(l, [y])
+    rest_on(l, [y], y_range=torso)
     d = lie(dale(), PRONE, dict(TURN_R, lfemur={"rx": 4}, rfemur={"rx": 4}))
     place(d, (bc.x - 0.02, yh.y + 0.09), top + 1.0)
-    rest_on(d, [y, l])
+    rest_on(d, [y, l], y_range=torso)
     for ch, dx in ((l, 0.0), (d, 0.03)):                           # arms hanging off both sides of the bed
         sp = ch.world("Spine1")
         arm_ik(ch, "Left", (bc.x - 0.55 - dx, sp.y - 0.05, 0.45))   # face down: left is -X
@@ -757,8 +760,9 @@ def sh09():
         p = ch.rig.location.copy()
         for f in range(1, n + 1, 12):
             key_loc(ch.rig, f, p + Vector((0, 0, amp if (f // 12) % 2 else 0.0)))
-    cam = Cam(lens=22, loc=(bc.x + 1.3, bc.y - 0.2, 1.08), target=(bc.x, bc.y + 0.25, top + 0.3))
-    cam.key(1, loc=(bc.x + 1.3, bc.y - 0.2, 1.08)); cam.key(n, loc=(bc.x + 1.22, bc.y - 0.1, 1.1))
+    c0, c1 = (bc.x + 1.28, bc.y + 0.05, 1.18), (bc.x + 1.2, bc.y + 0.12, 1.18)
+    cam = Cam(lens=22, loc=c0, target=(bc.x, bc.y + 0.5, top + 0.32))
+    cam.key(1, loc=c0); cam.key(n, loc=c1)
     face_light(cam, energy=12, size=1.3, color=(1.0, 0.9, 0.8))
     snore(cam, d, n, f0=4, seed=5); snore(cam, l, n, f0=12, seed=6, count=3)
     return n
@@ -841,11 +845,16 @@ def sh12():
 
 
 # ============================================================================ SHOTS: the car
-def parked_car(night=True):
+def parked_car(night=True, windows_down=True):
     """Your blue family car parked at the kerb outside your house at night (the new street), facing -X so the
-    driver's side is on the road. Returns the car (seats and root as in episode 6)."""
+    driver's side is on the road; side windows down (no glass to look through), a dark headliner under the roof (the
+    bare roof is shiny car paint inside). Returns the car (seats and root as in episode 6)."""
     nb.street(night=night, grass_density=2500)
-    car = ep6.Car("mycar", "family", (0.08, 0.3, 0.72), interior=True)
+    car = ep6.Car("mycar", "family", (0.08, 0.3, 0.72), interior=True, windows_down=windows_down)
+    P = car.P
+    box("mycar_headliner", (P["x_ws"] - P["rake"] - P["x_rt"] + 0.1, P["W"] - 0.25, 0.02),
+        ((P["x_ws"] - P["rake"] + P["x_rt"]) / 2, 0, P["roof"] - 0.035),
+        mat_flat("headliner", (0.16, 0.16, 0.17), rough=0.95)).parent = car.root
     for s in (1, -1):
         hide(f"mycar_boost{s}")
     for i in (2, 3):                                               # no booster seats: adults in the back
@@ -874,10 +883,10 @@ def sh13():
     dome = point("dome13", (0, 0, 0), energy=6, color=(1.0, 0.85, 0.6), radius=0.15)
     dome.parent = car.root; dome.location = (-0.4, 0.0, 1.45)
     M = car.root.matrix_world
-    seat = M @ Vector((car.seats[0][0] - 0.22, car.seats[0][1] - 0.05, 1.0))
-    c0 = M @ Vector((2.3, car.seats[0][1] - 0.15, 1.4))
-    c1 = M @ Vector((2.1, car.seats[0][1] - 0.12, 1.36))
-    cam = Cam(lens=32, loc=tuple(c0), target=tuple(seat))
+    hd = head(y)                                                   # reclined: the head is level with the rear window
+    R = M.to_3x3()
+    c0 = hd + R @ Vector((0.12, 1.05, 0.62)); c1 = hd + R @ Vector((0.1, 0.9, 0.55))
+    cam = Cam(lens=30, loc=tuple(c0), target=tuple(hd + R @ Vector((0.05, 0.0, -0.08))))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=6, size=1.0, color=(0.7, 0.8, 1.0))
     return n
@@ -915,7 +924,7 @@ def sh14():
     c1 = M @ Vector((0.01, -0.07, 1.35))
     cam = Cam(lens=20, loc=tuple(c0), target=tuple(tg))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
-    face_light(cam, energy=7, size=1.0, color=(1.0, 0.9, 0.8))
+    face_light(cam, energy=15, size=1.2, color=(1.0, 0.9, 0.8))
     return n
 
 
@@ -975,7 +984,7 @@ def sh16():
              (bc.x - 1.1, bc.y + 0.75, 0.62), (bc.x - 1.25, bc.y + 0.8, 0.62), (bc.x + 1.6, bc.y + 0.1, 0),
              (bc.x + 1.3, bc.y - 1.5, 0), (bc.x + 1.7, bc.y - 0.9, 0), (bc.x - 0.5, bc.y - 1.4, 0)]
     cups_everywhere(spots)
-    decal("day3", os.path.join(D23, "day3.png"), 0.26, (-rooms.W / 2 + 0.66, 0.15, 1.45), rot=(90, 0, 90))
+    decal("day3", os.path.join(D23, "day3.png"), 0.3, (bc.x - 1.15, rooms.BACK - 0.01, 1.42), rot=(90, 0, 0))
     hd = head(y)
     c0, c1 = (hd.x + 0.92, hd.y - 0.5, hd.z + 0.1), (hd.x + 0.68, hd.y - 0.32, hd.z + 0.03)
     cam = Cam(lens=26, loc=c0, target=(hd.x - 0.3, hd.y + 0.12, hd.z - 0.25))
@@ -1002,7 +1011,8 @@ def sh17():
         key_loc(lk, f, p)
     look_keys(y, lk, [(1, 0.8)])
     bc, top = info["bed"], info["mattress_top"]
-    cam = over(n, (bc.x, bc.y + 0.15, top), height=2.0, back=0.45, lens=22, drift=0.25)   # alone in the big bed
+    hd = head(y)
+    cam = over(n, (bc.x, hd.y - 0.45, top + 0.1), height=1.45, back=0.4, lens=24, drift=0.15)   # alone in the big bed
     face_light(cam, energy=8, size=1.2, color=(0.85, 0.9, 1.0))
     for nm in ("rm_fill", "rm_moon"):
         dim(nm, 0.75)
