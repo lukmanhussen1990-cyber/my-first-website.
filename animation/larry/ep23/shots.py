@@ -555,7 +555,7 @@ def sh02():
     y = you_in_bed(info)
     sp = y.world("Spine1")
     zt = duvet_z(bc.x - 0.45, sp.y) - 0.01
-    fl, fd = int(n * 0.24), int(n * 0.46)
+    fl, fd = int(n * 0.47), int(n * 0.58)                         # land on "Larry" and on "Dale" in the voiceover
     l = lie_side(larry(), bc.x - 0.38, bc.y + BED_YH + 0.02, zt, facing=+1, curl=LONG)
     d = lie_side(dale(), bc.x + 0.39, bc.y + BED_YH + 0.05, zt, facing=-1, curl=LONG)
     bounce(l, fl, drop=0.75, side=-0.9); bounce(d, fd, drop=0.75, side=0.9)

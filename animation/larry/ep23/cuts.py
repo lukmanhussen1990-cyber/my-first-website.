@@ -1,15 +1,15 @@
 """Episode 23 "Spooned" cut list (seconds on the voiceover timeline), shared by shots.py and assemble.sh.
-PROVISIONAL: timed to the script read at a natural pace; snapped to the real voiceover once it arrives.
+Cuts sit in the silences before each line (word onsets checked against the voiceover energy), 0.1 s ahead.
 DESIGN holds the provisional shot lengths the animation is keyed to, frozen, so the shots can be rendered before the
 voiceover exists: each one is rendered 30% long (render_len), and once the real cut list is in (VO_READY) a shot is
 simply trimmed, or its missing tail rendered with the same keys - nothing already rendered goes stale."""
 FPS = 24
-CUTS = [("sh01", 0.00), ("sh02", 2.00), ("sh03", 5.20), ("sh04", 6.80), ("sh05", 8.60), ("sh06", 11.00),
-        ("sh07", 13.00), ("sh08", 15.40), ("sh09", 17.60), ("sh10", 19.60), ("sh11", 21.60), ("sh12", 23.00),
-        ("sh13", 25.60), ("sh14", 27.60), ("sh15", 29.80), ("sh16", 31.60), ("sh17", 34.00), ("sh18", 36.60),
-        ("sh19", 37.80), ("sh20", 39.80), ("sh21", 42.40), ("end", 44.80)]
+CUTS = [("sh01", 0.00), ("sh02", 2.10), ("sh03", 5.67), ("sh04", 6.97), ("sh05", 8.43), ("sh06", 10.07),
+        ("sh07", 11.83), ("sh08", 13.46), ("sh09", 15.71), ("sh10", 17.48), ("sh11", 19.02), ("sh12", 20.15),
+        ("sh13", 23.23), ("sh14", 24.70), ("sh15", 26.60), ("sh16", 28.47), ("sh17", 30.86), ("sh18", 33.23),
+        ("sh19", 34.46), ("sh20", 36.31), ("sh21", 38.21), ("end", 40.80)]
 TOTAL = CUTS[-1][1]
-VO_READY = False
+VO_READY = True
 DESIGN = {"sh01": 48, "sh02": 77, "sh03": 38, "sh04": 43, "sh05": 58, "sh06": 48, "sh07": 58, "sh08": 52, "sh09": 48,
           "sh10": 48, "sh11": 34, "sh12": 62, "sh13": 48, "sh14": 53, "sh15": 43, "sh16": 58, "sh17": 62, "sh18": 29,
           "sh19": 48, "sh20": 63, "sh21": 57}

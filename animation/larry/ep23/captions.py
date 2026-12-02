@@ -41,6 +41,36 @@ def provisional_words():
     return out
 
 
+def tidy(words):
+    """The transcript's words with the script's punctuation (they match one for one), and each line's first word
+    moved to its real onset in the voiceover energy (whisper stretches a word across the pause before it)."""
+    script = " ".join(LINES[sh] for sh in cuts.SHOT_NAMES).split()
+    norm = lambda w: re.sub(r"[^a-z']", "", w.lower())
+    if len(script) == len(words) and all(norm(a) == norm(b["w"]) for a, b in zip(script, words)):
+        for a, b in zip(script, words):
+            b["w"] = a
+    pcm = os.path.join(os.path.dirname(WORDS), "vo16k.pcm")
+    if not os.path.exists(pcm):
+        return words
+    import numpy as np
+    x = np.fromfile(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+    hop = 160
+    db = 20 * np.log10(np.sqrt(np.mean(x[:len(x) // hop * hop].reshape(-1, hop) ** 2, axis=1)) + 1e-6)
+    for p, w in zip(words, words[1:]):
+        if not re.search(r"[.,!?]$", p["w"]):
+            continue
+        i = max(0, int((p["e"] - 0.1) * 100)); stop = min(len(db) - 1, int((p["e"] + 1.2) * 100))
+        while i < stop and db[i] > -65:
+            i += 1
+        q = i
+        while i < stop and db[i] < -50:
+            i += 1
+        if i < stop and i - q >= 10:
+            p["e"] = min(p["e"], q / 100)
+            w["s"] = max(w["s"], i / 100)
+    return words
+
+
 def shot_at(t):
     for i, (sh, t0) in enumerate(cuts.CUTS[:-1]):
         if t0 - 0.05 <= t < cuts.CUTS[i + 1][1]:
@@ -104,7 +134,7 @@ def ts(t):
 
 
 if __name__ == "__main__":
-    words = json.load(open(WORDS)) if os.path.exists(WORDS) else provisional_words()
+    words = tidy(json.load(open(WORDS))) if os.path.exists(WORDS) else provisional_words()
     cs = chunks(words)
     lines = [HEAD]
     for k, c in enumerate(cs):
