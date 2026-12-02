@@ -227,6 +227,10 @@ SPECS = {
         tint={"worksuit": (0.93, 0.93, 0.92)},
     ),
 }
+# ---------------------------------------------------------------- episode 24 (Dale can't wipe his own butt): the same
+# characters with their trousers down round the ankles (see pants_down below) - nothing else changes
+SPECS["dale_ref_down"] = dict(SPECS["dale_ref"], post="pants_down", pants="casualsuit05")
+SPECS["larry_down"] = dict(SPECS["larry"], post="pants_down", pants="wool_pants", top="polo_shirt")
 
 
 def _pick(entry):
@@ -358,6 +362,265 @@ for o in bpy.data.objects:
 # Eye colour
 eyes = ObjectService.find_object_of_type_amongst_nearest_relatives(basemesh, "Eyes")
 print("EYES", eyes.name if eyes else None)
+
+
+# ---------------------------------------------------------------- trousers down (episode 24)
+def pants_down(rig, spec):
+    """The trousers come down: they leave the legs and lie bunched round the ankles (a new mesh skinned to the shins,
+    textured from the trousers' own patch of their texture), the legs show, and boxer shorts (a separate object,
+    '<name>.boxers', shaped from the body itself: white with red dots and a red waistband) cover the hips. Shots
+    hide the boxers when they are down with the trousers (on the toilet)."""
+    import bmesh, random
+    from mathutils import Vector
+    rnd = random.Random(24)
+    B = rig.data.bones
+    bone_names = {b.name for b in B}
+    hip_z, knee_z = B["LeftUpLeg"].head_local.z, B["LeftLeg"].head_local.z
+    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    body = next(o for o in meshes if o.name.endswith(".body"))
+    # the body's shape: MPFB keeps the phenotype (height, weight, proportions...) as shape keys over a neutral basis,
+    # so every measurement uses the basis with the active keys mixed in
+    import numpy as np
+    nb = len(body.data.vertices)
+    skd = body.data.shape_keys
+    base = np.empty(nb * 3, np.float32); skd.reference_key.data.foreach_get("co", base); base = base.reshape(-1, 3)
+    BCO = base.copy()
+    for kb in skd.key_blocks:
+        if kb == skd.reference_key or kb.value == 0 or kb.mute:
+            continue
+        kc = np.empty(nb * 3, np.float32); kb.data.foreach_get("co", kc)
+        BCO += kb.value * (kc.reshape(-1, 3) - base)
+    bz = BCO[:, 2]
+    pants = next(o for o in meshes if spec["pants"] in o.name)
+    shoes = next((o for o in meshes if "shoes" in o.name), None)
+    top = next((o for o in meshes if spec.get("top") and spec["top"] in o.name), None)
+
+    # 1. the trouser vertices: the whole object, or (one mesh for the whole suit) the loose parts reaching below the knee
+    bm = bmesh.new(); bm.from_mesh(pants.data); bm.verts.ensure_lookup_table()
+    part = [-1] * len(bm.verts); k = 0
+    for v in bm.verts:
+        if part[v.index] >= 0:
+            continue
+        stack = [v]; part[v.index] = k
+        while stack:
+            x = stack.pop()
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if part[y.index] < 0:
+                    part[y.index] = k; stack.append(y)
+        k += 1
+    low = {}
+    for v in bm.verts:
+        low[part[v.index]] = min(low.get(part[v.index], 9.0), v.co.z)
+    legs = {p for p, z in low.items() if z < knee_z}
+    whole = len(legs) == len(low)
+    others = [v.co.z for v in bm.verts if part[v.index] not in legs]
+    hem_top = min(others) if others else min(v.co.z for v in top.data.vertices)
+    # the denim/cloth patch on the front of the left knee: the pile is textured from its middle
+    uv = bm.loops.layers.uv.active
+    us, vs = [], []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if part[f.verts[0].index] in legs and c.x > 0.03 and c.y < 0 and abs(c.z - (knee_z + 0.1)) < 0.12:
+            for l in f.loops:
+                us.append(l[uv].uv.x); vs.append(l[uv].uv.y)
+    cu, cv = (min(us) + max(us)) / 2, (min(vs) + max(vs)) / 2
+    hu, hv = (max(us) - min(us)) * 0.22, (max(vs) - min(vs)) * 0.22
+    cloth = pants.data.materials[0]
+    if whole:
+        bm.free()
+    else:
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if part[v.index] in legs], context="VERTS")
+        bm.to_mesh(pants.data); bm.free()
+
+    # 2. the legs show (below a little over the jacket/shirt hem: the boxers overlap under it)
+    unhide = hem_top + 0.03
+    for md in list(body.modifiers):
+        if md.type == "MASK" and spec["pants"] in md.vertex_group:
+            if whole:
+                body.modifiers.remove(md)
+            else:
+                body.vertex_groups[md.vertex_group].remove([int(i) for i in np.nonzero(bz < unhide)[0]])
+    if whole:
+        bpy.data.objects.remove(pants, do_unlink=True)
+
+    # 3. boxers, from the body's own hip and upper-thigh vertices, pushed out (looser at the leg openings)
+    names = {g.index: g.name for g in body.vertex_groups}
+    bodyg = body.vertex_groups.get("body")
+    crotch_z = min((float(BCO[v.index, 2]) for v in body.data.vertices
+                    if abs(BCO[v.index, 0]) < 0.015 and knee_z < BCO[v.index, 2] < hip_z
+                    and (bodyg is None or any(g.group == bodyg.index and g.weight > 0.5 for g in v.groups))),
+                   default=hip_z - 0.08)
+    hem_z = crotch_z - 0.42 * (crotch_z - knee_z)        # boxer legs end ~40% of the way from the crotch to the knee
+    waist_z = min(hip_z + 0.09, hem_top + 0.045)
+    hipset = {"Hips", "LHipJoint", "RHipJoint", "LeftUpLeg", "RightUpLeg", "LowerBack"}
+    keep = set()
+    for v in body.data.vertices:
+        if not hem_z <= BCO[v.index, 2] <= waist_z:
+            continue
+        if bodyg is not None and not any(g.group == bodyg.index and g.weight > 0.5 for g in v.groups):
+            continue
+        bg = [g for g in v.groups if names[g.group] in bone_names]
+        if bg and names[max(bg, key=lambda g: g.weight).group] in hipset:
+            keep.add(v.index)
+    bx = body.copy(); bx.data = body.data.copy()
+    bx.name = bx.data.name = f"{NAME}.boxers"
+    for c in body.users_collection:
+        c.objects.link(bx)
+    bx.shape_key_clear()
+    bx.data.vertices.foreach_set("co", BCO.ravel())        # the boxers take the character's shape, not the basis
+    bx.modifiers.clear()
+    am = bx.modifiers.new("Armature", "ARMATURE"); am.object = rig
+    bm = bmesh.new(); bm.from_mesh(bx.data); bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context="VERTS")
+    bm.normal_update()
+    for v in bm.verts:
+        t = min(1.0, max(0.0, (crotch_z - v.co.z) / max(1e-3, crotch_z - hem_z)))
+        v.co += v.normal * (0.009 + 0.016 * t * t)
+    for f in bm.faces:
+        f.smooth = True
+        f.material_index = 1 if f.calc_center_median().z > waist_z - 0.028 else 0
+    bm.to_mesh(bx.data); bm.free()
+    lo = [min(v.co[i] for v in bx.data.vertices) for i in range(3)]
+    hi = [max(v.co[i] for v in bx.data.vertices) for i in range(3)]
+    fab = bpy.data.materials.new(f"{NAME}.boxers"); fab.use_nodes = True
+    nt = fab.node_tree; bs = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = tuple((hi[i] - lo[i]) * 22.0 for i in range(3))   # ~4.5 cm apart, round
+    vo = nt.nodes.new("ShaderNodeTexVoronoi"); vo.voronoi_dimensions = "3D"
+    vo.inputs["Randomness"].default_value = 0.0                                          # a regular polka-dot grid
+    lt = nt.nodes.new("ShaderNodeMath"); lt.operation = "LESS_THAN"; lt.inputs[1].default_value = 0.3
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"
+    mx.inputs[6].default_value = (0.93, 0.93, 0.92, 1); mx.inputs[7].default_value = (0.78, 0.04, 0.07, 1)
+    nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"]); nt.links.new(mp.outputs[0], vo.inputs["Vector"])
+    nt.links.new(vo.outputs["Distance"], lt.inputs[0]); nt.links.new(lt.outputs[0], mx.inputs["Factor"])
+    nt.links.new(mx.outputs[2], bs.inputs["Base Color"])
+    bs.inputs["Roughness"].default_value = 0.9
+    band = bpy.data.materials.new(f"{NAME}.boxers_band"); band.use_nodes = True
+    bb = band.node_tree.nodes["Principled BSDF"]
+    bb.inputs["Base Color"].default_value = (0.7, 0.04, 0.06, 1); bb.inputs["Roughness"].default_value = 0.75
+    bx.data.materials.clear(); bx.data.materials.append(fab); bx.data.materials.append(band)
+    bx.modifiers.new("Subdivision", "SUBSURF").levels = 0
+
+    # 4. the trousers bunched round the ankles: a few lumpy folds round each shin above the shoe, and the seat of the
+    # trousers sagging between the legs; skinned to the shins (the sagging part shared between them)
+    shoe_top = max(v.co.z for v in shoes.data.vertices) if shoes else B["LeftLeg"].tail_local.z + 0.12
+    shoe_top = min(shoe_top, B["LeftLeg"].tail_local.z + 0.17)
+    bm = bmesh.new()
+    dl = bm.verts.layers.deform.verify()
+    uvl = bm.loops.layers.uv.verify()
+    gi = {}
+    pile = bpy.data.objects.new(f"{NAME}.pants_down", bpy.data.meshes.new(f"{NAME}.pants_down"))
+    for c in body.users_collection:
+        c.objects.link(pile)
+    for nm in ("LeftLeg", "RightLeg"):
+        gi[nm] = pile.vertex_groups.new(name=nm).index
+
+    def pp(x):                                     # ping-pong 0..1..0: no texture seam where the tube closes
+        x = x % 1.0
+        return 2 * x if x < 0.5 else 2 - 2 * x
+
+    def tube(center_of, frame_of, radius_of, nu, nv, closed_u, weights_of, phase):
+        rows = []
+        for i in range(nu):
+            s = i / nu if closed_u else i / (nu - 1)
+            c = center_of(s); e1, e2, tng = frame_of(s); ra, rb = radius_of(s)
+            row = []
+            for j in range(nv):
+                b = 2 * math.pi * j / nv
+                lump = 1.0 + 0.18 * math.sin(3 * b + phase) * math.sin(5 * math.pi * s + phase)
+                p = c + (e1 * math.cos(b) * ra + e2 * math.sin(b) * rb) * lump
+                v = bm.verts.new(p)
+                for nm, w in weights_of(s).items():
+                    if w > 0:
+                        v[dl][gi[nm]] = w
+                row.append((v, s, j / nv))
+            rows.append(row)
+        rng = range(nu) if closed_u else range(nu - 1)
+        for i in rng:
+            a, b2 = rows[i], rows[(i + 1) % nu]
+            for j in range(nv):
+                q = [a[j], a[(j + 1) % nv], b2[(j + 1) % nv], b2[j]]
+                f = bm.faces.new([x[0] for x in q]); f.smooth = True
+                for l, (_, s, t) in zip(f.loops, q):
+                    l[uvl].uv = (cu + hu * (2 * pp(s * 3) - 1), cv + hv * (2 * pp(t) - 1))
+        return rows
+
+    ring_pts = {}
+    for side, nm, sx in (("L", "LeftLeg", 1), ("R", "RightLeg", -1)):
+        kn, an = B[nm].head_local, B[nm].tail_local
+        ax = (kn - an).normalized()
+        e1 = ax.cross(Vector((0, 1, 0))).normalized(); e2 = ax.cross(e1).normalized()
+        for layer, (dz, t) in enumerate(((0.0, 0.042), (0.036, 0.035), (0.066, 0.026))):
+            z = shoe_top + 0.028 + dz
+            c0 = an + ax * ((z - an.z) / max(1e-4, ax.z))
+            dists = []
+            for i in np.nonzero((np.abs(bz - z) < 0.015) & (BCO[:, 0] * sx > 0.02))[0]:
+                q = Vector(BCO[i].tolist()) - c0
+                if q.length < 0.14:
+                    dists.append((q - ax * q.dot(ax)).length)
+            dists.sort()
+            r = dists[int(len(dists) * 0.9)] if dists else 0.05
+            ph = rnd.uniform(0, 6.28)
+
+            def center_of(s, c0=c0, e1=e1, e2=e2, r=r, t=t, ph=ph):
+                a = 2 * math.pi * s
+                d = e1 * math.cos(a) + e2 * math.sin(a)
+                front = max(0.0, -d.y)                  # cloth pools toward the front
+                R = r + t * 0.8 + 0.018 * front + 0.006 * math.sin(4 * a + ph)
+                return c0 + d * R + ax * (0.011 * math.sin(2 * a + ph) + 0.006 * math.sin(5 * a + 2 * ph))
+
+            def frame_of(s, e1=e1, e2=e2):
+                a = 2 * math.pi * s
+                d = e1 * math.cos(a) + e2 * math.sin(a)
+                return d, ax, ax.cross(d)
+
+            def radius_of(s, t=t, ph=ph):
+                k = (1.0 + 0.26 * math.sin(2 * math.pi * s * 2 + ph) + 0.16 * math.sin(2 * math.pi * s * 5 + 2 * ph)
+                     + 0.08 * math.sin(2 * math.pi * s * 9 + 3 * ph))
+                return t * k, t * k * 0.5
+
+            tube(center_of, frame_of, radius_of, 36, 10, True, lambda s, nm=nm: {nm: 1.0}, ph)
+            if layer == 0:
+                # the inner-front point of the bottom fold: where the sagging seat attaches
+                best = max(range(72), key=lambda i: -(e1 * math.cos(math.pi * i / 36) + e2 * math.sin(math.pi * i / 36)).x * sx
+                           - 0.6 * (e1 * math.cos(math.pi * i / 36) + e2 * math.sin(math.pi * i / 36)).y)
+                a = math.pi * best / 36
+                ring_pts[side] = center_of(a / (2 * math.pi))
+    PL, PR = ring_pts["L"], ring_pts["R"]
+    sag = max(0.04, min(PL.z, PR.z) - 0.075)                    # the seat of the trousers almost on the floor
+
+    def seat_center(s):
+        return PL.lerp(PR, s) + Vector((0, -0.05 * math.sin(math.pi * s), -sag * math.sin(math.pi * s)))
+
+    def seat_frame(s):
+        tng = (seat_center(min(1, s + 0.01)) - seat_center(max(0, s - 0.01))).normalized()
+        e1 = Vector((0, 0, 1)).cross(tng).normalized(); e2 = tng.cross(e1).normalized()
+        return e1, e2, tng
+
+    def seat_w(s):
+        w = s * s * (3 - 2 * s)
+        return {"LeftLeg": 1 - w, "RightLeg": w}
+
+    tube(seat_center, seat_frame, lambda s: (0.06 + 0.05 * math.sin(math.pi * s), 0.018), 24, 10, False, seat_w, 1.3)
+    # crumple: a smooth 3-D ripple along the normals breaks up the regular tubes
+    bm.normal_update()
+    for v in bm.verts:
+        x, y, z = v.co
+        r = (math.sin(61 * x + 1.7 * math.sin(47 * z)) + math.sin(53 * y + 0.9) + math.sin(67 * z + 2.1 * math.sin(59 * x)))
+        v.co += v.normal * 0.0045 * r
+    bm.to_mesh(pile.data); bm.free()
+    pile.data.materials.append(cloth)
+    pile.parent = rig
+    am = pile.modifiers.new("Armature", "ARMATURE"); am.object = rig
+    pile.modifiers.new("Subdivision", "SUBSURF").levels = 0
+    print("PANTS_DOWN", NAME, "whole" if whole else "suit part", "hem_top", round(hem_top, 3), "boxers", len(keep),
+          "verts", "crotch", round(crotch_z, 3), "shoe_top", round(shoe_top, 3))
+
+
+if spec.get("post") == "pants_down":
+    import math
+    pants_down(rig, spec)
 
 rig["char_name"] = NAME
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
