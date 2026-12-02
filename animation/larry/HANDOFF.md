@@ -3,7 +3,7 @@
 ## START HERE (new account / new AI session)
 
 You are continuing a finished, working pipeline. **Do not redesign anything and do not rewrite the pipeline.**
-Episodes 1-23 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep23/`).**
+Episodes 1-24 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep24/`).**
 
 **Step 1: get the code.** Branch `claude/character-setup-lineup-4cq7u3` of the user's GitHub repo
 `my-first-website.`; the project is `animation/larry/`. If you cannot reach the repo, the user uploads
@@ -36,6 +36,7 @@ for c in you you_casual you_night you_pj you_old larry dale dale_jail wife kid_b
 xvfb-run -a $B -b --python animation/larry/scripts/lineup.py -- $LARRY_WORK/chars /tmp/lineup larry,dale,you_casual
 ```
 (Older episodes also use `dale_tee you_work you_astro larry_tee you_sun larry_monk soldier larry_soldier`.)
+(The new look, ep23 on, uses `you_ref you_ref_pj dale_ref larry`; ep24 also `dale_ref_down larry_down`.)
 Compare the lineup with `ref/characters.jpg`, `ref/faces_larry_dale_you_wife_kids.jpg`,
 `ref/cast_family_larry_dale.jpg` and `ref/cast_you_work_dale_tee.jpg`. They must match exactly:
 - **Larry**: short, chubby, older man; mustard polo, brown trousers, moustache, glasses.
@@ -105,6 +106,7 @@ Never create a new character or a new tool: costumes and props are scene objects
 - `p144.py` + `p144_all.sh` + `p144_mux.sh`: 144p motion preview of the whole episode with voice and captions.
 - `redo_queue.sh`: re-render fixed shots into `frames_fix` while the main render runs (then swap them in).
 - `upscale.py`: MODE=fast frames (540x960) to 720x1280 before `assemble.sh` (which outputs 1080x1920).
+- `fcheck.py`: where heads, hips and feet land in the frame for a shot, without rendering (framing check).
 
 ## Smoothness and quality rules (learned the hard way in episodes 12-17)
 - No finger close-ups: the hand rig moves all four fingers together (only FingerBase + HandFinger1 bones).
@@ -150,12 +152,25 @@ Never create a new character or a new tool: costumes and props are scene objects
   and spoon you (lock the door, window, nailed shut, floor, tiny single bed, on top of you, hotel room service in
   bathrobes, your car's back seat); you stop sleeping; the fourth night they don't come, you sleep like a baby and
   wake up in their bed, spooning them.
+- Ep24 "Wipe It": Dale can't wipe his own butt and phones you ("DONE!") for 3 years; he swears one last wipe and
+  he'll leave you alone forever; you suit up (rubber gloves, goggles, holding your nose); next morning "DONE!" again
+  (couch threat, car threat, a bidet launches him through the roof and he lands back on the toilet); you move to
+  another city, he follows down the highway with his pants at his ankles and threatens your toothbrush; you wipe it;
+  "DONE!" ... "That's not Dale. That's Larry." Holding your nose while wiping was the user's request.
 - **New look (from ep23, the user's reference video).** New cast in `scripts/build_character.py`: `you_ref`,
   `you_ref_pj` and `dale_ref` (the same Dale, exact skin, rebuilt); Larry is unchanged. New world in `world/`:
   `neighborhood.py` (suburb street), `rooms.py` (bedroom styles yours/hotel/theirs, window, door, floor hole),
   `cast.py` (loader). Captions in the reference style: 2-3 words, Montserrat ExtraBold, punchline words in red caps.
   Lying down = tip the whole rig (BACK/SIDE/PRONE in `ep23/shots.py`); `duvet_over()` drapes a duvet over people.
   Face light without shadows (its soft shadows were the grain); no window glass (dithered alpha = noise).
+  Ep24 added `dale_ref_down` and `larry_down` (build_character variants with `post="pants_down"`: trousers
+  removed, polka-dot boxers built from the body, a lumpy trouser pile at the ankles), `world/bathroom.py` (styles
+  yours/apt, lofted toilet with optional bidet, TP stand, tally-wall decal, ceiling hole), `world/living.py`
+  (couch, phone with a lit decal screen, moving boxes, street window) and `world/city.py` (skyline, dusk sky,
+  highway with the NEW CITY sign). MPFB keeps the phenotype in shape keys over a neutral basis: measure the body
+  with the active keys mixed in. Props in hands: animate the prop in world space and IK the hand to grip points
+  (`grip`/`grip_at`); two IKs on one arm average, so key their influences. Check framing with
+  `scripts/tools/fcheck.py` before previewing: the portrait frame is narrow and hid characters in 7 shots.
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
