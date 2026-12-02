@@ -814,12 +814,15 @@ WIPER = {"lowerback": {"rx": 24, "rz": 14}, "upperback": {"rx": 6}, "lfemur": {"
          "ltibia": {"rx": 26}, "rtibia": {"rx": 26}, "lowerneck": {"rx": 8, "ry": 34}, "upperneck": {"rx": 8, "ry": 30}}
 
 
-def wipe_scene(info, n, tag, cry=False, phone=True, stink_on=True, key="toilet"):
+def wipe_scene(info, n, tag, cry=False, phone=True, stink_on=True, key="toilet", dale_seq=None):
     """The wipe: Dale leaning forward on the toilet, smiling at his phone; you beside him facing us, knees bent,
     leaning away, goggles on, eyes screwed shut, holding your nose with your left hand while your right arm reaches
     round behind his back with a wad of paper - up, down, up, down. Returns (dale, you)."""
     d = dale(boxers=False)
-    on_toilet(d, info, key=key, over=LEAN)
+    if dale_seq:
+        on_toilet(d, info, key=key, seq=dale_seq, n=n)
+    else:
+        on_toilet(d, info, key=key, over=LEAN)
     _update()
     F = fwd_of(d); Rt = right_of(d); hp = d.world("Hips")
     if phone:
@@ -1166,8 +1169,8 @@ def sh16():
     face(y, 1, STERN); face(y, ts + 6, dict(SHOCK, jawOpen=0.0))
     _update()
     hd_y = y.world("Head"); hd_d = d.world("Head")
-    c0 = Vector((win.x + 1.75, win.y + 2.45, 1.32)); c1 = c0 + Vector((-0.12, -0.15, -0.02))
-    cam = Cam(lens=26, loc=tuple(c0), target=tuple(win + Vector((-0.15, 0.3, -0.05))))
+    c0 = Vector((win.x + 1.75, win.y + 2.45, 1.85)); c1 = c0 + Vector((-0.12, -0.15, -0.02))
+    cam = Cam(lens=26, loc=tuple(c0), target=tuple(win + Vector((-0.15, 0.3, -0.12))))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     look_keys(d, cam_eye(cam), [(1, 0.8), (ts, 0.8), (ts + 6, 0.6)])
     face_light(cam, energy=12, size=1.2)
@@ -1191,7 +1194,7 @@ def sh17():
     win = driver_window(car)
     stink(win + Vector((0.0, 0.05, -0.05)), n, count=4, seed=4, size=1.8, name="stink17a")
     stink(win + Vector((-0.45, 0.05, 0.0)), n, f0=4, count=3, seed=6, size=1.6, name="stink17b")
-    y = you((win.x + 1.1, win.y + 1.45, 0), rot_z=180 + 50)
+    y = you((win.x + 1.15, win.y + 1.05, 0), rot_z=75)
     idle(y, n)
     _update()
     hd = y.world("Head"); Ry = right_of(y)
@@ -1199,7 +1202,7 @@ def sh17():
         grip(y, side, hd + Ry * (0.1 * sg) + Vector((0, 0, 0.02)), reach=0.07)
     face(y, 1, SCREAM)
     hd_d = d.world("Head")
-    c0 = Vector((win.x - 1.25, win.y + 2.2, 1.45)); c1 = c0 + Vector((0.12, -0.15, -0.02))
+    c0 = Vector((win.x + 3.1, win.y + 0.75, 1.55)); c1 = c0 + Vector((-0.25, 0.0, -0.02))
     cam = Cam(lens=24, loc=tuple(c0), target=tuple((hd_d + hd) / 2 + Vector((0, 0, -0.25))))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=12, size=1.2)
@@ -1284,7 +1287,8 @@ def sh18():
     for side, sh_, sg in (("Left", sh_l, -1), ("Right", sh_r, 1)):
         t = empty(f"tada18{side}", sh_)
         low = sh_ + Vector((0, 0, -0.45)) + F * 0.1
-        wide = sh_ + Ry * (0.28 * sg) + F * 0.3 + Vector((0, 0, -0.16))
+        wide = (sh_ + Ry * 0.16 + F * 0.32 + Vector((0, 0, -0.42))) if side == "Right" else \
+               (sh_ - Ry * 0.38 + F * 0.12 + Vector((0, 0, 0.02)))
         key_obj(t, 1, low); key_obj(t, 6, low); key_obj(t, 12, wide); key_obj(t, n, wide + Vector((0, 0, 0.02)))
         grip(y, side, low, parent=t, reach=0.0)
         fingers(y, side, [(1, 20, 10), (12, 0, 0)])
@@ -1432,7 +1436,7 @@ def sh21():
     face(d, 1, SCREAM); face(d, fl, dict(SHOCK)); face(d, fl + 5, DAZED)
     _update(fl + 6)
     hd = d.world("Head")
-    stars("star21", hd + Vector((0, 0, 0.22)), n, f0=fl + 2)
+    stars("star21", hd + Vector((0, 0, 0.3)), n, f0=fl + 2)
     tp = info["toilet"].matrix_world.translation
     for k in range(3):                                               # water dribbling from the hole
         dr = cylinder(f"drip21_{k}", 0.008, 1.0, (tp.x - 0.15 + 0.15 * k, tp.y - 0.45 + 0.1 * k, bt.H), water_mat(), verts=8)
@@ -1572,15 +1576,15 @@ def sh24():
     plant_feet(d, [1])
     _update()
     hd = d.world("Head"); F = fwd_of(d); Rt = right_of(d)
-    torch = empty("torch24", hd + Rt * 0.25 + Vector((0, 0, 0.42)) + F * 0.05)
-    torch.parent = d.rig
-    torch.matrix_parent_inverse = d.rig.matrix_world.inverted()
-    r = roll("roll24", torch.matrix_world.translation, axis="Z", tail=0.14)
+    tp_ = hd + Rt * 0.25 + Vector((0, 0, 0.42)) + F * 0.05
+    torch = empty("torch24", tp_)
+    glue(torch, d.rig)
+    r = roll("roll24", tp_, axis="Z", tail=0.14)
     glue(r, torch)
-    grip(d, "Right", torch.matrix_world.translation + Vector((0, 0, -0.075)), parent=torch, reach=0.0)
+    grip(d, "Right", tp_ + Vector((0, 0, -0.075)), parent=torch, reach=0.0)
     fingers(d, "Right", [(1, 65, 40)])
     lap = d.world("Hips") - Rt * 0.24 + Vector((0, 0, -0.05))
-    lt = empty("swing24", lap); lt.parent = d.rig; lt.matrix_parent_inverse = d.rig.matrix_world.inverted()
+    lt = empty("swing24", lap); glue(lt, d.rig)
     grip(d, "Left", lap, parent=lt, reach=0.0)
     face(d, 1, HERO); blink(d, [20, 44])
     _update()
@@ -1588,7 +1592,8 @@ def sh24():
     cam = Cam(lens=55, loc=tuple(c0), target=tuple(hd + Vector((0, 0, -0.6))))
     cam.key(1, loc=tuple(c0), target=tuple(hd + Vector((0, 0, -0.62))))
     cam.key(n, loc=tuple(c0 + Vector((0, -0.9, 0))), target=tuple(hd + Vector((0, -1.25, -0.62))))
-    face_light(cam, energy=40, size=1.5, color=(1.0, 0.8, 0.6))
+    face_light(cam, energy=140, size=1.5, color=(1.0, 0.82, 0.62))
+    area("fill24", (4.4 - 1.5, y0 - 4.0, 2.2), (4.4, y0, 1.2), energy=900, size=3.0, color=(1.0, 0.75, 0.55))
     return n
 
 
@@ -1607,7 +1612,7 @@ def sh25():
     plant_feet(d, [1, ts, ts + 6, ts + 12, n])
     _update()
     F = fwd_of(d); Rt = right_of(d); hd = d.world("Head")
-    tb = bt.toothbrush("brush25", (0.15, 0.45, 0.95))
+    tb = bt.toothbrush("brush25", (0.1, 0.4, 1.0)); tb.scale = (1.5, 1.5, 1.5)
     show = hd + Rt * 0.2 + F * 0.22 + Vector((0, 0, -0.12))
     key_obj(tb, 1, show + Vector((0, 0, -0.3)), (0, 0, 0)); key_obj(tb, 7, show, (0, 0, 0)); key_obj(tb, ts, show + Vector((0, 0, 0.02)), (0, 0, 12))
     _update(ts + 12)
@@ -1625,8 +1630,8 @@ def sh25():
     face(y, 1, STERN); face(y, ts + 4, dict(SHOCK, jawOpen=0.0)); face(y, ts + 14, WIDE)
     _update()
     hd_y = y.world("Head")
-    c0 = hd_y + Vector((0.32, -0.72, 0.05)); c1 = hd_y + Vector((0.32, -0.64, 0.04))
-    cam = Cam(lens=28, loc=tuple(c0), target=tuple(hd + Vector((0.0, 0, -0.42))))
+    c0 = hd_y + Vector((0.3, -0.5, 0.0)); c1 = hd_y + Vector((0.3, -0.38, -0.01))
+    cam = Cam(lens=30, loc=tuple(c0), target=tuple(hd + Vector((0.0, 0, -0.35))))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     look_keys(d, cam_eye(cam), [(1, 0.85)])
     face_light(cam, energy=12, size=1.2)
@@ -1651,7 +1656,7 @@ def sh26():
 def freeze_and_look(d, y, n, f0, side_dir):
     """Both stop dead and turn their heads toward a point off to the side (the second toilet)."""
     _update()
-    p = d.world("Head") + side_dir * 1.2 + Vector((0, 0, -0.35))
+    p = d.world("Head") + side_dir * 1.4 + Vector((0, 0, -0.12))
     lk = empty("lookside", p)
     look_keys(d, lk, [(1, 0.0), (f0, 0.0), (f0 + 5, 0.85)])
     look_keys(y, lk, [(1, 0.0), (f0 + 2, 0.0), (f0 + 8, 0.75)])
@@ -1677,24 +1682,32 @@ def sh27():
 
 @shot
 def sh28():
-    """That's not Dale. - Dale shakes his head slowly and jerks a thumb toward the other side; your eyes go wide."""
+    """That's not Dale. - Dale looks up at you and slowly shakes his head - not me - and points off to the side; your
+    eyes go wide."""
     n = frames_of("sh28")
     info = apt_bathroom()
-    d, y = wipe_scene(info, n, "28", phone=False, stink_on=False)
-    freeze_and_look(d, y, n, 1, Vector((1, 0, 0)))
+    seq = [(1, LEAN)]
+    for k, f in enumerate(range(4, n - 3, 6)):
+        seq.append((f, merge(LEAN, {"lowerneck": {"rx": 2, "ry": 20 if k % 2 == 0 else -20}, "upperneck": {"rx": 4, "ry": 14 if k % 2 == 0 else -14}})))
+    seq.append((n, LEAN))
+    d, y = wipe_scene(info, n, "28", phone=False, stink_on=False, dale_seq=seq)
     _update()
     Rt = right_of(d); F = fwd_of(d)
-    th = d.world("Spine1") - Rt * 0.32 + F * 0.22 + Vector((0, 0, 0.0))
-    grip(d, "Left", th, reach=0.0)
-    fingers(d, "Left", [(1, 100, 0)])
-    for k, f in enumerate(range(2, n - 4, 6)):                      # "not me": a slow head shake
-        d.expr(f, {"mouthPressLeft": 0.6, "mouthPressRight": 0.6})
-    face(d, 1, dict(WIDE)); face(y, 1, dict(WIDE, eyeWideLeft=1.0, eyeWideRight=1.0)); face(y, 16, dict(SHOCK, jawOpen=0.3))
+    sh_ = d.world("LeftArm")
+    pt = empty("point28", sh_ + F * 0.15 + Vector((0, 0, -0.25)))
+    key_obj(pt, 1, sh_ + F * 0.15 + Vector((0, 0, -0.25))); key_obj(pt, 8, sh_ - Rt * 0.5 + F * 0.15 + Vector((0, 0, 0.02)))
+    grip(d, "Left", pt.location, parent=pt, reach=0.0)
+    fingers(d, "Left", [(1, 10, 5)])
+    face(d, 1, dict(WIDE, mouthPressLeft=0.6, mouthPressRight=0.6))
+    face(y, 1, dict(WIDE, eyeWideLeft=1.0, eyeWideRight=1.0)); face(y, 16, dict(SHOCK, jawOpen=0.3))
     hd = y.world("Head")
     mid = (hd + d.world("Head")) / 2
     c0 = mid + Vector((-0.15, -1.1, -0.05)); c1 = mid + Vector((-0.12, -0.95, -0.05))
     cam = Cam(lens=30, loc=tuple(c0), target=tuple(mid + Vector((0.02, 0, -0.1))))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
+    look_keys(d, cam_eye(cam), [(1, 0.7)])
+    lk = empty("lookside28", d.world("Head") + Vector((1.4, 0, -0.12)))
+    look_keys(y, lk, [(1, 0.0), (6, 0.0), (14, 0.75)])
     face_light(cam, energy=12, size=1.2)
     return n
 
@@ -1728,7 +1741,7 @@ def sh29():
     fw = 9
     cam.key(1, loc=tuple(c0), target=tuple(mid + Vector((0.02, 0, -0.1))))
     cam.key(3, loc=tuple(c0), target=tuple(mid + Vector((0.02, 0, -0.1))))
-    c1 = Vector((t2.x - 0.2, t2.y - 1.75, 1.15))
+    c1 = Vector((t2.x - 0.48, t2.y - 1.5, 1.08))
     cam.key(fw, loc=tuple(c1), target=tuple(hl + Vector((-0.05, 0, -0.18))))
     cam.key(n, loc=tuple(c1 + Vector((0, 0.18, 0))), target=tuple(hl + Vector((-0.05, 0, -0.18))))
     look_keys(l, cam_eye(cam), [(1, 0.0)])
