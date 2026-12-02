@@ -1,0 +1,5 @@
+# Python 3.13 (bpy 5.3 needs it)
+bpy==5.3.0
+numpy
+pillow
+scipy

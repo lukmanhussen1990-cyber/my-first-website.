@@ -1,0 +1,8 @@
+# regenerable render output
+renders/
+previews*/
+*frames/
+*.f32
+__pycache__/
+draft*.mp4
+contact*.png
