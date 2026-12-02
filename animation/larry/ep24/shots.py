@@ -1118,6 +1118,12 @@ def street_car(night=False):
     return car
 
 
+def hide_trees():
+    for o in bpy.data.objects:
+        if o.name.startswith("nb_tree") or (o.parent and o.parent.name.startswith("nb_tree")):
+            o.hide_render = True; o.hide_viewport = True
+
+
 def car_park(car):
     car.root.location = CAR_AT
     car.root.rotation_euler = (0, 0, 0)
@@ -1137,6 +1143,7 @@ def sh16():
     n = frames_of("sh16")
     car = street_car()
     car_park(car)
+    hide_trees()
     win = driver_window(car)
     d = dale((win.x + 0.35, win.y + 0.55, 0), rot_z=180 + 35, boxers=True)
     ts = at("sh16", 28.66)                                           # "or I sit"
@@ -1190,6 +1197,7 @@ def sh17():
     car.seat_char(d, 0, pose_over=merge(ep6.DRIVE, LEVEL), hands="wheel")
     pose_seq(d, keys, n)
     car_park(car)
+    hide_trees()
     face(d, 1, BLISS); face(d, n, dict(BLISS, mouthSmileLeft=1.0, mouthSmileRight=1.0))
     win = driver_window(car)
     stink(win + Vector((0.0, 0.05, -0.05)), n, count=4, seed=4, size=1.8, name="stink17a")
@@ -1439,7 +1447,7 @@ def sh21():
     stars("star21", hd + Vector((0, 0, 0.3)), n, f0=fl + 2)
     tp = info["toilet"].matrix_world.translation
     for k in range(3):                                               # water dribbling from the hole
-        dr = cylinder(f"drip21_{k}", 0.008, 1.0, (tp.x - 0.15 + 0.15 * k, tp.y - 0.45 + 0.1 * k, bt.H), water_mat(), verts=8)
+        dr = cylinder(f"drip21_{k}", 0.008, 1.0, (tp.x - 0.33 + 0.33 * k + (0.0 if k != 1 else 0.05), tp.y - 0.75 + 0.05 * k, bt.H), water_mat(), verts=8)
         for v in dr.data.vertices:
             v.co.z -= 0.5
         for f, sc in ((1, 0.01), (fl, 0.01), (fl + 4, 1.2), (n, 1.6)):
@@ -1454,11 +1462,11 @@ def sh21():
 
 def stars(name, center, n, f0=1, count=4, radius=0.17):
     """Cartoon stars circling a dazed head."""
-    m = mat_flat(f"{name}_m", (1.0, 0.85, 0.15), emit=(1.0, 0.8, 0.1), emit_strength=2.0)
+    m = mat_flat(f"{name}_m", (1.0, 0.75, 0.05), emit=(1.0, 0.7, 0.05), emit_strength=3.5)
     for k in range(count):
         bm = bmesh.new()
-        pts = [bm.verts.new(((0.05 if i % 2 == 0 else 0.021) * math.cos(math.pi / 2 + i * math.pi / 5),
-                             0, (0.05 if i % 2 == 0 else 0.021) * math.sin(math.pi / 2 + i * math.pi / 5))) for i in range(10)]
+        pts = [bm.verts.new(((0.07 if i % 2 == 0 else 0.03) * math.cos(math.pi / 2 + i * math.pi / 5),
+                             0, (0.07 if i % 2 == 0 else 0.03) * math.sin(math.pi / 2 + i * math.pi / 5))) for i in range(10)]
         f_ = bm.faces.new(pts)
         bmesh.ops.solidify(bm, geom=[f_], thickness=0.008)
         me = bpy.data.meshes.new(f"{name}{k}"); bm.to_mesh(me); bm.free()
@@ -1616,8 +1624,8 @@ def sh25():
     show = hd + Rt * 0.2 + F * 0.22 + Vector((0, 0, -0.12))
     key_obj(tb, 1, show + Vector((0, 0, -0.3)), (0, 0, 0)); key_obj(tb, 7, show, (0, 0, 0)); key_obj(tb, ts, show + Vector((0, 0, 0.02)), (0, 0, 12))
     _update(ts + 12)
-    behind = d.world("Hips") + Rt * 0.24 - F * 0.12 + Vector((0, 0, -0.18))
-    key_obj(tb, ts + 12, behind, (-20, 0, 0)); key_obj(tb, n, behind + Vector((0, 0, 0.02)), (-20, 0, 0))
+    behind = d.world("Hips") + Rt * 0.3 + F * 0.02 + Vector((0, 0, -0.2))
+    key_obj(tb, ts + 12, behind, (0, -10, 0)); key_obj(tb, n, behind + Vector((0, 0, 0.02)), (0, -10, 0))
     grip(d, "Right", show + Vector((0, 0, 0.06)), parent=tb, reach=0.07)
     fingers(d, "Right", [(1, 70, 40)])
     lap_hands(d, sides=())
@@ -1667,7 +1675,15 @@ def sh27():
     """DONE! - from off to the side. Mid-wipe, you and Dale freeze and turn your heads - it wasn't Dale."""
     n = frames_of("sh27")
     info = apt_bathroom()
-    d, y = wipe_scene(info, n, "27", cry=False, stink_on=True)
+    d, y = wipe_scene(info, n, "27", cry=False, stink_on=True, phone=False,
+                      dale_seq=[(1, LEAN), (3, LEAN), (8, merge(SIT, {"lowerback": {"rx": -6}})), (n, merge(SIT, {"lowerback": {"rx": -6}}))])
+    _update(8)
+    hp8 = d.world("Hips"); R8 = right_of(d)
+    for side, sg in (("Left", -1), ("Right", 1)):
+        k8 = d.world(f"{side}Leg", frame=8)
+        grip(d, side, k8 + R8 * (0.07 * sg) + Vector((0, 0, 0.1)), reach=0.0)
+        fingers(d, side, [(1, 25, 10)])
+    _update()
     freeze_and_look(d, y, n, 3, Vector((1, 0, 0)))
     face(d, 1, dict(BLISS)); face(d, 4, dict(WIDE)); face(y, 1, GAG); face(y, 5, dict(WIDE, eyeWideLeft=1.0, eyeWideRight=1.0))
     _update()
@@ -1721,7 +1737,7 @@ def sh29():
     d, y = wipe_scene(info, n, "29", phone=False, stink_on=False)
     freeze_and_look(d, y, n, 1, Vector((1, 0, 0)))
     face(d, 1, dict(WIDE)); face(y, 1, dict(WIDE, eyeWideLeft=1.0, eyeWideRight=1.0))
-    l = larry(boxers=False)
+    l = larry(boxers=True)                                          # (his polo rides up on the seat)
     on_toilet(l, info, key="toilet2")
     _update()
     hl = l.world("Head"); Rl = right_of(l); Fl = fwd_of(l)
@@ -1731,7 +1747,9 @@ def sh29():
         key_obj(r, f, hi + Rl * (0.05 if k % 2 else -0.05), (0, 18 if k % 2 else -18, 0))
     grip(l, "Left", hi + Vector((0, 0, -0.075)), parent=r, reach=0.0)
     fingers(l, "Left", [(1, 62, 38)])
-    lap_hands(l, sides=("Right",))
+    kr = l.world("RightLeg")
+    grip(l, "Right", kr + Rl * 0.17 + Vector((0, 0, 0.07)), reach=0.0)
+    fingers(l, "Right", [(1, 25, 10)])
     face(l, 1, BEAM); blink(l, [30])
     _update()
     t2 = info["toilet2"].matrix_world.translation
