@@ -200,7 +200,7 @@ def ep2_product():
     return 1, lambda i: None
 
 
-def ep2_line():
+def ep2_queue():
     build_town(store=True, dawn=True)
     breeds = ["golden", "pug", "husky", "dalmatian", "black", "fluffy", "chihuahua", "golden", "husky", "pug", "dalmatian",
               "black", "golden", "fluffy", "husky"]
@@ -221,11 +221,12 @@ def ep2_line():
     end_x = xs[-1] - 0.8
 
     def pose(i):
-        k = ease(i / 22)
+        u = i / 35
+        k = u * u * (3 - 2 * u)          # slow, even dolly along the whole line
         x = 8.8 + (end_x + 0.3 - 8.8) * k
         tx = 5.8 + (end_x - 5.8) * k
         move_cam(c, (x, -5.6 + 1.3 * k, 2.3 - 1.05 * k), (tx, -1.3, 0.8 - 0.1 * k))
-    return 30, pose
+    return 36, pose
 
 
 def ep2_class():
@@ -368,7 +369,7 @@ def ep2_boom():
 
 
 SHOTS2 = {f.__name__: f for f in [ep2_bob_walk, ep2_bob_bored, ep2_holy, ep2_park_wide, ep2_park_chi, ep2_park_pug,
-                                  ep2_park_fluffy, ep2_sad, ep2_store, ep2_product, ep2_line, ep2_class, ep2_factory,
+                                  ep2_park_fluffy, ep2_sad, ep2_store, ep2_product, ep2_queue, ep2_class, ep2_factory,
                                   ep2_alley, ep2_card, ep2_present, ep2_toilet, ep2_mom_door, ep2_mom_close, ep2_boom]}
 
 if __name__ == "__main__":

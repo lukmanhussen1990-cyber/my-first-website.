@@ -338,7 +338,7 @@ clip(S("so", 1), S("sold", 1), "b1_side", "once", zoom=(1.0, 1.06))
 clip(S("sold", 1), S("online"), "ep2_store", zoom=(1.08, 1.18), center=(0.5, 0.42), punch=[S("sold", 1)],
      shake=[(S("sold", 1), 22, 0.4)], flash=[S("sold", 1)])
 clip(S("online"), S("restock"), "__phone__", punch=[S("online"), S("sold", 2)], shake=[(S("sold", 2), 16, 0.3)])
-clip(S("restock"), S("in", 2), "ep2_line", "once", zoom=(1.0, 1.04))
+clip(S("restock"), S("in", 2), "ep2_queue", "once", zoom=(1.0, 1.04))
 clip(S("in", 2), S("there's"), "f2_board2" if False else "ep2_class", zoom=(1.0, 1.08), center=(0.5, 0.38), punch=[S("scarcity")])
 clip(S("there's"), S("so", 5), "ep2_factory", "loop", zoom=(1.0, 1.12), center=(0.5, 0.45), punch=[S("earth")],
      shake=[(S("earth"), 10, 0.3)])
