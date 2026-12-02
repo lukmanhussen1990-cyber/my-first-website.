@@ -3,7 +3,7 @@
 ## START HERE (new account / new AI session)
 
 You are continuing a finished, working pipeline. **Do not redesign anything and do not rewrite the pipeline.**
-Episodes 1-22 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep22/`).**
+Episodes 1-23 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep23/`).**
 
 **Step 1: get the code.** Branch `claude/character-setup-lineup-4cq7u3` of the user's GitHub repo
 `my-first-website.`; the project is `animation/larry/`. If you cannot reach the repo, the user uploads
@@ -146,6 +146,16 @@ Never create a new character or a new tool: costumes and props are scene objects
 - Ep22 "Get Off My Bike": all you want is to ride your bike but Dale's always on it (lock, tree, attic, sold, new
   bike); at 3 AM it's yours - Dale welded on a second seat and Larry's in the basket. The bike is code-built
   (`ep22/shots.py`, class Bike); riders pedal via `mount()`, which solves both legs onto the pedals every frame.
+- Ep23 "Spooned" (the new look, below): all you want is to sleep, but every night Larry and Dale climb into your bed
+  and spoon you (lock the door, window, nailed shut, floor, tiny single bed, on top of you, hotel room service in
+  bathrobes, your car's back seat); you stop sleeping; the fourth night they don't come, you sleep like a baby and
+  wake up in their bed, spooning them.
+- **New look (from ep23, the user's reference video).** New cast in `scripts/build_character.py`: `you_ref`,
+  `you_ref_pj` and `dale_ref` (the same Dale, exact skin, rebuilt); Larry is unchanged. New world in `world/`:
+  `neighborhood.py` (suburb street), `rooms.py` (bedroom styles yours/hotel/theirs, window, door, floor hole),
+  `cast.py` (loader). Captions in the reference style: 2-3 words, Montserrat ExtraBold, punchline words in red caps.
+  Lying down = tip the whole rig (BACK/SIDE/PRONE in `ep23/shots.py`); `duvet_over()` drapes a duvet over people.
+  Face light without shadows (its soft shadows were the grain); no window glass (dithered alpha = noise).
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
