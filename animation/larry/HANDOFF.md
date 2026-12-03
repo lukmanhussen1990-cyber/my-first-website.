@@ -3,7 +3,7 @@
 ## START HERE (new account / new AI session)
 
 You are continuing a finished, working pipeline. **Do not redesign anything and do not rewrite the pipeline.**
-Episodes 1-24 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep24/`).**
+Episodes 1-25 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep25/`).**
 
 **Step 1: get the code.** Branch `claude/character-setup-lineup-4cq7u3` of the user's GitHub repo
 `my-first-website.`; the project is `animation/larry/`. If you cannot reach the repo, the user uploads
@@ -201,8 +201,15 @@ Never create a new character or a new tool: costumes and props are scene objects
   fills a frame with `scripts/tools/framecov.py` (a grid of rays: % per character / prop) before rendering.
   Blender 4.5 can keep a camera object's and its data's keys in ONE action: when changing interpolation, filter
   fcurves by `data_path` (ep24 `lens_cut`/`cut_cam` froze the camera's push-ins; ep25 has fixed versions).
-  Folded arms: ep25 `arms_crossed` puts each wrist a forearm's thickness off the measured front of the chest or
-  jacket (ep24's fixed offsets left the forearms inside the clothes, finger tips poking through).
+  Folded arms: use ep25 `arms_crossed` (tuned by `FOLD`). It plans each elbow at the side first, then crosses the
+  forearm from it and swings it forward only as far as the measured chest or jacket needs (arms moved aside while
+  measuring). Pole targets hold the elbows, with the pole angle found by search. Damped track points each hand round
+  the other upper arm, and locked track turns the palm back toward the body. The targets ride on Spine1.
+  ep24's fixed wrist offsets left the forearms inside the clothes, with the elbows in front of the belly: it read
+  as reaching. Without a pole, a hand target far across and forward has no elbow-at-the-side solution: check the
+  geometry before tuning. On this rig, fingers curl toward local +Z, so the palm is TRACK_Z (-Z gives "stop"
+  hands). Test a pose with `scripts/tools/posetest.py`, not only from the shot camera. It renders variants of a
+  knob dict (e.g. FOLD) from the shot camera plus 3/4 and side views of the character alone.
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
