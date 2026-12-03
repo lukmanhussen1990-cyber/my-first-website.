@@ -12,5 +12,5 @@
 > Credits: characters made with MakeHuman/MPFB (CC0); the girlfriend's photos use CC-BY assets by Elvaerwyn ("wavy bob", "ladies tank", MakeHuman community asset repository). Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu). Textures and props: Poly Haven (CC0). Fonts: Montserrat, Caveat and Inter (OFL), Permanent Marker (Apache 2.0).
 
 **Files**
-- `mission_complete_final.mp4`: about 54 s, 1080x1920, 24 fps, captions burned in, voice only, -14 LUFS.
+- `mission_complete_final.mp4`: 54.2 s, 1080x1920, 24 fps, captions burned in, voice only, -14 LUFS.
 - `mission_complete_clean.mp4`: the same video without captions.
