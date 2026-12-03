@@ -20,6 +20,19 @@ if hasattr(shots, "nb"):
 n = shots.SHOTS[name]()
 frames = [int(x) for x in fr.split(",")] if fr else sorted({1, n // 2, n})
 sc = bpy.context.scene
+
+
+def ray(dg, a, d, dist):
+    """The first surface the camera can see along the ray (walls hidden from the camera only are passed through)."""
+    while dist > 0:
+        hit, loc, nrm, fi, ob, m2 = sc.ray_cast(dg, a, d, distance=dist)
+        if not hit or (ob.visible_camera and not ob.hide_render):
+            return hit, loc, ob
+        step = (loc - a).length + 1e-4
+        a = loc + d * 1e-4; dist -= step
+    return False, None, None
+
+
 for f in frames:
     sc.frame_set(f); bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -40,7 +53,7 @@ for f in frames:
                     continue
                 tot += 1
                 d = p - cam
-                hit, loc, nrm, fi, ob, m2 = sc.ray_cast(dg, cam, d.normalized(), distance=d.length + 0.02)
+                hit, loc, ob = ray(dg, cam, d.normalized(), d.length + 0.02)
                 if (not hit) or ob.name in own or (loc - cam).length > d.length - 0.01:
                     seen += 1; xs.append(v.x); ys.append(v.y)
                     gs = sorted(o.data.vertices[i].groups, key=lambda g: -g.weight) if i < len(o.data.vertices) else []

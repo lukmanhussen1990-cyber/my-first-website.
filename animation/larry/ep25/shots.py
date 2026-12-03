@@ -64,6 +64,8 @@ def shot(fn):
         n = cuts.render_len(fn.__name__)
         for r in [o for o in bpy.data.objects if o.type == "ARMATURE"]:
             breathe(r, n, *BREATH.get(r.name, {}).get(fn.__name__, CALM), seed=f"{r.name}{fn.__name__}")
+            if (fn.__name__, r.name) not in NO_BLINK:
+                auto_blink(r, n, seed=f"{r.name}{fn.__name__}")
         return n
     run.__name__, run.__doc__ = fn.__name__, fn.__doc__
     SHOTS[fn.__name__] = run
@@ -73,6 +75,50 @@ def shot(fn):
 CALM, UPSET = (3.6, 0.5), (2.2, 0.8)                 # a breath: (period in seconds, chest pitch in degrees)
 BREATH = {"you_ref": {"sh01": UPSET, "sh03": UPSET, "sh05": UPSET, "sh06": UPSET, "sh17": UPSET, "sh21": UPSET},
           "dale_ref": {"sh10": UPSET, "sh12": UPSET, "sh15": UPSET, "sh24": UPSET}}
+
+
+NO_BLINK = {("sh02", "dale_ref"), ("sh25", "dale_ref")}   # the unblinking grin and the creepy stare into the lens
+
+
+def auto_blink(rig, n, seed=""):
+    """Natural blinks every 2.6-3.8 s where the face has none of its own: not within 10 frames of a keyed expression
+    or blink, not while the eyes are wide (shock, a stare), squinting (a grin) or already half shut (a pout, tears);
+    the lids close from and reopen to whatever the expression has. Returns the blink frames."""
+    import zlib
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.data.shape_keys
+              and "eyeBlinkLeft" in o.data.shape_keys.key_blocks
+              and (o.parent == rig or any(m.type == "ARMATURE" and m.object == rig for m in o.modifiers))]
+    if not meshes:
+        return []
+    body = max(meshes, key=lambda o: len(o.data.vertices))
+    ad = body.data.shape_keys.animation_data
+    fc = {}
+    for c in (ad.action.fcurves if ad and ad.action else []):
+        m = re.match(r'key_blocks\["(\w+)"\]\.value', c.data_path)
+        if m:
+            fc[m.group(1)] = c
+    val = lambda k, f: fc[k].evaluate(f) if k in fc else 0.0
+    own = sorted({int(round(k.co[0])) for k in fc["eyeBlinkLeft"].keyframe_points}) if "eyeBlinkLeft" in fc else []
+    rnd = random.Random(zlib.crc32(seed.encode()))
+    out, f = [], rnd.randint(16, 44)
+    while f < n - 6:
+        if (all(abs(f - k) > 10 for k in own) and max(val("eyeWideLeft", f), val("eyeSquintLeft", f)) < 0.45
+                and val("eyeBlinkLeft", f) < 0.25):
+            b0, b1 = val("eyeBlinkLeft", f - 2), val("eyeBlinkLeft", f + 3)
+            _dip_wide(meshes, f)
+            for o in meshes:
+                kbs = o.data.shape_keys.key_blocks
+                for k in ("eyeBlinkLeft", "eyeBlinkRight"):
+                    if k in kbs:
+                        for ff, v in ((f - 2, b0), (f, 1.0), (f + 3, b1)):
+                            kbs[k].value = v; kbs[k].keyframe_insert("value", frame=ff)
+            out.append(f)
+            f += rnd.randint(62, 92)
+        else:
+            f += 5
+    if os.environ.get("BLINK_LOG"):
+        print(f"BLINKS {seed}: {out} (own keys {own})")
+    return out
 
 
 def breathe(rig, n, period, deg, seed=""):
@@ -96,6 +142,46 @@ def breathe(rig, n, period, deg, seed=""):
         # (WORLD for the target: a parentless object's LOCAL space has its own rotation taken out - identity)
         pb.constraints.move(len(pb.constraints) - 1, 0)          # first: before any IK or look-at on the bone
     return e
+
+
+def _sk_curves(meshes):
+    """{shape key name: fcurve} of the biggest of these meshes (the body), for reading keyed expression values."""
+    meshes = [o for o in meshes if o.type == "MESH" and o.data.shape_keys and "eyeBlinkLeft" in o.data.shape_keys.key_blocks]
+    if not meshes:
+        return {}
+    ad = max(meshes, key=lambda o: len(o.data.vertices)).data.shape_keys.animation_data
+    out = {}
+    for c in (ad.action.fcurves if ad and ad.action else []):
+        m = re.match(r'key_blocks\["(\w+)"\]\.value', c.data_path)
+        if m:
+            out[m.group(1)] = c
+    return out
+
+
+def _dip_wide(meshes, f):
+    """For a blink at frame f: wide-open eyes (eyeWide keyed) dip to 0 so the lids really shut."""
+    fc = _sk_curves(meshes)
+    if "eyeWideLeft" not in fc:
+        return
+    w0, w1 = fc["eyeWideLeft"].evaluate(f - 2), fc["eyeWideLeft"].evaluate(f + 3)
+    if max(w0, w1) < 0.08:
+        return
+    for o in meshes:
+        kbs = o.data.shape_keys.key_blocks if o.type == "MESH" and o.data.shape_keys else {}
+        for k in ("eyeWideLeft", "eyeWideRight"):
+            if k in kbs:
+                for ff, v in ((f - 2, w0), (f, 0.0), (f + 3, w1)):
+                    kbs[k].value = v; kbs[k].keyframe_insert("value", frame=ff)
+
+
+_blink_ep2 = blink
+
+
+def blink(ch, frames, base=0.0):
+    """ep2's blink, with wide eyes dipping for it (_dip_wide)."""
+    for f in frames:
+        _dip_wide(ch.meshes, f)
+    _blink_ep2(ch, frames, base)
 
 
 def frames_of(name):
@@ -967,14 +1053,13 @@ def sh04():
 def sh05():
     """You drop to your knees. - wide, side-on (the right wall out of the way): you stand before Dale's couch,
     hands clasped, then drop hard onto both knees - the camera jolts; Dale, in her heels, legs together, looks down at
-    you, delighted. The sweater lies on the seat beside him."""
+    you, delighted, still holding the two-neck sweater up against himself."""
     n = frames_of("sh05")
     dale_room(door_down=True)
     fourth_wall(RIGHT_WALL, floor_out=(living.W / 2, living.W / 2 + 2.2, -living.D / 2, living.D / 2))
     d = dale_on_couch()
     stilettos(d)
-    thigh_hands(d)
-    sweater_on_seat()
+    sweater_held(d, n)                                 # (still holding it up from sh04: one neck hole for you)
     fd, fi = at("sh05", 9.64), at("sh05", 9.96)        # the drop starts on "drop"; knees hit before "your"
     y = you(tuple(YOU_KNEEL), rot_z=180.0)
     STAND_B = merge(STAND, {"lowerneck": {"rx": 4}, "upperneck": {"rx": 4}})
@@ -1032,6 +1117,17 @@ def sh06():
     return n
 
 
+def yarn_on_seat(d, sw, n, ls, name):
+    """The ball of yarn on the seat beside him and its strand up to the sweater's near corner - where sh04 left them."""
+    _update()
+    hp = d.world("Hips"); F = fwd_of(d); Rt = right_of(d)
+    ball = yarn_ball(f"yarn{name}", tuple(hp + Rt * 0.45 + F * 0.06 + Vector((0, 0, -0.04))))
+    tip = empty(f"yarntip{name}", (0, 0, 0)); tip.parent = sw
+    tip.location = (-0.36 * ls, -0.01, -0.01)
+    yarn_strand(f"strand{name}", lambda: ball.matrix_world.translation + Vector((0, 0, 0.03)),
+                lambda: tip.matrix_world.translation, range(1, n + 1), sag=0.1)
+
+
 def sweater_offer(d, n, f_up, name="07"):
     """Dale lifts the sweater from his lap and holds it up against himself, hopeful (his neck in one hole, the other
     one for you) - the grips ride on the sweater's shoulders."""
@@ -1052,6 +1148,29 @@ def sweater_offer(d, n, f_up, name="07"):
     gr = empty(f"swgripR{name}", (0, 0, 0)); gr.parent = sw; gr.location = (-ls * 0.38, 0.03, -0.035)
     d.ik("LeftForeArm", gl, chain=2); d.ik("RightForeArm", gr, chain=2)
     fingers(d, "Left", [(1, 70, 45)]); fingers(d, "Right", [(1, 70, 45)])
+    yarn_on_seat(d, sw, n, ls, name)
+    return sw
+
+
+def sweater_held(d, n, name="05"):
+    """Dale still holding the two-neck sweater up against himself, his neck in one hole - exactly where sh04 leaves
+    it (same seat, same pose, same placement and grips as knit_rig's lift)."""
+    _update()
+    F = fwd_of(d); Rt = right_of(d)
+    sw, necks, piv = sweater(f"sweater{name}")
+    yaw = math.degrees(math.atan2(F.y, F.x)) + 90.0
+    lx = Vector((1, 0, 0)); lx.rotate(Euler((0, 0, math.radians(yaw))))
+    ls = 1 if lx.dot(-Rt) > 0 else -1
+    nk = d.world("Neck")
+    off = Vector((necks[0].x, 0, 0)); off.rotate(Euler((0, 0, math.radians(yaw))))
+    up = nk + F * 0.24 + Vector((0, 0, -0.03)) - off
+    key_obj(sw, 1, up + Vector((0, 0, 0.012)), (0, 0, yaw)); key_obj(sw, n, up + Vector((0, 0, 0.02)), (0, 0, yaw))
+    sleeves(piv, 1, 50)
+    gl = empty(f"swgripL{name}", (0, 0, 0)); gl.parent = sw; gl.location = (ls * 0.3, 0.03, -0.035)
+    gr = empty(f"swgripR{name}", (0, 0, 0)); gr.parent = sw; gr.location = (-ls * 0.38, 0.03, -0.035)
+    d.ik("LeftForeArm", gl, chain=2); d.ik("RightForeArm", gr, chain=2)
+    fingers(d, "Left", [(1, 70, 45)]); fingers(d, "Right", [(1, 70, 45)])
+    yarn_on_seat(d, sw, n, ls, name)
     return sw
 
 
@@ -1116,9 +1235,8 @@ def sh09():
     n = frames_of("sh09")
     dale_room(door_down=True)
     d = dale(in_heels=False)
-    TURN = merge(SIT_D, {"lowerneck": {"rx": 6, "ry": -30}, "upperneck": {"rx": 2, "ry": -26}, "lowerback": {"rx": -10}})
     seat_on(d, (living.DALE_SEAT.x, living.DALE_SEAT.y), living.SEAT_Z, rot_z=0.0,
-            seq=[(1, SIT_D), (4, SIT_D), (11, TURN), (n, TURN)], n=n)
+            seq=[(1, SIT_D), (4, SIT_D), (11, TURN_AWAY), (n, TURN_AWAY)], n=n)
     arms_crossed(d)
     face(d, 1, dict(POUT, eyeBlinkLeft=0.2, eyeBlinkRight=0.2)); face(d, 10, POUT); face(d, n, dict(POUT, mouthPucker=0.9))
     say(d, "sh09", 17.7, 18.8, amp=0.8)
@@ -1134,6 +1252,8 @@ def sh09():
 
 
 CRACK = Vector((living.DALE_COUCH.x + 0.12, living.DALE_COUCH.y + 0.168, living.SEAT_Z - 0.012))   # phone in the cushions
+TURN_AWAY = merge(SIT_D, {"lowerneck": {"rx": 6, "ry": -30}, "upperneck": {"rx": 2, "ry": -26}, "lowerback": {"rx": -10}})
+# (sh09's offended head turn, chin up - toward his right, the side the phone is on; sh10 starts from it)
 
 
 def phone_in_crack(name="gfphone"):
@@ -1164,7 +1284,9 @@ def sh10():
     info = dale_room(door_down=True)
     f0 = at("sh10", 19.50)
     d = dale(in_heels=False)
-    seat_on(d, (living.DALE_SEAT.x, living.DALE_SEAT.y), living.SEAT_Z, rot_z=0.0, over=SIT_D)
+    LOOKDOWN = merge(SIT_D, {"lowerneck": {"rx": 22, "ry": -24}, "upperneck": {"rx": 18, "ry": -20}, "lowerback": {"rx": -6}})
+    seat_on(d, (living.DALE_SEAT.x, living.DALE_SEAT.y), living.SEAT_Z, rot_z=0.0,
+            seq=[(1, TURN_AWAY), (f0 + 5, TURN_AWAY), (f0 + 13, LOOKDOWN), (n, LOOKDOWN)], n=n)   # (as sh09 ends)
     arms_crossed(d)
     sweater_on_seat(x=living.DALE_COUCH.x - 0.86)
     ph = phone_in_crack()
@@ -1186,8 +1308,7 @@ def sh10():
     cam.key(1, loc=tuple(c0), target=tuple(aim_between(c0, pts)))
     cam.key(n, loc=tuple(c1), target=tuple(aim_between(c1, pts)))
     buzz("buzz10", CRACK + Vector((0, -0.02, 0.07)), cam, n, f0, r0=0.07, gap=0.035)
-    look_keys(d, empty("look10", CRACK + Vector((0, 0, 0.1))), [(1, 0.0), (f0 + 3, 0.0), (f0 + 9, 0.55)])
-    look_keys(d, cam_eye(cam), [(1, 0.5), (f0 + 3, 0.5), (f0 + 9, 0.0)])
+    look_keys(d, empty("look10", CRACK + Vector((0, 0, 0.1))), [(1, 0.0), (f0 + 5, 0.0), (f0 + 13, 0.5)])
     face_light(cam, energy=9, size=1.2)
     return n
 
@@ -1264,6 +1385,7 @@ def sh12():
         d.ik(f"{side}ForeArm", gp, chain=2)
         fingers(d, side, [(1, 60, 30)])
     face(d, 1, NERVOUS); face(d, n, dict(NERVOUS, mouthSmileLeft=0.95, mouthSmileRight=0.95))
+    blink(d, [13, 35])                                             # (blinks as the eyes dart: nervous)
     say(d, "sh12", 22.95, 23.6, amp=0.8)
     sweat(d, 1, n, side=-1)
     _update()
@@ -1779,6 +1901,7 @@ def sh24():
     Rt = right_of(d)
     notebook_hug(d, n, f_in=5, from_side=Rt)
     face(d, 1, dict(SHOCK, jawOpen=0.2)); face(d, 6, NERVOUS); face(d, n, dict(NERVOUS, mouthSmileLeft=1.0, mouthSmileRight=1.0))
+    blink(d, [15, 39])                                             # (blinks as the eyes dart)
     say(d, "sh24", 45.05, 46.1, amp=0.8)
     sweat(d, 8, n, side=-1)
     _update()

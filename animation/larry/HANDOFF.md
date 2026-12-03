@@ -192,6 +192,10 @@ Never create a new character or a new tool: costumes and props are scene objects
   Every character in an ep25 shot breathes (`breathe()`, applied by the `@shot` decorator: the chest pitches a
   degree on a keyed empty via Copy Rotation, the neck takes it back out; `BREATH` sets faster breathing per shot).
   Copy Rotation from a parentless empty needs target space WORLD: its LOCAL space strips its own rotation.
+  It also blinks on its own (`auto_blink()`: every 2.5-4 s, skipped near keyed blinks, wide or squinting eyes;
+  `NO_BLINK` turns it off for a staring shot); any blink first dips eyeWide so the lids really close.
+  Check continuity across each cut: same pose, head direction and props at the end of one shot and the
+  start of the next (e.g. ep25 sh09 -> sh10 start from `TURN_AWAY`; sh05 keeps sh04's sweater held up).
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
