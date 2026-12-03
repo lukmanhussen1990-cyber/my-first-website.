@@ -107,6 +107,8 @@ Never create a new character or a new tool: costumes and props are scene objects
 - `redo_queue.sh`: re-render fixed shots into `frames_fix` while the main render runs (then swap them in).
 - `upscale.py`: MODE=fast frames (540x960) to 720x1280 before `assemble.sh` (which outputs 1080x1920).
 - `fcheck.py`: where heads, hips and feet land in the frame for a shot, without rendering (framing check).
+- `ikcheck.py`: without rendering, IK reach errors (a hand floating off its prop), the camera's distance to the
+  nearest bone, and where heads, hands and props land in the frame.
 
 ## Smoothness and quality rules (learned the hard way in episodes 12-17)
 - No finger close-ups: the hand rig moves all four fingers together (only FingerBase + HandFinger1 bones).
@@ -157,6 +159,11 @@ Never create a new character or a new tool: costumes and props are scene objects
   (couch threat, car threat, a bidet launches him through the roof and he lands back on the toilet); you move to
   another city, he follows down the highway with his pants at his ankles and threatens your toothbrush; you wipe it;
   "DONE!" ... "That's not Dale. That's Larry." Holding your nose while wiping was the user's request.
+- Ep25 "Mission Complete" (part 1, viewer vote): your girlfriend is missing and you think Dale did it; he's on his
+  couch in pink heels knitting a two-neck sweater; you kick his door in and beg; "Anything?" "Except spooning."
+  "Then I didn't do anything." Her phone rings inside his couch ("That's my phone." "We look alike."); he's in her
+  size-six heels; his notebook: her schedule, her address, a drawing of you two spooning, MISSION COMPLETE. "That's
+  my grocery list." Did Dale do it? Comment YES or NO - Dale rises behind you, grinning.
 - **New look (from ep23, the user's reference video).** New cast in `scripts/build_character.py`: `you_ref`,
   `you_ref_pj` and `dale_ref` (the same Dale, exact skin, rebuilt); Larry is unchanged. New world in `world/`:
   `neighborhood.py` (suburb street), `rooms.py` (bedroom styles yours/hotel/theirs, window, door, floor hole),
@@ -169,8 +176,17 @@ Never create a new character or a new tool: costumes and props are scene objects
   (couch, phone with a lit decal screen, moving boxes, street window) and `world/city.py` (skyline, dusk sky,
   highway with the NEW CITY sign). MPFB keeps the phenotype in shape keys over a neutral basis: measure the body
   with the active keys mixed in. Props in hands: animate the prop in world space and IK the hand to grip points
-  (`grip`/`grip_at`); two IKs on one arm average, so key their influences. Check framing with
+  (`grip`/`grip_at`); for two targets on one arm bake one keyed target (ep25 `baked_ik`). Check framing with
   `scripts/tools/fcheck.py` before previewing: the portrait frame is narrow and hid characters in 7 shots.
+  Ep25 added `living.dale_room()` (Dale's pink living room: green couch, coffee table, kickable front door, street
+  window) and, in `ep25/shots.py`: pink pumps grown from the feet (`heels`, `stilettos`), the two-neck sweater,
+  the flipping notebook (`notebook`, `flip_leaf`, `page_turner`), `fourth_wall()` (hide a wall from the camera only
+  and extend the floor), `say()` (lip-sync from the voiceover word timings), `cam_up()` (image-up = any direction:
+  Track To with the target's Z), `baked_ik()`. **Never put two IK constraints on one arm**: they share a solver
+  tree and a low or far target stalls up to 13 cm short; bake the blend into one keyed target (`baked_ik`).
+  Seated knees-up, the knees are out of reach (`thigh_hands`). Dale is a head taller than you (1.24x).
+  No-render checks: `scripts/tools/fcheck.py` (FC_OBJS / FC_BONES) and `scripts/tools/ikcheck.py` (IK errors,
+  camera inside a body, frame positions).
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
