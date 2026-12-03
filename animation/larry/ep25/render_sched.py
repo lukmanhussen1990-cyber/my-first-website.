@@ -9,7 +9,7 @@ import cuts  # noqa: E402
 
 B = os.environ.get("B", "/opt/blender-4.5.16-linux-x64/blender")
 S = os.environ.get("LARRY_WORK", os.path.expanduser("~/larry_work"))
-OUT = os.path.join(S, "ep25", "frames")
+OUT = os.environ.get("FRAMES", os.path.join(S, "ep25", "frames"))   # FRAMES=... renders elsewhere (draft preview)
 SPP = sys.argv[1] if len(sys.argv) > 1 else "4"
 SHOTS = sys.argv[2:] or cuts.SHOT_NAMES
 # GB of RAM a shot needs while rendering (measured: 6 subdivided characters ~8.5 GB, 2-3 characters ~4-5 GB)

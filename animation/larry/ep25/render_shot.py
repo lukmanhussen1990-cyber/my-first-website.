@@ -1,5 +1,5 @@
 # Build and render one Episode 25 shot (same modes as scripts/render_shot.py).
-# Usage: blender -b --python ep25/render_shot.py -- <shot> <outdir> [preview|motion|full|blend] [samples] [f0] [f1]
+# Usage: blender -b --python ep25/render_shot.py -- <shot> <outdir> [preview|motion|draft|fast|full|blend] [samples] [f0] [f1]
 import bpy, sys, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "scripts")]   # ep2 first: its cuts.py/shots.py win
@@ -34,6 +34,12 @@ elif MODE == "motion":                      # motion check: every 3rd frame, sma
     sc.eevee.taa_render_samples = 1
     sc.frame_step = 3
     sc.render.filepath = os.path.join(OUTD, NAME, "m_")
+    bpy.ops.render.render(animation=True)
+elif MODE == "draft":                       # preview video: half size, every 2nd frame (held at assembly)
+    sc.render.resolution_percentage = 50
+    sc.eevee.taa_render_samples = SPP
+    sc.frame_step = 2
+    sc.render.filepath = os.path.join(OUTD, NAME, "f_")
     bpy.ops.render.render(animation=True)
 elif MODE == "blend":
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUTD, NAME + ".blend"))
