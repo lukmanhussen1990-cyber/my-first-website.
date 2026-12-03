@@ -51,6 +51,36 @@ plant_feet, arms_crossed, sparkle, _rest_co = ep24.plant_feet, ep24.arms_crossed
 lap_hands = ep24.lap_hands
 
 
+def arms_crossed(ch, f0=1, name=None):
+    """Arms folded across the chest IN FRONT of the clothes: each wrist rests near the opposite elbow (the left
+    forearm on top), a forearm's thickness off the measured front of the chest. (ep24's fixed offsets put the
+    forearms inside a bulky jacket or a T-shirt: only finger tips poked out through it.)"""
+    _update()
+    F = fwd_of(ch); Rt = right_of(ch); sp = ch.world("Spine1")
+    sw = (ch.world("LeftArm") - ch.world("RightArm")).length              # shoulder width scales the fold
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and (o.parent == ch.rig or any(
+        m.type == "ARMATURE" and m.object == ch.rig for m in o.modifiers))]
+    own = {o.name for o in meshes}
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+
+    def front(p):
+        """How far in front of p (along F) the chest - or the clothes over it - ends."""
+        a = p + F * 0.8; d = -F; left = 1.6
+        while left > 0:
+            hit, loc, nrm, fi, ob, m2 = sc.ray_cast(dg, a, d, distance=left)
+            if not hit:
+                return 0.15
+            if ob.name in own:
+                return (loc - p).dot(F)
+            step = (loc - a).length + 1e-4; a = loc + d * 1e-4; left -= step
+        return 0.15
+    for side, sg, dz in (("Left", 1, -0.02), ("Right", -1, -0.08)):
+        p = sp + Rt * (sg * sw * 0.32) + Vector((0, 0, dz))
+        w = p + F * (front(p) + 0.16 * sw)                                  # (0.16 x shoulder width: a forearm)
+        grip(ch, side, w, reach=0.0, name=f"{name or 'fold_' + ch.name}_{side}")
+        fingers(ch, side, [(1, 40, 20)])
+
+
 def cut_cam(cam, f, loc, target, lens=None):
     """A hard cut inside a shot: the camera jumps at frame f. Only the last key before f holds (CONSTANT), so a move
     keyed before the cut still plays (ep24's version froze every earlier key: a push-in became a 1-frame jump)."""

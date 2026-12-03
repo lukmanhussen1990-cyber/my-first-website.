@@ -196,6 +196,13 @@ Never create a new character or a new tool: costumes and props are scene objects
   `NO_BLINK` turns it off for a staring shot); any blink first dips eyeWide so the lids really close.
   Check continuity across each cut: same pose, head direction and props at the end of one shot and the
   start of the next (e.g. ep25 sh09 -> sh10 start from `TURN_AWAY`; sh05 keeps sh04's sweater held up).
+  POV shots of a page: the reader's own arm and shoulder fill an over-the-shoulder frame (ep25's first notebook
+  shots were 56-94% arm); ep25 `page_cam` looks almost straight down from just past the page tops. Prove what
+  fills a frame with `scripts/tools/framecov.py` (a grid of rays: % per character / prop) before rendering.
+  Blender 4.5 can keep a camera object's and its data's keys in ONE action: when changing interpolation, filter
+  fcurves by `data_path` (ep24 `lens_cut`/`cut_cam` froze the camera's push-ins; ep25 has fixed versions).
+  Folded arms: ep25 `arms_crossed` puts each wrist a forearm's thickness off the measured front of the chest or
+  jacket (ep24's fixed offsets left the forearms inside the clothes, finger tips poking through).
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
