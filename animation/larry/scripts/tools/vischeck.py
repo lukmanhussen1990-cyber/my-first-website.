@@ -12,6 +12,10 @@ L = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", args[0]
 sys.path[:0] = [L, os.path.join(L, "..", "scripts")]
 os.environ["MODE"] = "fast"
 import lib, shots
+if os.environ.get("PAGE_DIR"):                       # (try another page camera direction)
+    shots.PAGE_DIR = tuple(float(x) for x in os.environ["PAGE_DIR"].split(","))
+if os.environ.get("PAGE_TY"):
+    shots.PAGE_TY = float(os.environ["PAGE_TY"])
 spec, who = args[1], args[2:]
 name, _, fr = spec.partition(":")
 lib.reset(samples=1)

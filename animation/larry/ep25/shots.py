@@ -49,6 +49,26 @@ grip, grip_at, fingers, eye, head_follower = ep24.grip, ep24.grip_at, ep24.finge
 tears, key_obj, floor_feet, cam_eye, cut_cam = ep24.tears, ep24.key_obj, ep24.floor_feet, ep24.cam_eye, ep24.cut_cam
 plant_feet, arms_crossed, sparkle, _rest_co = ep24.plant_feet, ep24.arms_crossed, ep24.sparkle, ep24._rest_co
 lap_hands = ep24.lap_hands
+
+
+def cut_cam(cam, f, loc, target, lens=None):
+    """A hard cut inside a shot: the camera jumps at frame f. Only the last key before f holds (CONSTANT), so a move
+    keyed before the cut still plays (ep24's version froze every earlier key: a push-in became a 1-frame jump)."""
+    def hold_last(fcurves, path):
+        for fc in [c for c in fcurves if c.data_path == path]:           # (object and data can share one action)
+            before = [kp for kp in fc.keyframe_points if kp.co.x < f]
+            if before:
+                max(before, key=lambda kp: kp.co.x).interpolation = "CONSTANT"
+    for ob, val in ((cam.cam, Vector(loc)), (cam.tgt, Vector(target))):
+        ob.location = val; ob.keyframe_insert("location", frame=f)
+        hold_last(ob.animation_data.action.fcurves, "location")
+    if lens:
+        ad = cam.cam.data.animation_data
+        if not (ad and ad.action and any(kp.co.x < f for fc in ad.action.fcurves if fc.data_path == "lens"
+                                         for kp in fc.keyframe_points)):
+            cam.cam.data.keyframe_insert("lens", frame=max(1, f - 1))          # (the lens before the cut)
+        cam.cam.data.lens = lens; cam.cam.data.keyframe_insert("lens", frame=f)
+        hold_last(cam.cam.data.animation_data.action.fcurves, "lens")
 hearts = ep23.hearts
 LEVEL, SIT, STAND = ep24.LEVEL, ep24.SIT, ep24.STAND
 D25 = os.path.join(lib.SCRATCH, "ep25", "decals")
@@ -780,8 +800,9 @@ def key_orient(o, f, loc, normal, up, keep=None):
     return q
 
 
-def sweat(ch, f0, n, side=1, name=None):
-    """A big cartoon sweat drop on the temple, sliding down a little."""
+def sweat(ch, f0, n, side=1, name=None, pop=True, slide=0.012, gone=None):
+    """A big cartoon sweat drop on the temple, sliding down a little. pop=False: it is already there from the shot
+    before (full size, already slid down 3 cm) and creeps on by `slide`; gone = frame by which it has melted away."""
     m = nb._mat("sweat25", lambda: mat_flat("ep25_sweat", (0.55, 0.8, 1.0), rough=0.05, emit=(0.4, 0.7, 1.0), emit_strength=0.4))
     _update()
     e = eye(ch); Rt = right_of(ch); F = fwd_of(ch)
@@ -790,10 +811,18 @@ def sweat(ch, f0, n, side=1, name=None):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, segments=14, ring_count=10)
     o = bpy.context.object; o.name = (name or f"sweat_{ch.name}") + "_drop"; o.data.materials.append(m)
     bpy.ops.object.shade_smooth(); o.parent = hf
-    o.scale = (0.001,) * 3; o.keyframe_insert("scale", frame=max(1, f0 - 1))
-    o.scale = (0.85, 0.85, 1.25); o.keyframe_insert("scale", frame=f0 + 3)
-    o.location = (0, 0, 0); o.keyframe_insert("location", frame=f0 + 3)
-    o.location = (0, 0, -0.03); o.keyframe_insert("location", frame=min(n, f0 + 24))
+    if pop:
+        o.scale = (0.001,) * 3; o.keyframe_insert("scale", frame=max(1, f0 - 1))
+        o.scale = (0.85, 0.85, 1.25); o.keyframe_insert("scale", frame=f0 + 3)
+        o.location = (0, 0, 0); o.keyframe_insert("location", frame=f0 + 3)
+        o.location = (0, 0, -0.03); o.keyframe_insert("location", frame=min(n, f0 + 24))
+    else:
+        o.scale = (0.85, 0.85, 1.25); o.keyframe_insert("scale", frame=1)
+        o.location = (0, 0, -0.03); o.keyframe_insert("location", frame=1)
+        o.location = (0, 0, -0.03 - slide); o.keyframe_insert("location", frame=n)
+    if gone:
+        o.scale = (0.85, 0.85, 1.25); o.keyframe_insert("scale", frame=max(2, gone - 5))
+        o.scale = (0.001,) * 3; o.keyframe_insert("scale", frame=gone)
     return o
 
 
@@ -1072,7 +1101,7 @@ def sh05():
     face(y, fi + 8, BEG)
     tears(y, n, drops=3, life=12, seed=5)
     look_keys(y, d, [(1, 0.8)])
-    face(d, 1, dict(SMUG, mouthSmileLeft=0.5, mouthSmileRight=0.5)); face(d, fi + 2, dict(EAGER, jawOpen=0.0))
+    face(d, 1, dict(EAGER, jawOpen=0.0, browInnerUp=0.9)); face(d, fi + 2, dict(EAGER, jawOpen=0.0))   # (as sh04 ends)
     face(d, n, dict(GRIN_WIDE, eyeWideLeft=0.2, eyeWideRight=0.2))
     _update(n)
     lk = empty("look05", y.world("Head") + Vector((0, 0, 0.05)))
@@ -1387,7 +1416,7 @@ def sh12():
     face(d, 1, NERVOUS); face(d, n, dict(NERVOUS, mouthSmileLeft=0.95, mouthSmileRight=0.95))
     blink(d, [13, 35])                                             # (blinks as the eyes dart: nervous)
     say(d, "sh12", 22.95, 23.6, amp=0.8)
-    sweat(d, 1, n, side=-1)
+    sweat(d, 1, n, side=-1, pop=False, slide=0.02)                # (still there from sh10, sliding down)
     _update()
     hd = d.world("Head")
     eye_you = Vector((YOU_KNEEL.x + 0.02, YOU_KNEEL.y + 0.05, 1.18))
@@ -1509,6 +1538,7 @@ def sh16():
     grip(d, "Right", hand, reach=0.0, name="tada16")
     fingers(d, "Right", [(1, 10, 5)])
     face(d, 1, NERVOUS); face(d, 8, PROUD); face(d, n, dict(PROUD, mouthSmileLeft=0.95, mouthSmileRight=0.95))
+    sweat(d, 1, n, side=-1, pop=False, gone=11)                   # (sh15's sweat drop melts as he turns proud)
     say(d, "sh16", 29.85, 30.95, amp=0.8)
     _update(20)
     rf = d.world("RightFoot")
@@ -1647,21 +1677,29 @@ def reader(n, seq=None):
     return y
 
 
-def page_cam(n, push=0.0, page="right", lens=70, f_push=None):
-    """High over your right shoulder, down onto the open notebook (about 60 degrees down, a long lens): the right-hand
-    page filling the frame, or the whole spread; your hand comes in from the right. Image up = the page tops."""
+PAGE_DIR = (-0.08, 0.2, 0.98)      # page camera direction from the page, notebook space (x your right, y page tops):
+# almost straight down, from just past the page tops - over your shoulder, your arm filled 56-94% of the frame
+PAGE_TY = 0.06                      # where on the page it aims (notebook y: 0 = the middle, + toward the tops; your
+# head leaning over the book stays below the frame)
+
+
+def page_cam(n, push=0.0, page="right", lens=70, f_push=None, push_ty=None):
+    """Almost straight down onto the open notebook from just past the page tops (a long lens): the right-hand page
+    filling the frame, or the whole spread; your hand comes in from the bottom right. Image up = the page tops.
+    push_ty: the push-in ends aimed at that page height (notebook y) instead."""
     _update()
     M = bpy.data.objects["nbk"].matrix_world
     if page == "right":
-        tl = Vector((NB_W * 0.5, -0.004, 0.012)); half_w = NB_W * 0.5 / 0.84
+        tl = Vector((NB_W * 0.5, PAGE_TY, 0.012)); half_w = NB_W * 0.5 / 0.84
     else:
         tl = Vector((0.0, -0.004, 0.012)); half_w = NB_W / 0.86
     tgt = M @ tl
     dist = half_w / (10.125 / lens)
-    c0 = tgt + (M.to_3x3() @ Vector((0.34, -0.42, 0.84)).normalized()) * dist   # from the right: past your head
-    c1 = tgt + (c0 - tgt) * (1.0 - push)
+    c0 = tgt + (M.to_3x3() @ Vector(PAGE_DIR).normalized()) * dist
+    tg1 = tgt if push_ty is None else M @ Vector((tl.x, push_ty, tl.z))
+    c1 = tg1 + (c0 - tgt) * (1.0 - push)
     cam = Cam(lens=lens, loc=tuple(c0), target=tuple(tgt))
-    cam.key(f_push or 1, loc=tuple(c0), target=tuple(tgt)); cam.key(n, loc=tuple(c1), target=tuple(tgt))
+    cam.key(f_push or 1, loc=tuple(c0), target=tuple(tgt)); cam.key(n, loc=tuple(c1), target=tuple(tg1))
     cam_up(cam, M.to_3x3() @ Vector((0, 1, 0)), f=1)           # the page tops up in the frame
     face_light(cam, energy=3, size=0.8)
     return cam, tgt
@@ -1686,8 +1724,9 @@ def lens_cut(cam, f, l0, l1):
     cam.cam.data.lens = l0; cam.cam.data.keyframe_insert("lens", frame=max(1, f - 1))
     cam.cam.data.lens = l1; cam.cam.data.keyframe_insert("lens", frame=f)
     for fc in cam.cam.data.animation_data.action.fcurves:
-        for kp in fc.keyframe_points:
-            kp.interpolation = "CONSTANT"
+        if fc.data_path == "lens":                     # (the camera object can share this action: leave its moves)
+            for kp in fc.keyframe_points:
+                kp.interpolation = "CONSTANT"
 
 
 def glint(name, p, cam, f0, size=0.03):
@@ -1807,7 +1846,7 @@ def sh21():
     page_turner(y, [(leaves[1], f0, f1)], n)
     face(y, 1, STUNNED); face(y, fs - 1, STUNNED)
     face(y, fs + 1, dict(GROSSED, jawOpen=0.3)); face(y, n, dict(GROSSED, jawOpen=0.4, eyeWideLeft=0.8, eyeWideRight=0.8))
-    cam, tgt = page_cam(fs - 1, push=0.42, f_push=f1)
+    cam, tgt = page_cam(fs - 1, push=0.42, f_push=f1, push_ty=-0.004)     # (in on the middle of the drawing)
     _update(fs + 3)
     hd = y.world("Head"); F = fwd_of(y); Rt = right_of(y)
     _update()
@@ -1858,9 +1897,11 @@ def sh23():
     page_turner(y, [(pv, -9, 6)], n)
     cam, tgt = page_cam(n)
     c0 = Vector(cam.cam.location)
-    cam.key(5, loc=tuple(c0), target=tuple(tgt))
-    cam.key(10, loc=tuple(tgt + (c0 - tgt) * 0.66), target=tuple(tgt))
-    cam.key(n, loc=tuple(tgt + (c0 - tgt) * 0.62), target=tuple(tgt))
+    _update()
+    tw = bpy.data.objects["nbk"].matrix_world @ Vector((NB_W * 0.5, 0.02, 0.012))   # the punch-in: on the words,
+    cam.key(5, loc=tuple(c0), target=tuple(tgt))                                       # the whole width kept
+    cam.key(10, loc=tuple(tw + (c0 - tgt) * 0.8), target=tuple(tw))
+    cam.key(n, loc=tuple(tw + (c0 - tgt) * 0.77), target=tuple(tw))
     cam.shake(9, 16, amp=0.005, freq=0.8, seed=5)
     return n
 
@@ -1901,7 +1942,7 @@ def sh24():
     Rt = right_of(d)
     notebook_hug(d, n, f_in=5, from_side=Rt)
     face(d, 1, dict(SHOCK, jawOpen=0.2)); face(d, 6, NERVOUS); face(d, n, dict(NERVOUS, mouthSmileLeft=1.0, mouthSmileRight=1.0))
-    blink(d, [15, 39])                                             # (blinks as the eyes dart)
+    blink(d, [15, 39, 57])                                         # (blinks as the eyes dart)
     say(d, "sh24", 45.05, 46.1, amp=0.8)
     sweat(d, 8, n, side=-1)
     _update()
@@ -1911,8 +1952,9 @@ def sh24():
     tg = hd + Vector((0, 0, -0.22))
     cam = Cam(lens=30, loc=tuple(c0), target=tuple(tg))
     cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
-    look_keys(d, cam_eye(cam), [(1, 0.5), (16, 0.0), (28, 0.5), (40, 0.0), (52, 0.5)])
-    look_keys(d, empty("look24", hd - Rt * 0.9 + F * 0.4), [(1, 0.0), (16, 0.6), (28, 0.0), (40, 0.6), (52, 0.0)])
+    look_keys(d, cam_eye(cam), [(1, 0.5), (16, 0.0), (28, 0.5), (40, 0.0), (52, 0.5), (58, 0.0)])
+    look_keys(d, empty("look24", hd - Rt * 0.9 + F * 0.4), [(1, 0.0), (16, 0.6), (28, 0.0), (40, 0.6), (52, 0.0),
+                                                            (58, 0.5)])   # (ends looking away, as sh25 begins)
     face_light(cam, energy=10, size=1.0)
     return n
 
@@ -1928,7 +1970,9 @@ def sh25():
             over=merge(SIT_D, {"lowerback": {"rx": -10}, "lowerneck": {"rx": 16}}))
     notebook_hug(d, n, f_in=1)
     fd = at("sh25", 48.40)
-    face(d, 1, INNOCENT); face(d, fd, dict(INNOCENT, mouthSmileLeft=0.5, mouthSmileRight=0.5))
+    face(d, 1, dict(NERVOUS, mouthSmileLeft=1.0, mouthSmileRight=1.0))    # (as sh24 ends)
+    face(d, 9, INNOCENT); face(d, fd, dict(INNOCENT, mouthSmileLeft=0.5, mouthSmileRight=0.5))
+    sweat(d, 1, n, side=-1, pop=False, gone=fd + 13)              # (sh24's sweat drop - gone as the grin comes)
     face(d, fd + 14, CREEPY_SMILE); face(d, n, dict(CREEPY_SMILE, eyeSquintLeft=0.6, eyeSquintRight=0.6))
     for nm in ("dl_fill", "dl_ceilglow"):                              # the room dims a little
         L = bpy.data.objects.get(nm)
