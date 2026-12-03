@@ -51,12 +51,24 @@ plant_feet, arms_crossed, sparkle, _rest_co = ep24.plant_feet, ep24.arms_crossed
 lap_hands = ep24.lap_hands
 
 
+FOLD = dict(elbow=(0.2, 0.9), rise=(0.25, -0.05), depth=0.12, top=0.05, curl=((50, 30), (30, 20)),
+            palm="TRACK_Z")
+# Folded arms. elbow = (out, forward) per unit down: where each upper arm points from its shoulder (elbows at the
+# sides, a little forward); rise = each forearm's slope from the elbow across to the wrist (left on top, rising;
+# right below); depth = forearm thickness (in shoulder widths) the wrist keeps off the measured front of the chest
+# or clothes (top: the left forearm that much further out, over the right); curl = finger curl and thumb (degrees);
+# palm = the hand bone axis turned to face back toward the body (the side the fingers curl to).
+
+
 def arms_crossed(ch, f0=1, name=None):
-    """Arms folded across the chest IN FRONT of the clothes: each wrist rests near the opposite elbow (the left
-    forearm on top), a forearm's thickness off the measured front of the chest. (ep24's fixed offsets put the
-    forearms inside a bulky jacket or a T-shirt: only finger tips poked out through it.)"""
+    """Arms folded across the chest in front of the clothes, built from the elbows: each upper arm hangs to an elbow
+    at the side, each forearm goes across from it (swinging forward just enough to clear the measured chest or
+    belly), the left forearm over the right; pole targets hold the elbows there (the pole angle picked by trying)
+    and each hand points round the other upper arm (damped track: the left hand over it, the right tucked under).
+    The targets ride on the chest bone, so the fold leans with the body. (ep24's fixed wrist offsets put the
+    forearms inside a bulky jacket and the elbows in front of the belly: it read as reaching out.)"""
     _update()
-    F = fwd_of(ch); Rt = right_of(ch); sp = ch.world("Spine1")
+    F = fwd_of(ch); Rt = right_of(ch); up = Vector((0, 0, 1)); sp = ch.world("Spine1")
     sw = (ch.world("LeftArm") - ch.world("RightArm")).length              # shoulder width scales the fold
     meshes = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and (o.parent == ch.rig or any(
         m.type == "ARMATURE" and m.object == ch.rig for m in o.modifiers))]
@@ -74,11 +86,56 @@ def arms_crossed(ch, f0=1, name=None):
                 return (loc - p).dot(F)
             step = (loc - a).length + 1e-4; a = loc + d * 1e-4; left -= step
         return 0.15
-    for side, sg, dz in (("Left", 1, -0.02), ("Right", -1, -0.08)):
-        p = sp + Rt * (sg * sw * 0.32) + Vector((0, 0, dz))
-        w = p + F * (front(p) + 0.16 * sw)                                  # (0.16 x shoulder width: a forearm)
-        grip(ch, side, w, reach=0.0, name=f"{name or 'fold_' + ch.name}_{side}")
-        fingers(ch, side, [(1, 40, 20)])
+    fd = FOLD; nm = name or "fold_" + ch.name
+    tmp = []                                                               # (arms out of the way while measuring)
+    for side, sg in (("Left", 1), ("Right", -1)):
+        e = empty(f"{nm}_tmp_{side}", ch.world(f"{side}Arm") - Rt * (sg * 0.8) + up * 0.1)
+        tmp.append((side, e, ch.ik(f"{side}ForeArm", e, chain=2)))
+    _update(); dg = bpy.context.evaluated_depsgraph_get()
+    arm = {}
+    for k, (side, sg) in enumerate((("Left", 1), ("Right", -1))):
+        S = ch.world(f"{side}Arm"); E0 = ch.world(f"{side}ForeArm"); W0 = ch.world(f"{side}ForeArm", tail=True)
+        L1, L2 = (E0 - S).length, (W0 - E0).length
+        outv = -Rt * sg                                                    # (out to its own side)
+        E = S + (outv * fd["elbow"][0] + F * fd["elbow"][1] - up).normalized() * L1
+        clear = sw * (fd["depth"] + (fd["top"] if k == 0 else 0.0))
+        for i in range(16):                                                # (swing forward until it clears)
+            W = E + (-outv + F * (0.1 * i) + up * fd["rise"][k]).normalized() * L2
+            if (W - sp).dot(F) >= front(W - F * (W - sp).dot(F)) + clear:
+                break
+        arm[side] = (k, sg, S, E, W)
+    for side, e, c in tmp:
+        ch.rig.pose.bones[f"{side}ForeArm"].constraints.remove(c); bpy.data.objects.remove(e)
+    _update()
+    for side, (k, sg, S, E, W) in arm.items():
+        mid = (S + W) * 0.5
+        pole = empty(f"{nm}_{side}_pole", E + (E - mid).normalized() * sw)
+        t = empty(f"{nm}_{side}", W)
+        oS, oE = arm["Right" if side == "Left" else "Left"][2:4]
+        if k == 0:                                                         # (over the front of the other upper arm)
+            ap = oE + (oS - oE) * 0.35 + F * (0.08 * sw)
+        else:                                                              # (tucked in under it, against the chest)
+            ap = oE + (oS - oE) * 0.35 - F * (0.06 * sw) + Rt * (sg * 0.03)
+        aim = empty(f"{nm}_{side}_aim", ap)
+        for o in (pole, t, aim):
+            ch.attach(o, "Spine1")                                         # (rides on the chest)
+        c = ch.ik(f"{side}ForeArm", t, chain=2, pole=pole)
+        def miss(ang):
+            c.pole_angle = math.radians(ang); _update()
+            return (ch.world(f"{side}ForeArm") - E).length
+        best = min(range(-180, 180, 15), key=miss)                         # (whichever puts the elbow where planned)
+        for step in (7.5, 3.75):
+            best = min((best - step, best, best + step), key=miss)
+        c.pole_angle = math.radians(best)
+        hc = ch.rig.pose.bones[f"{side}Hand"].constraints.new("DAMPED_TRACK")
+        hc.target = aim; hc.track_axis = "TRACK_Y"
+        if fd["palm"]:                                                     # (palm back toward the body)
+            pt = empty(f"{nm}_{side}_palm", W - F * (0.5 * sw))
+            ch.attach(pt, "Spine1")
+            lc = ch.rig.pose.bones[f"{side}Hand"].constraints.new("LOCKED_TRACK")
+            lc.target = pt; lc.lock_axis = "LOCK_Y"; lc.track_axis = fd["palm"]
+        fingers(ch, side, [(1, *fd["curl"][k])])
+    _update()
 
 
 def cut_cam(cam, f, loc, target, lens=None):
