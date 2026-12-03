@@ -57,13 +57,45 @@ SHOTS = {}
 
 
 def shot(fn):
-    """Register a shot (the voiceover came first: every shot is keyed to and rendered at its real length)."""
+    """Register a shot (the voiceover came first: every shot is keyed to and rendered at its real length); every
+    character in it breathes (breathe())."""
     def run():
         fn()
-        return cuts.render_len(fn.__name__)
+        n = cuts.render_len(fn.__name__)
+        for r in [o for o in bpy.data.objects if o.type == "ARMATURE"]:
+            breathe(r, n, *BREATH.get(r.name, {}).get(fn.__name__, CALM), seed=f"{r.name}{fn.__name__}")
+        return n
     run.__name__, run.__doc__ = fn.__name__, fn.__doc__
     SHOTS[fn.__name__] = run
     return run
+
+
+CALM, UPSET = (3.6, 0.5), (2.2, 0.8)                 # a breath: (period in seconds, chest pitch in degrees)
+BREATH = {"you_ref": {"sh01": UPSET, "sh03": UPSET, "sh05": UPSET, "sh06": UPSET, "sh17": UPSET, "sh21": UPSET},
+          "dale_ref": {"sh10": UPSET, "sh12": UPSET, "sh15": UPSET, "sh24": UPSET}}
+
+
+def breathe(rig, n, period, deg, seed=""):
+    """Life in the held poses: the chest rises and falls - the thorax and upper back pitch a degree or so in their
+    own space on top of whatever the pose does (Copy Rotation, after the original, from a keyed empty). Arms on IK
+    keep their hands where they are; the head, tears and sweat ride along. The phase comes from the name, so a shot
+    resumed in a new process breathes the same."""
+    import zlib
+    e = bpy.data.objects.new(f"breath_{rig.name}", None); lib.scene().collection.objects.link(e)
+    e.rotation_mode = "XYZ"
+    ph = (zlib.crc32(seed.encode()) % 1000) / 1000.0
+    for f in range(1, n + 3, 2):
+        e.rotation_euler = (math.radians(deg) * math.sin(2 * math.pi * ((f - 1) / (24.0 * period) + ph)), 0.0, 0.0)
+        e.keyframe_insert("rotation_euler", index=0, frame=f)
+    for bn, k, inv in (("Spine1", 1.0, False), ("Spine", 0.6, False), ("Neck", 1.0, True), ("Neck1", 0.6, True)):
+        pb = rig.pose.bones.get(bn)                              # (the neck takes the pitch back out: the face stays
+        if pb is None:                                           # steady while the chest and shoulders heave)
+            continue
+        c = pb.constraints.new("COPY_ROTATION"); c.name = "breathe"; c.invert_x = inv
+        c.target = e; c.mix_mode = "AFTER"; c.target_space = "WORLD"; c.owner_space = "LOCAL"; c.influence = k
+        # (WORLD for the target: a parentless object's LOCAL space has its own rotation taken out - identity)
+        pb.constraints.move(len(pb.constraints) - 1, 0)          # first: before any IK or look-at on the bone
+    return e
 
 
 def frames_of(name):
@@ -1796,7 +1828,28 @@ def sh25():
 YOU_CTA = Vector((0.55, 0.2, 0.0))       # standing between the coffee table and the fallen door, facing the door (-Y)
 CROUCH = merge(STAND, {"root": {"rx": 30}, "lfemur": {"rx": -118, "ry": -10, "rz": -14}, "rfemur": {"rx": -118, "ry": 10, "rz": 14},
                        "ltibia": {"rx": 132}, "rtibia": {"rx": 132}, "lowerneck": {"rx": 8}, "upperneck": {"rx": 6}})
-# (a deep version of ep24's half-squat HOVER: Dale hunkered down right behind you, out of sight - he is a head taller)
+CROUCH = merge(CROUCH, {"lfemur": {"rx": -118, "ry": -10, "rz": 6}, "rfemur": {"rx": -118, "ry": 10, "rz": -6}})
+# (a deep version of ep24's half-squat HOVER: Dale hunkered down right behind you, out of sight - he is a head taller -
+# knees together; the camera sits high enough that his shins and shoes stay below the frame: checked with vischeck)
+DALE_BACK = (0.75, 0.42)                 # how far behind you Dale crouches, and where he stands once he has risen
+DALE_X = (0.025, 0.13)                   # and how far to his left (over your left shoulder once up)
+DALE_RISE = 26                           # frames from crouched to standing
+CTA_CAM = dict(dist=1.4, dz=-0.15, tz=-0.13, end_up=0.02)   # the camera: distance in front of your head, its height and
+#                                                          # its target's below your head; the tilt up as Dale rises
+DALE_HANDS = "steeple"                   # his fingertips together at his chest (a villain's hands)
+CARD_POLE = None                         # (lateral, back, down) of a pole target for your elbows, from the chest
+
+
+def steeple(ch, name):
+    """Fingertips together in front of the chest, riding with it (a villain's steepled hands)."""
+    _update()
+    F = fwd_of(ch); Rt = right_of(ch)
+    fol = bone_follower(ch, "Spine1", f"steeple_{name}")
+    sp = ch.world("Spine1")
+    for side, sg in (("Left", -1), ("Right", 1)):
+        grip(ch, side, sp + F * 0.24 + Rt * (0.035 * sg) + Vector((0, 0, 0.04)), parent=fol, reach=0.07,
+             name=f"steeple_{name}_{side}")
+        fingers(ch, side, [(1, 12, 6)])
 
 
 @shot
@@ -1813,37 +1866,52 @@ def sh26():
     SENSE = merge(STAND, {"lowerneck": {"ry": 8}, "upperneck": {"ry": 6}})
     pose_seq(y, [(1, STAND), (fk, STAND), (fk + 8, SENSE), (n, SENSE)], n)
     floor_feet(y)
-    d = dale(tuple(YOU_CTA + Vector((0.0, 0.42, 0.0))), rot_z=0.0, in_heels=False)
-    pose_seq(d, [(1, CROUCH), (fp, CROUCH), (fp + 24, STAND), (n, STAND)], n)
-    plant_feet(d, [1, fp] + list(range(fp + 2, fp + 25, 2)) + [n])
-    x0 = d.rig.location.x
-    for f, dx in ((1, 0.0), (fp, 0.0), (fp + 24, 0.13), (n, 0.14)):
+    d = dale(tuple(YOU_CTA + Vector((0.0, DALE_BACK[0], 0.0))), rot_z=0.0, in_heels=False)
+    fr = min(n - 2, fp + DALE_RISE)
+    pose_seq(d, [(1, CROUCH), (fp, CROUCH), (fr, STAND), (n, STAND)], n)
+    plant_feet(d, [1, fp] + list(range(fp + 2, fr + 1, 2)) + [n])
+    x0, y0 = d.rig.location.x, d.rig.location.y                # (his feet are below the frame: he can drift)
+    for f, dx, dy in ((1, DALE_X[0], 0.0), (fp, DALE_X[0], 0.0), (fr, DALE_X[1], DALE_BACK[1] - DALE_BACK[0]),
+                      (n, DALE_X[1] + 0.01, DALE_BACK[1] - DALE_BACK[0])):
         d.rig.location.x = x0 + dx; d.rig.keyframe_insert("location", index=0, frame=f)
-    face(d, 1, CREEPY_SMILE); face(d, fp + 20, CREEPY_SMILE); face(d, n, dict(CREEPY_SMILE, eyeWideLeft=0.35, eyeWideRight=0.35))
-    blink(d, [fp + 30])
+        d.rig.location.y = y0 + dy; d.rig.keyframe_insert("location", index=1, frame=f)
+    if DALE_HANDS == "steeple":
+        steeple(d, "26")
+    face(d, 1, CREEPY_SMILE); face(d, fr - 4, CREEPY_SMILE); face(d, n, dict(CREEPY_SMILE, eyeWideLeft=0.35, eyeWideRight=0.35))
+    blink(d, [fr + 6])
     _update()
     F = fwd_of(y); Rt = right_of(y); sp = y.world("Spine1"); hd = y.world("Head")
-    cw = 0.26; chh = cw * 560 / 800
+    cw = 0.24; chh = cw * 560 / 800
     yawc = math.degrees(math.atan2(F.y, F.x)) + 90.0
     for k, (img, side, sg, f_up) in enumerate((("card_yes.png", "Right", 1, fy), ("card_no.png", "Left", -1, fn))):
         c = decal(f"card{k}", dc(img), cw, (0, 0, 0), rot=(90, 0, 0), rough=0.6)
         lo = sp + F * 0.16 + Rt * (sg * 0.2) + Vector((0, 0, -0.18))         # held low at the waist, tipped back
-        hi = sp + F * 0.28 + Rt * (sg * 0.16) + Vector((0, 0, 0.1))          # up beside your face
+        hi = sp + F * 0.28 + Rt * (sg * 0.18 + 0.022) + Vector((0, 0, 0.19))  # up beside your face (clear of it, of
+        #                                                       # the frame edges and of the captions: checked)
         key_obj(c, 1, lo, (24, 0, yawc)); key_obj(c, max(2, f_up - 6), lo, (24, 0, yawc))
         key_obj(c, f_up, hi + Vector((0, 0, 0.03)), (94, 0, yawc)); key_obj(c, f_up + 4, hi, (90, 0, yawc))
         for j, f in enumerate(range(f_up + 10, n + 1, 12)):
             key_obj(c, f, hi + Vector((0, 0, 0.012 if j % 2 else 0.0)), (90, 0, yawc))
         t = empty(f"cardhand{k}", (0, 0, 0)); t.parent = c; t.location = (0, -chh / 2 + 0.01, -0.03)
-        y.ik(f"{side}ForeArm", t, chain=2)
+        pole = None
+        if CARD_POLE:
+            a, b_, c_ = CARD_POLE
+            pole = empty(f"cardpole{k}", sp + Rt * (sg * a) - F * b_ - Vector((0, 0, c_)))
+        y.ik(f"{side}ForeArm", t, chain=2, pole=pole)
         fingers(y, side, [(1, 60, 35)])
     face(y, 1, dict(SMILE, browInnerUp=0.3)); face(y, fy, dict(SMILE, browInnerUp=0.5)); face(y, fk, dict(SMILE, browInnerUp=0.5))
     face(y, fk + 6, dict(UNEASY, eyeWideLeft=0.5, eyeWideRight=0.5)); face(y, n, dict(UNEASY, eyeWideLeft=0.7, eyeWideRight=0.7))
     blink(y, [fn + 2])
-    c0 = hd + F * 1.4 + Vector((0, 0, -0.3)); c1 = hd + F * 1.28 + Vector((0, 0, -0.27))
-    tg = hd + Vector((0, 0, -0.36))
+    cc = CTA_CAM
+    c0 = hd + F * cc["dist"] + Vector((0, 0, cc["dz"])); c1 = hd + F * (cc["dist"] - 0.12) + Vector((0, 0, cc["dz"] + 0.03))
+    tg = hd + Vector((0, 0, cc["tz"]))
     cam = Cam(lens=32, loc=tuple(c0), target=tuple(tg))
-    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    cam.key(1, loc=tuple(c0), target=tuple(tg))
+    cp = c0 + (c1 - c0) * (fp / n)                            # the camera tilts up with Dale as he rises (his whole
+    cam.key(fp, loc=tuple(cp), target=tuple(tg))              # head stays in frame, a head above yours)
+    cam.key(fr, loc=tuple(cp + (c1 - cp) * 0.6), target=tuple(tg + Vector((0, 0, cc["end_up"]))))
+    cam.key(n, loc=tuple(c1), target=tuple(tg + Vector((0, 0, cc["end_up"] + 0.01))))
     look_keys(y, cam_eye(cam), [(1, 0.85), (fk, 0.85), (fk + 8, 0.3)])
-    look_keys(d, cam_eye(cam), [(1, 0.0), (fp + 8, 0.0), (fp + 20, 0.9)])
+    look_keys(d, cam_eye(cam), [(1, 0.0), (fp + 8, 0.0), (fr - 4, 0.9)])
     face_light(cam, energy=10, size=1.2)
     return n

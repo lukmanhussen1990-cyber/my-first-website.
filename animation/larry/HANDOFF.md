@@ -109,6 +109,8 @@ Never create a new character or a new tool: costumes and props are scene objects
 - `fcheck.py`: where heads, hips and feet land in the frame for a shot, without rendering (framing check).
 - `ikcheck.py`: without rendering, IK reach errors (a hand floating off its prop), the camera's distance to the
   nearest bone, and where heads, hands and props land in the frame.
+- `vischeck.py`: without rendering, how much of a character the camera really sees (rays to sampled vertices) and
+  which parts: proves a character hiding behind another is hidden, or a face is not blocked.
 
 ## Smoothness and quality rules (learned the hard way in episodes 12-17)
 - No finger close-ups: the hand rig moves all four fingers together (only FingerBase + HandFinger1 bones).
@@ -185,8 +187,11 @@ Never create a new character or a new tool: costumes and props are scene objects
   Track To with the target's Z), `baked_ik()`. **Never put two IK constraints on one arm**: they share a solver
   tree and a low or far target stalls up to 13 cm short; bake the blend into one keyed target (`baked_ik`).
   Seated knees-up, the knees are out of reach (`thigh_hands`). Dale is a head taller than you (1.24x).
-  No-render checks: `scripts/tools/fcheck.py` (FC_OBJS / FC_BONES) and `scripts/tools/ikcheck.py` (IK errors,
-  camera inside a body, frame positions).
+  No-render checks: `scripts/tools/fcheck.py` (FC_OBJS / FC_BONES), `scripts/tools/ikcheck.py` (IK errors,
+  camera inside a body, frame positions) and `scripts/tools/vischeck.py` (what is really seen).
+  Every character in an ep25 shot breathes (`breathe()`, applied by the `@shot` decorator: the chest pitches a
+  degree on a keyed empty via Copy Rotation, the neck takes it back out; `BREATH` sets faster breathing per shot).
+  Copy Rotation from a parentless empty needs target space WORLD: its LOCAL space strips its own rotation.
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
