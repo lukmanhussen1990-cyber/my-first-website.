@@ -260,6 +260,11 @@ SPECS = {
 SPECS["dale_ref_down"] = dict(SPECS["dale_ref"], post="pants_down", pants="casualsuit05")
 SPECS["dale_ref_beach"] = dict(SPECS["dale_ref"], post="thong", clothes=["elvs_ladies_sunglass1.mhclo"])   # (ep26)
 SPECS["larry_down"] = dict(SPECS["larry"], post="pants_down", pants="wool_pants", top="polo_shirt")
+# ---------------------------------------------------------------- episode 27 (Twins): Dale disguised as your babysitter,
+# a long platinum-blonde wig in place of his cornrows - nothing else changes
+SPECS["dale_ref_wig"] = dict(SPECS["dale_ref"], hair="elvs_that_80s_babe_hair.mhclo",
+                             tint={"80s_babe": (0.95, 0.78, 0.42)},
+                             mat_tweak={"80s_babe": dict(roughness=0.5, specular=0.3)})
 
 
 def _pick(entry):
