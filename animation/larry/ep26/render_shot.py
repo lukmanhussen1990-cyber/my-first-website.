@@ -29,6 +29,9 @@ if NAME in getattr(shots, "TWO_D", {}):            # a flat phone-screen shot: t
     print(f"SHOT_DONE {NAME} frames={n} secs=0.0")
     raise SystemExit(0)
 sc = bpy.context.scene
+tl = os.environ.get("TEXLIM", "OFF")                 # optional texture cap (it did NOT cut the ~9 GB of a render
+if tl != "OFF":                                      # with subdivided characters: use SUBDIV=0 for that)
+    bpy.context.preferences.system.gl_texture_limit = f"CLAMP_{tl}"
 os.makedirs(OUTD, exist_ok=True)
 t0 = time.time()
 if MODE == "preview":

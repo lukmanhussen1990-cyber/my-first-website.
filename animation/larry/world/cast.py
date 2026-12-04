@@ -5,6 +5,8 @@ import os
 import lib
 
 SD = os.environ.get("MODE") != "fast"     # render subdivision (off in the 75% draft-final: not visible at that size)
+if os.environ.get("SUBDIV") in ("0", "1"):  # (SUBDIV=0/1 overrides: render subdivision doubles a render's RAM)
+    SD = os.environ["SUBDIV"] == "1"
 
 
 def load(name, loc=(0, 0, 0), rot_z=0.0, subdiv=None, tag=None):
