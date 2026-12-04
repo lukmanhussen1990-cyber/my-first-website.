@@ -52,5 +52,34 @@ else:
         sc.frame_start = F0
     if F1:
         sc.frame_end = F1
-    bpy.ops.render.render(animation=True)
+    fz = getattr(shots, "FREEZE", {}).get(NAME)          # a snap: render to the frozen frame, then copy it
+    end = sc.frame_end
+    if fz and fz < end:
+        sc.frame_end = fz
+    if sc.frame_start <= sc.frame_end:
+        bpy.ops.render.render(animation=True)
+    if fz and fz < end:
+        import shutil
+        src = os.path.join(OUTD, NAME, f"f_{fz:04d}.png")
+        for f in range(max(fz + 1, sc.frame_start), end + 1):
+            shutil.copyfile(src, os.path.join(OUTD, NAME, f"f_{f:04d}.png"))
+post = getattr(shots, "POST", {}).get(NAME)
+if post and MODE != "blend":                     # the phone's overlay and flash, over the rendered frames
+    import glob
+    from PIL import Image
+    pngs = sorted(glob.glob(os.path.join(OUTD, f"{NAME}_p*.png"))) if MODE == "preview" else \
+        sorted(glob.glob(os.path.join(OUTD, NAME, "f_*.png")))
+    ui = Image.open(post["ui"]).convert("RGBA") if post.get("ui") else None
+    fl = post.get("flash")
+    for pth in pngs:
+        f = int(pth.rsplit("_p" if MODE == "preview" else "f_", 1)[1].split(".")[0])
+        im = Image.open(pth).convert("RGBA")
+        if fl:
+            f0, nw, fade = fl
+            a = 1.0 if f0 <= f < f0 + nw else max(0.0, 1.0 - (f - f0 - nw + 1) / (fade + 1)) if f >= f0 + nw else 0.0
+            if a > 0:
+                im = Image.blend(im, Image.new("RGBA", im.size, (255, 255, 255, 255)), a)
+        if ui:
+            im.alpha_composite(ui.resize(im.size, Image.LANCZOS))
+        im.convert("RGB").save(pth)
 print(f"SHOT_DONE {NAME} frames={n} secs={time.time() - t0:.1f}")
