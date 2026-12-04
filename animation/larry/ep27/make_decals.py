@@ -77,7 +77,8 @@ def sold():
 
 
 def marker(name, txt, heart=False):
-    im = Image.new("RGBA", (600, 260), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    im = Image.new("RGBA", (600, 260), (244, 239, 226, 255)); d = ImageDraw.Draw(im)   # (a paper label: the box decal
+    d.rectangle((0, 0, 599, 259), outline=(205, 198, 182, 255), width=6)                # has no alpha)
     f = font(MK, 150 if len(txt) <= 5 else 104)
     tw = d.textlength(txt, font=f)
     x = 300 - tw / 2 - (40 if heart else 0)
@@ -86,7 +87,6 @@ def marker(name, txt, heart=False):
         hx, hy = x + tw + 28, 110
         d.ellipse((hx, hy, hx + 44, hy + 44), fill=(220, 30, 60, 235)); d.ellipse((hx + 36, hy, hx + 80, hy + 44), fill=(220, 30, 60, 235))
         d.polygon([(hx + 2, hy + 30), (hx + 78, hy + 30), (hx + 40, hy + 92)], fill=(220, 30, 60, 235))
-    im = im.rotate(-3, resample=Image.BICUBIC, expand=False)
     im.save(os.path.join(OUT, name))
 
 

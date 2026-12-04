@@ -159,7 +159,7 @@ def nursery(decals_dir=None):
     y0, y1, z0, z1 = rooms.WIN
     for s, yy in ((-1, y0 - 0.3), (1, y1 + 0.3)):
         box(f"ns_curtain{s}", (0.06, 0.4, 2.25), (rooms.W / 2 - 0.14, yy, 1.24), cur, bevel=0.02)
-    area("ns_sun", (rooms.W / 2 - 0.3, -0.3, 1.6), (-0.5, 0.6, 0.6), energy=110, size=0.6, color=(1.0, 0.95, 0.88), shadow=True)
+    area("ns_sun", (rooms.W / 2 - 0.3, -0.3, 1.6), (-0.5, 0.6, 0.6), energy=110, size=0.25, color=(1.0, 0.95, 0.88), shadow=True)
     area("ns_fill", (0, -rooms.D / 2 + 0.4, 2.4), (0, 0.5, 0.8), energy=60, size=2.5, color=(1.0, 0.97, 0.92))
     point("ns_ceilglow", (0, 0, rooms.H - 0.2), energy=20, color=(1.0, 0.95, 0.88), radius=0.25)
     return {"crib": NURSERY_CRIB.copy(), "rail_z": CRIB_RAIL_Z, "mattress_z": CRIB_MAT_Z, "door": hinge,
@@ -185,7 +185,8 @@ def clinic(screen=None, decals_dir=None):
     box("cl_skirt", (CL_W, 0.02, 0.12), (0, CL_D / 2 - 0.01, 0.06), _m("clskirt", (0.45, 0.62, 0.62)))
     # ceiling light panel
     plane("cl_panel", (1.2, 0.6), (0.2, 0.6, CL_H - 0.01), _m("clpanel", (1, 1, 1), emit=(1.0, 0.98, 0.95), emit_strength=4.0), rot=(180, 0, 0))
-    area("cl_key", (0.2, 0.6, CL_H - 0.05), (0.2, 0.6, 0.0), energy=260, size=1.2, color=(1.0, 0.98, 0.95), shadow=True, size_y=0.6)
+    area("cl_key", (0.2, 0.6, CL_H - 0.05), (0.2, 0.6, 0.0), energy=150, size=0.3, color=(1.0, 0.98, 0.95), shadow=True)
+    area("cl_soft", (0.2, 0.6, CL_H - 0.06), (0.2, 0.6, 0.0), energy=120, size=1.2, color=(1.0, 0.98, 0.95), size_y=0.6)
     area("cl_fill", (0, -CL_D / 2 + 0.5, 2.2), (0, 0.8, 0.9), energy=90, size=2.5, color=(0.95, 0.98, 1.0))
     # exam table: grey base, teal vinyl cushion, white paper strip, a raised head section
     grey = _m("clgrey", (0.62, 0.64, 0.67), rough=0.4, metal=0.3)
@@ -347,7 +348,7 @@ def daycare(decals_dir=None):
     plane("dc_window", (1.6, 1.2), (DC_W / 2 - 0.006, 0.8, 1.6), _m("dcwin", (0.62, 0.8, 0.98), emit=(0.62, 0.8, 0.98), emit_strength=1.6), rot=(90, 0, -90))
     box("dc_winframe", (0.06, 1.7, 1.3), (DC_W / 2 - 0.02, 0.8, 1.6), nb.trim_mat())
     plane("dc_window2", (1.5, 1.1), (DC_W / 2 - 0.04, 0.8, 1.6), _m("dcwin", (0.62, 0.8, 0.98), emit=(0.62, 0.8, 0.98), emit_strength=1.6), rot=(90, 0, -90))
-    area("dc_sun", (DC_W / 2 - 0.4, 0.8, 1.8), (0, 0.5, 0.4), energy=180, size=1.2, color=(1.0, 0.96, 0.88), shadow=True)
+    area("dc_sun", (DC_W / 2 - 0.4, 0.8, 1.8), (0, 0.5, 0.4), energy=180, size=0.3, color=(1.0, 0.96, 0.88), shadow=True)
     area("dc_fill", (0, -DC_D / 2 + 0.6, 2.6), (0, 1.0, 0.6), energy=160, size=3.0, color=(1.0, 0.98, 0.94))
     area("dc_top", (0, 0.8, DC_H - 0.05), (0, 0.8, 0), energy=200, size=3.0, color=(1.0, 0.98, 0.95))
     spots = [Vector((-1.15, 0.6, 0)), Vector((0.95, 0.75, 0)), Vector((-0.2, -0.35, 0)), Vector((1.6, -0.25, 0)),
@@ -437,7 +438,8 @@ def courtroom(decals_dir=None):
     for k, wy in enumerate((-2.5, 0.5, 3.0)):
         plane(f"ct_window{k}", (1.0, 2.0), (-CT_W / 2 + 0.006, wy, 2.6), _m("ctwin", (0.85, 0.9, 0.98), emit=(0.85, 0.9, 0.98), emit_strength=2.0), rot=(90, 0, 90))
         box(f"ct_winframe{k}", (0.05, 1.1, 2.1), (-CT_W / 2 + 0.02, wy, 2.6), _m("ctwinframe", (0.9, 0.88, 0.84)))
-    area("ct_winlight", (-CT_W / 2 + 0.5, 0.5, 2.8), (1.0, 0.5, 0.6), energy=500, size=3.0, color=(0.95, 0.97, 1.0), shadow=True)
+    area("ct_winlight", (-CT_W / 2 + 0.5, 0.5, 2.8), (1.0, 0.5, 0.6), energy=300, size=0.5, color=(0.95, 0.97, 1.0), shadow=True)
+    area("ct_winsoft", (-CT_W / 2 + 0.5, 0.5, 2.8), (1.0, 0.5, 0.6), energy=220, size=3.0, color=(0.95, 0.97, 1.0))
     area("ct_top", (0, 1.5, CT_H - 0.1), (0, 1.5, 0), energy=600, size=4.0, color=(1.0, 0.92, 0.8))
     area("ct_fill", (0, -3.5, 2.6), (0, 2.0, 1.0), energy=220, size=3.0, color=(1.0, 0.95, 0.88))
     return {"bench": BENCH.copy(), "bench_top": BENCH_TOP, "judge_chair": chair, "judge_seat": JUDGE_SEAT.copy(),
