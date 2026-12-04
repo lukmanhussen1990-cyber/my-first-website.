@@ -12,7 +12,7 @@ def _get(url, dest):
     tmp = dest + ".part"
     for attempt in range(4):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) asset-fetch"})
+            req = urllib.request.Request(url, headers={"User-Agent": "larry-asset-fetch/1.0"})
             with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
                 f.write(r.read())
             os.replace(tmp, dest)

@@ -725,12 +725,17 @@ def fringe_up(spec):
 
 # ---------------------------------------------------------------- tiny pink thong (episode 26)
 def thong(rig, spec):
-    """A tiny pink thong (Dale at the beach): a new object '<name>.thong' made from the body's own hip faces - a
-    thin low waistband right round the hips, a small front pouch narrowing into the crotch, and a thin strip up the
-    back (lost between the cheeks, which is the joke) with a little T at the top - pushed a few millimetres out,
-    shiny hot pink. The character wears nothing else (no clothes in the recipe), so nothing masks the body."""
-    import bmesh
+    """A tiny pink thong (Dale at the beach): a new object '<name>.thong' laid onto the body's hips - a low waistband
+    ribbon right round, a small front pouch (a smooth narrowing triangle down to the crotch) and a thin strip up the
+    back with a little T at the top - each a grid projected onto the body's hip faces by rays (smooth outlines, not
+    the body's own faces), a few millimetres out, every point skinned like the nearest body vertex; shiny hot pink.
+    Only faces skinned to the hips and thighs are hit (the hands hang at hip height in the rest pose). The character
+    wears nothing else (no clothes in the recipe), so nothing masks the body."""
+    import bmesh, math
     import numpy as np
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
     B = rig.data.bones
     hip_z, knee_z = B["LeftUpLeg"].head_local.z, B["LeftLeg"].head_local.z
     body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith(".body"))
@@ -744,55 +749,97 @@ def thong(rig, spec):
         kc = np.empty(nb * 3, np.float32); kb.data.foreach_get("co", kc)
         BCO += kb.value * (kc.reshape(-1, 3) - base)
     bodyg = body.vertex_groups.get("body")
-    real = np.array([bodyg is None or any(g.group == bodyg.index and g.weight > 0.5 for g in v.groups)
-                     for v in body.data.vertices])
-    X, Y, Z = BCO[:, 0], BCO[:, 1], BCO[:, 2]
-    mid = real & (np.abs(X) < 0.015) & (Z > knee_z) & (Z < hip_z)
-    crotch_z = float(Z[mid].min()) if mid.any() else hip_z - 0.08
-    ring = real & (np.abs(Z - hip_z) < 0.03)
-    cy = float(Y[ring].mean())
-    band_z = hip_z + 0.03
-    span = band_z - crotch_z
+    names = {g.index: g.name for g in body.vertex_groups}
+    bone_names = {b.name for b in B}
+    hipset = {"Hips", "LHipJoint", "RHipJoint", "LeftUpLeg", "RightUpLeg", "LowerBack", "Spine"}
 
-    def inside(c):
-        x, y, z = c
-        if abs(z - band_z) < 0.009:                                        # waistband, right round
-            return True
-        if z > band_z or z < crotch_z - 0.03:
+    def hip_vert(v):
+        if bodyg is not None and not any(g.group == bodyg.index and g.weight > 0.5 for g in v.groups):
             return False
-        if abs(x) < 0.02 and z < crotch_z + 0.035:                         # under, front to back
-            return True
-        t = (z - crotch_z) / span
-        if y < cy:                                                         # front pouch: a narrowing triangle
-            return abs(x) < 0.02 + 0.06 * max(0.0, t) ** 1.3
-        return abs(x) < 0.011 + (0.028 * (z - (band_z - 0.045)) / 0.045 if z > band_z - 0.045 else 0.0)
-    th = body.copy(); th.data = body.data.copy()
-    th.name = th.data.name = f"{NAME}.thong"
+        bg = [g for g in v.groups if names[g.group] in bone_names]
+        return bool(bg) and names[max(bg, key=lambda g: g.weight).group] in hipset
+    hipv = np.array([hip_vert(v) for v in body.data.vertices])
+    X, Y, Z = BCO[:, 0], BCO[:, 1], BCO[:, 2]
+    mid = hipv & (np.abs(X) < 0.015) & (Z > knee_z) & (Z < hip_z)
+    crotch_z = float(Z[mid].min()) if mid.any() else hip_z - 0.08
+    ring = hipv & (np.abs(Z - hip_z) < 0.03)
+    cy = float(Y[ring].mean())
+    band_z = hip_z + spec.get("thong_band", 0.015)
+    hip_faces = [list(p.vertices) for p in body.data.polygons if all(hipv[i] for i in p.vertices)]
+    bvh = BVHTree.FromPolygons([Vector(c) for c in BCO], hip_faces)
+    kd = KDTree(int(hipv.sum()))
+    for i in np.nonzero(hipv)[0]:
+        kd.insert(Vector(BCO[i]), int(i))
+    kd.balance()
+    me = bpy.data.meshes.new(f"{NAME}.thong")
+    th = bpy.data.objects.new(f"{NAME}.thong", me)
     for c in body.users_collection:
         c.objects.link(th)
-    th.shape_key_clear()
-    th.data.vertices.foreach_set("co", BCO.ravel())
-    th.modifiers.clear()
+    th.parent = rig
+    for g in body.vertex_groups:
+        th.vertex_groups.new(name=g.name)
     am = th.modifiers.new("Armature", "ARMATURE"); am.object = rig
-    bm = bmesh.new(); bm.from_mesh(th.data); bm.verts.ensure_lookup_table()
-    keepf = [f for f in bm.faces if all(real[v.index] for v in f.verts) and inside(f.calc_center_median())]
-    keepv = {v.index for f in keepf for v in f.verts}
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in set(keepf)], context="FACES_ONLY")
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keepv], context="VERTS")
+    bm = bmesh.new()
+    dl = bm.verts.layers.deform.verify()
+    OUT = 0.0045
+
+    def put(origin, direction):
+        hit = bvh.ray_cast(origin, direction, 1.5)
+        if hit[0] is None:
+            return None
+        v = bm.verts.new(hit[0] + hit[1] * OUT)
+        for g in body.data.vertices[kd.find(hit[0])[1]].groups:
+            if names[g.group] in bone_names:
+                v[dl][g.group] = g.weight
+        return v
+
+    def grid(rows, flip):
+        """rows: [[vert or None, ...], ...] (equal lengths) -> quads wherever all four corners hit."""
+        for r0, r1 in zip(rows, rows[1:]):
+            for j in range(len(r0) - 1):
+                q = (r0[j], r0[j + 1], r1[j + 1], r1[j])
+                if all(q):
+                    bm.faces.new(q[::-1] if flip else q)
+    # waistband: a ribbon right round at band height, rays from outside toward the hip axis
+    N, half = 96, 0.0085
+    cols = []
+    for k in range(N):
+        a = 2 * math.pi * k / N
+        d = Vector((math.cos(a), math.sin(a), 0.0))
+        col = [put(Vector((0.0, cy, band_z + dz)) + d * 0.6, -d) for dz in (-half, half)]
+        if all(col):
+            cols.append(col)
+    for k in range(len(cols)):
+        (b0, t0), (b1, t1) = cols[k], cols[(k + 1) % len(cols)]
+        bm.faces.new((b0, b1, t1, t0))
+    # front pouch (rays from the front) and back strip with a T (rays from behind): smooth outlines
+    nz, nx = 14, 10
+    z0, z1 = crotch_z + 0.004, band_z + 0.004
+    for side in ("front", "back"):
+        rows = []
+        for i in range(nz + 1):
+            z = z0 + (z1 - z0) * i / nz
+            s = (z - crotch_z) / (band_z - crotch_z)
+            if side == "front":
+                hw = 0.024 + 0.054 * s ** 1.15
+            else:
+                t = (z - (band_z - 0.05)) / 0.05
+                hw = 0.011 + (0.045 * t * t if t > 0 else 0.0)
+            y0, dy = (cy - 0.6, 1.0) if side == "front" else (cy + 0.6, -1.0)
+            rows.append([put(Vector((-hw + 2 * hw * j / nx, y0, z)), Vector((0, dy, 0))) for j in range(nx + 1)])
+        grid(rows, flip=(side == "back"))
     bm.normal_update()
-    for v in bm.verts:
-        v.co += v.normal * 0.0045
     for f in bm.faces:
         f.smooth = True
-    bm.to_mesh(th.data); bm.free()
+    bm.to_mesh(me); bm.free()
     pink = bpy.data.materials.new(f"{NAME}.thong"); pink.use_nodes = True
     pb = pink.node_tree.nodes["Principled BSDF"]
-    pb.inputs["Base Color"].default_value = (1.0, 0.16, 0.5, 1); pb.inputs["Roughness"].default_value = 0.32
+    pb.inputs["Base Color"].default_value = (0.95, 0.05, 0.38, 1); pb.inputs["Roughness"].default_value = 0.32
     pb.inputs["Coat Weight"].default_value = 0.4
-    th.data.materials.clear(); th.data.materials.append(pink)
+    me.materials.append(pink)
     th.modifiers.new("Subdivision", "SUBSURF").levels = 0
-    print("THONG", NAME, "faces", len(th.data.polygons), "crotch", round(crotch_z, 3), "band", round(band_z, 3))
-
+    print("THONG", NAME, "faces", len(me.polygons), "crotch", round(crotch_z, 3), "band", round(band_z, 3),
+          "hip", round(hip_z, 3), "cy", round(cy, 3))
 
 if spec.get("post") == "pants_down":
     import math
