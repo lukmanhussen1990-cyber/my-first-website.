@@ -229,6 +229,11 @@ Never create a new character or a new tool: costumes and props are scene objects
   no PIL); flat phone-screen shots are built from images (`TWO_D` + `screen_fx.py`); `FREEZE` holds the snap frame.
   The story's photo is a real render from the tripod phone (`render_photo.py`, also with Dale or everyone hidden
   for the live view before he rises); `make_decals.py` builds the gallery, crop and post screens from it.
+  Final render: `MODE=full SUBDIV=0 python3 ep26/render_sched.py 6` (720x1280, 6 samples, no render subdivision:
+  ~4.6 GB a shot instead of ~9; ~20-40 s/frame/worker, ~6 h for the episode). Background jobs here are stopped
+  after 2 h, so give each run a shot list that finishes inside that (or one shot at a time per free slot). If a
+  run is cut off mid-shot, `post_fx` only reaches the resumed frames: re-run it on the earlier ones (a range in the
+  shot's `_post.json`), once - it stacks.
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
