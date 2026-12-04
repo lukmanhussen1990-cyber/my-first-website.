@@ -15,6 +15,19 @@ F1 = int(argv[5]) if len(argv) > 5 else None
 lib.reset(samples=SPP)
 n = shots.SHOTS[NAME]()
 lib.set_frames(n)
+if NAME in getattr(shots, "TWO_D", {}):            # a flat phone-screen shot: the frames come from the screen images
+    import json, subprocess, cuts                  # (Pillow, system Python), not from a render
+    os.makedirs(OUTD, exist_ok=True)
+    L = cuts.DESIGN.get(NAME, n)
+    frames = sorted({1, max(1, L // 2), L}) if MODE == "preview" else list(range(F0 or 1, (F1 or n) + 1))
+    pj = os.path.join(OUTD, f"{NAME}_screen.json")
+    json.dump({"name": NAME, "mode": MODE, "outd": OUTD, "n": n, "frames": frames, **shots.TWO_D[NAME]}, open(pj, "w"))
+    r = subprocess.run(["python3", os.path.join(HERE, "screen_fx.py"), pj], capture_output=True, text=True)
+    print(r.stdout, r.stderr)
+    if r.returncode:
+        raise SystemExit("screen_fx failed")
+    print(f"SHOT_DONE {NAME} frames={n} secs=0.0")
+    raise SystemExit(0)
 sc = bpy.context.scene
 os.makedirs(OUTD, exist_ok=True)
 t0 = time.time()

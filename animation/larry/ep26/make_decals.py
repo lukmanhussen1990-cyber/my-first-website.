@@ -161,7 +161,30 @@ def screens(photo):
     im.save(os.path.join(OUT, "post.png"))
 
 
+def live_screens(photo):
+    """The tripod phone's screen: the live view (the photo's framing) under the camera UI - with the 3 s timer lit
+    (screen_live.png), then the countdown 3 / 2 / 1 big in the middle; and the flash (all white)."""
+    ph = Image.open(photo).convert("RGB").resize((W, H), Image.LANCZOS).convert("RGBA")
+    ui = Image.open(os.path.join(OUT, "ui_camera.png")).convert("RGBA")
+    base = ph.copy(); base.alpha_composite(ui)
+    d = ImageDraw.Draw(base)
+    yel = (255, 214, 60, 255)
+    d.ellipse((340, 56, 380, 96), outline=yel, width=5); d.line((360, 64, 360, 77), fill=yel, width=5)
+    d.line((360, 77, 370, 84), fill=yel, width=5)
+    d.text((392, 58), "3s", font=font(FB, 30), fill=yel)
+    base.convert("RGB").save(os.path.join(OUT, "screen_live.png"))
+    for k in (3, 2, 1):
+        im = base.copy()
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ld = ImageDraw.Draw(lay)
+        f = font(MB, 300); tw = ld.textlength(str(k), font=f)
+        ld.text((W / 2 - tw / 2, H / 2 - 210), str(k), font=f, fill=(255, 255, 255, 235))
+        im.alpha_composite(shadowed(lay, blur=6, alpha=140))
+        im.convert("RGB").save(os.path.join(OUT, f"screen_live_{k}.png"))
+    Image.new("RGB", (W, H), (255, 255, 255)).save(os.path.join(OUT, "screen_white.png"))
+
+
 ui_camera()
 if PHOTO:
+    live_screens(PHOTO)
     screens(PHOTO)
 print("DECALS_DONE", OUT)

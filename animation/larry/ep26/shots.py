@@ -77,7 +77,7 @@ def shot(fn):
 
 CALM, UPSET, PANT = (3.6, 0.5), (2.2, 0.8), (1.1, 1.6)
 BREATH = {"you_ref": {"sh15": PANT}, "gf_kr": {"sh15": PANT}}
-NO_BLINK = {("sh02", "dale_ref"), ("sh21", "dale_ref_beach")}
+NO_BLINK = {("sh02", "dale_ref"), ("sh21", "dale_ref_beach"), ("sh19", "gf_kr")}
 
 
 def frames_of(name):
@@ -341,7 +341,7 @@ def couple_selfie(y_loc, rot_z, gap=0.42, name="cs", her_pose=True, pov=False, h
     dv = want - shp
     pl = shp + dv.normalized() * min(dv.length, 0.6)                 # (within arm's reach)
     if pov:                                                           # (the lens: arm's length plus the phone,
-        pl = mid + R * 0.05 + F * 0.74 + Vector((0, 0, 0.1))         # wide enough for both of you)
+        pl = mid + R * 0.05 + F * (0.74 - 0.35 * min(1.0, high / 0.5)) + Vector((0, 0, 0.1 + high))  # wide enough)
     if pov:                                                           # the phone's own view: no phone; the arm
         ph = None                                                     # reaches past the lens and out of frame
         dvec = (mid - pl).normalized()
@@ -1174,4 +1174,402 @@ def sh16():
     cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(fu, loc=tuple(c0), target=tuple(t0))
     cam.key(n, loc=tuple(c1), target=tuple(t1))
     face_light(cam, energy=8, size=1.2)
+    return n
+
+
+# ============================================================================ the deserted island
+KISS = {"mouthPucker": 0.85, "mouthFunnel": 0.2, "eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "browInnerUp": 0.2,
+        "cheekSquintLeft": 0.3, "cheekSquintRight": 0.3}
+LOUNGE = merge(STAND, {"root": {"rx": -35}, "lfemur": {"rx": -55, "rz": -12}, "rfemur": {"rx": -55, "rz": 12},
+                       "ltibia": {"rx": 45}, "rtibia": {"rx": 45}, "lowerneck": {"rx": 10}, "upperneck": {"rx": 6}})
+SHORE_SPOT = Vector((0.6, 9.0))                      # the selfie on the island's shore (the sea behind you, +Y)
+PHOTO_SPOT = Vector((0.6, 9.4))                      # the perfect photo: you two here, the tripod in front (-Y)
+TRIPOD = Vector((0.75, 7.4))
+TRIPOD_H = 1.45
+FLOAT_Y = 14.2                                       # Dale's flamingo drifts along here
+PHOTO_MODE, PHOTO_CAM = [False], [None, 1]
+
+
+def isle_z(x, y):
+    return vc.island_z(math.hypot(x, y))
+
+
+def flamingo_dale(p0, p1, n, bob=True, rot=90.0, right_hand="head"):
+    """Dale lounging in the giant inflatable flamingo (its head leading, +X), hands behind his head, drifting from
+    p0 to p1 (x, y) over the shot. Returns (flamingo root, Dale)."""
+    fl = vc.flamingo("ep26_flamingo", (p0.x, p0.y, 0.06), rot_z=rot)
+    d = dale_beach((p0.x, p0.y, 0.0), rot_z=rot, glasses=False)
+    pose(d, LOUNGE)
+    _update()
+    want = Vector((p0.x, p0.y, 0.04)) + fwd_of(d) * 0.04                # (his seat in the ring's hole)
+    d.rig.location += want - d.world("Hips")
+    base_d, base_f = d.rig.location.copy(), fl.location.copy()
+    delta = Vector((p1.x - p0.x, p1.y - p0.y, 0.0))
+    for f in sorted(set(list(range(1, n + 1, 12)) + [n])):
+        t = (f - 1) / max(1, n - 1)
+        bz = Vector((0, 0, 0.025 * math.sin(f * 0.27) if bob else 0.0))
+        d.rig.location = base_d + delta * t + bz; d.rig.keyframe_insert("location", frame=f)
+        fl.location = base_f + delta * t + bz; fl.keyframe_insert("location", frame=f)
+    _update()
+    hd = d.world("Head"); R = right_of(d); F = fwd_of(d)
+    for side, s in (("Left", -1), ("Right", 1)):                      # hands laced behind his head, elbows out
+        if side == "Right" and right_hand == "ring":                  # (or the right arm along the ring)
+            t = empty("lounge_ring", d.world("RightArm") + R * 0.32 - F * 0.12 + Vector((0, 0, -0.38)))
+            d.attach(t, "Hips")
+            c = d.ik("RightForeArm", t, chain=2)
+            fingers(d, side, [(1, 25, 10)])
+            continue
+        t = empty(f"lounge_{side}", hd + R * (s * 0.09) - F * 0.1 + Vector((0, 0, 0.03)))
+        d.attach(t, "Head")
+        pole = empty(f"lounge_pole_{side}", d.world(f"{side}Arm") + R * (s * 0.5) + Vector((0, 0, 0.3)) + F * 0.05)
+        d.attach(pole, "Spine1")
+        c = d.ik(f"{side}ForeArm", t, chain=2, pole=pole); c.pole_angle = math.radians(-90)
+        fingers(d, side, [(1, 40, 20)])
+    return fl, d
+
+
+@shot
+def sh17():
+    """So you fly her to a deserted island - over the glittering sea a little white seaplane drones toward a tiny
+    island on the horizon; the camera rides along behind and above it."""
+    n = frames_of("sh17")
+    vc.island()
+    plane_, prop = vc.seaplane("ep26_plane", (-3.0, -95.0, 14.0), rot_z=180.0)
+    y0, y1 = -95.0, -47.0
+    for f, yy, roll, dz in ((1, y0, -3.0, 0.0), (n // 2, (y0 + y1) / 2, 2.5, 0.3), (n, y1, -1.5, 0.05)):
+        plane_.location = (-3.0, yy, 14.0 + dz); plane_.keyframe_insert("location", frame=f)
+        plane_.rotation_euler = (math.radians(1.5), math.radians(roll), math.radians(180.0))
+        plane_.keyframe_insert("rotation_euler", frame=f)
+    for fc in plane_.animation_data.action.fcurves:
+        if fc.data_path == "location" and fc.array_index == 1:
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+    cam = Cam(lens=35, loc=(0, 0, 0), target=(0, 0, 0), clip_end=60000)
+    for f in (1, n):
+        cam.key(f, loc=(-3.0 + 1.6, y0 + (y1 - y0) * (f - 1) / (n - 1) - 9.5, 18.2),
+                target=(-3.0, y0 + (y1 - y0) * (f - 1) / (n - 1) + 14.0, 10.8), interp="LINEAR")
+    return n
+
+
+@shot
+def sh18():
+    """with no one for a thousand miles. - high over the tiny island: the seaplane moored in the shallows, you two
+    small on the sand; the camera soars up and away until the island is a speck in an endless blue sea."""
+    n = frames_of("sh18")
+    vc.island()
+    vc.seaplane("ep26_plane", (9.0, -11.5, 1.12), rot_z=140.0)
+    y = you((0.4, -0.9, 0.0), rot_z=25.0); g = gf((0.85, -0.7, 0.0), rot_z=12.0)
+    for ch in (y, g):
+        pose(ch, STAND); floor_feet(ch, z=vc.ISLAND_TOP)
+    wave_arms(y, n, every=5, amp=0.1, both=False, name="isw")
+    cam = Cam(lens=30, loc=(4.0, -22.0, 26.0), target=(1.0, -1.5, 0.0), clip_end=60000)
+    cam.key(1, loc=(4.0, -22.0, 26.0), target=(1.0, -1.5, 0.0))
+    cam.key(n, loc=(60.0, -330.0, 380.0), target=(0.0, 0.0, 0.0))
+    return n
+
+
+@shot
+def sh19():
+    """Finally, just you and her. - under the palms on the little island, the selfie at last: she turns and kisses
+    your cheek, you beam; the camera drifts in."""
+    n = frames_of("sh19")
+    vc.island()
+    y, g, ph, pl, faces = couple_selfie((0.3, 0.2, vc.ISLAND_TOP), 0.0, name="is", high=0.22)
+    fk = 14
+    face(y, 1, CHEESE); face(y, fk + 4, dict(CHEESE, eyeSquintLeft=0.5, eyeSquintRight=0.5))
+    face(g, 1, SWEET); face(g, fk - 3, SWEET); face(g, fk + 2, KISS)
+    look_keys(y, ph, [(1, 1.0)])
+    look_keys(g, ph, [(1, 1.0), (fk - 4, 1.0), (fk + 2, 0.0)])
+    look_keys(g, y, [(1, 0.0), (fk - 4, 0.0), (fk + 2, 1.0)], lift=-0.05)
+    _update()
+    mid = (y.world("Head") + g.world("Head")) * 0.5
+    c0 = mid + Vector((-0.95, -2.3, -0.22)); c1 = mid + Vector((-0.78, -1.86, -0.19))
+    tg = mid + Vector((0.0, 0, -0.3))
+    cam = Cam(lens=32, loc=tuple(c0), target=tuple(tg), clip_end=60000)
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg + Vector((0, 0, 0.03))))
+    face_light(cam, energy=10, size=1.2)
+    return n
+
+
+@shot
+def sh20():
+    """Except Dale comes floating by on a pink flamingo. - the phone's view on the island shore: you two beaming;
+    behind you, out on the water, Dale drifts past lounging in a giant inflatable flamingo, hands behind his head."""
+    n = frames_of("sh20")
+    vc.island()
+    sx, sy = SHORE_SPOT
+    y, g, ph, pl, faces = couple_selfie((sx, sy, isle_z(sx, sy)), 0.0, pov=True, name="sp", high=0.5)
+    face(y, 1, CHEESE); face(g, 1, SWEET)
+    cam = pov_cam(pl, faces, lens=18)
+    cam.cam.data.clip_end = 60000
+    look_keys(y, cam_eye(cam), [(1, 1.0)]); look_keys(g, cam_eye(cam), [(1, 1.0)])
+    fl, d = flamingo_dale(Vector((sx - 3.4, FLOAT_Y)), Vector((sx + 1.6, FLOAT_Y)), n)
+    face(d, 1, SMUG); face(d, n // 2, dict(SMUG, mouthSmileLeft=1.0, mouthSmileRight=0.7))
+    look_keys(d, cam_eye(cam), [(1, 0.9)])
+    handheld(cam, n, amp=0.002, seed=20)
+    ui_overlay(cam)
+    face_light(cam, energy=8, size=0.8)
+    return n
+
+
+@shot
+def sh21():
+    """"Say cheese, daddy." - close on Dale lounging in his flamingo, hands behind his head: he purrs it straight at
+    us, then a wink and a kissy face."""
+    n = frames_of("sh21")
+    vc.island()
+    p = Vector((SHORE_SPOT.x + 1.4, FLOAT_Y))
+    fl, d = flamingo_dale(p, p + Vector((0.2, 0)), n, rot=58.0, right_hand="ring")
+    face(d, 1, SMUG)
+    t_end = 47.45
+    face(d, at("sh21", t_end), SMUG); face(d, at("sh21", t_end) + 4, KISSY)
+    say(d, "sh21", 46.1, t_end, amp=0.9)
+    _update()
+    hd = d.world("Head")
+    cp = hd + Vector((0.3, -2.0, -0.1)); tg = hd + Vector((0.06, 0, -0.2))
+    cam = Cam(lens=52, loc=tuple(cp), target=tuple(tg), clip_end=60000)
+    cam.key(1, loc=tuple(cp), target=tuple(tg)); cam.key(n, loc=tuple(cp + Vector((0.02, 0.22, 0.02))), target=tuple(tg))
+    look_keys(d, cam_eye(cam), [(1, 1.0)])
+    face_light(cam, energy=45, size=1.6)
+    return n
+
+
+def dart(name="dart"):
+    """A little throwing dart (red flights), pointing along local +Y; origin at its middle."""
+    red = nb._mat("dartred", lambda: mat_flat("ep26_dartred", (0.85, 0.08, 0.1), rough=0.4))
+    steel = nb._mat("dartsteel", lambda: mat_flat("ep26_dartsteel", (0.75, 0.75, 0.78), metal=1.0, rough=0.25))
+    root = empty(name)
+    cylinder(f"{name}_shaft", 0.0045, 0.11, (0, 0, 0), steel, rot=(90, 0, 0), verts=10).parent = root
+    bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=0.0035, radius2=0.0, depth=0.05, location=(0, 0.08, 0),
+                                    rotation=(math.radians(-90), 0, 0))
+    tip = bpy.context.object; tip.name = f"{name}_tip"; tip.data.materials.append(steel); tip.parent = root
+    for k in range(3):
+        a = math.radians(120 * k)
+        fl = box(f"{name}_flight{k}", (0.002, 0.045, 0.028), (math.cos(a) * 0.012, -0.05, math.sin(a) * 0.012), red,
+                 rot=(0, -math.degrees(a), 0))
+        fl.parent = root
+    return root
+
+
+@shot
+def sh22():
+    """So you pop his flamingo, - over your shoulder on the shore: you fling a dart; it streaks out over the water -
+    POP - the flamingo bursts in a puff of pink shreds and Dale drops into the sea with a big splash."""
+    n = frames_of("sh22")
+    vc.island()
+    yx, yy = SHORE_SPOT.x + 0.3, 10.8
+    y = you((yx, yy, isle_z(yx, yy)), rot_z=184.0)
+    pose(y, STAND); floor_feet(y, z=isle_z(yx, yy))
+    fp = Vector((SHORE_SPOT.x + 0.9, FLOAT_Y))
+    fl, d = flamingo_dale(fp, fp + Vector((0.1, 0)), n, bob=False)
+    f_rel, f_hit = 7, 12
+    _update()
+    sh_ = y.world("RightArm"); F = fwd_of(y); R = right_of(y)
+    t = empty("throw", sh_ + R * 0.12 - F * 0.12 + Vector((0, 0, 0.22)))
+    key_obj(t, 1, sh_ + R * 0.12 - F * 0.12 + Vector((0, 0, 0.22)))
+    key_obj(t, f_rel - 3, sh_ + R * 0.14 - F * 0.16 + Vector((0, 0, 0.25)))
+    key_obj(t, f_rel, sh_ + F * 0.5 + R * 0.06 + Vector((0, 0, 0.08)))
+    key_obj(t, f_rel + 6, sh_ + F * 0.42 + R * 0.04 + Vector((0, 0, -0.3)))
+    pole = empty("throw_pole", sh_ + R * 0.45 + Vector((0, 0, -0.35)))
+    c = y.ik("RightForeArm", t, chain=2, pole=pole); c.pole_angle = math.radians(-90)
+    fingers(y, "Right", [(1, 60, 30), (f_rel, 60, 30), (f_rel + 2, 10, 5)])
+    face(y, 1, FIRM); face(y, f_hit + 2, dict(SMUG, mouthSmileLeft=0.6, mouthSmileRight=0.6))
+    dt = dart("ep26_dart")
+    dt.rotation_mode = "QUATERNION"; dt.scale = (2.2, 2.2, 2.2)
+    hit = fl.matrix_world.translation + Vector((0, 0, 0.18))
+    for f in range(1, f_rel + 1):                                     # in the hand, then off along a straight line
+        _update(f)
+        p = y.world("RightHand", tail=True) + F * 0.05
+        dt.location = p; dt.keyframe_insert("location", frame=f)
+        dt.rotation_quaternion = (hit - p).to_track_quat("Y", "Z"); dt.keyframe_insert("rotation_quaternion", frame=f)
+    p_rel = dt.location.copy()
+    for f in range(f_rel + 1, f_hit + 1):
+        u = (f - f_rel) / (f_hit - f_rel)
+        dt.location = p_rel.lerp(hit, u) + Vector((0, 0, 0.25 * 4 * u * (1 - u))); dt.keyframe_insert("location", frame=f)
+    dt.hide_render = False; dt.keyframe_insert("hide_render", frame=f_hit)
+    dt.hide_render = True; dt.keyframe_insert("hide_render", frame=f_hit + 1)
+    vc.pop(fl, f_hit, n)
+    z0 = d.rig.location.z
+    for f, dz in ((f_hit, 0.0), (f_hit + 3, 0.12), (f_hit + 9, -1.6)):
+        d.rig.location.z = z0 + dz; d.rig.keyframe_insert("location", index=2, frame=f)
+    d.rig.rotation_mode = "XYZ"
+    for f, rx in ((f_hit, 0.0), (f_hit + 8, -35.0)):
+        d.rig.rotation_euler = (math.radians(rx), 0, math.radians(90.0)); d.rig.keyframe_insert("rotation_euler", frame=f)
+    face(d, 1, SMUG); face(d, f_hit, SHOCK)
+    vc.splash("ep26_splash", (fp.x + 0.05, fp.y, 0.02), f_hit + 6, size=1.2, n=18)
+    _update()
+    hd = y.world("Head")
+    cp = hd + R * 0.3 - F * 0.8 + Vector((0, 0, 0.08))
+    tg = Vector((cp.x + (fp.y - cp.y) * math.tan(math.radians(-4)), fp.y, 0.7))
+    cam = Cam(lens=28, loc=tuple(cp), target=tuple(tg), clip_end=60000)
+    cam.key(1, loc=tuple(cp), target=tuple(tg)); cam.key(n, loc=tuple(cp + F * 0.12), target=tuple(tg))
+    face_light(cam, energy=10, size=1.2)
+    return n
+
+
+def tripod_phone(screens=()):
+    """The phone on its tripod in front of the photo spot (back camera toward you two, +Y; the screen toward -Y).
+    screens = [(image, first frame, last frame)]: screen decals shown in turn. Returns (root, phone)."""
+    gz = isle_z(TRIPOD.x, TRIPOD.y)
+    root, ph, _ = vc.tripod("ep26_tripod", (TRIPOD.x, TRIPOD.y, gz), rot_z=180.0, height=TRIPOD_H)
+    for k, (img, f0, f1) in enumerate(screens):
+        if not os.path.exists(img):
+            continue
+        scr = decal(f"ep26_tscreen{k}", img, 0.068, (0, 0.0048 + 0.0002 * k, 0.0), rot=(90, 0, 180), emit=1.3, rough=0.15)
+        scr.parent = ph
+        for f, h in ((1, f0 > 1), (f0, False), (f1 + 1, True)):
+            scr.hide_render = h; scr.keyframe_insert("hide_render", frame=max(1, f))
+    return root, ph
+
+
+@shot
+def sh23():
+    """set the timer, - close on the phone on its little tripod: your finger comes in and taps the 3-second timer."""
+    n = frames_of("sh23")
+    vc.island()
+    root, ph = tripod_phone([(dc("screen_live.png"), 1, n)])
+    _update()
+    pm = ph.matrix_world
+    tap = pm @ Vector((0.0, 0.006, -0.045))                           # (the shutter button on the screen, -Y side)
+    y = you((TRIPOD.x + 0.25, TRIPOD.y - 0.55, isle_z(TRIPOD.x, TRIPOD.y)), rot_z=-8.0)
+    pose(y, merge(STAND, {"lowerneck": {"rx": 18}}))
+    floor_feet(y, z=isle_z(TRIPOD.x, TRIPOD.y))
+    ft = 9
+    tg = empty("tap", tap + Vector((0.0, -0.06, -0.02)))
+    pole = empty("tap_pole", y.world("RightArm") + Vector((-0.25, -0.1, -0.45)))
+    c = y.ik("RightForeArm", tg, chain=2, pole=pole); c.pole_angle = math.radians(-90)
+    fingers(y, "Right", [(1, 0, 0)])
+    hand_frame(y, "Right", ft, Vector((-0.05, 1.0, 0.05)), Vector((-1.0, 0.0, 0.4)), root, "tap_ori")
+    inv = Matrix.Identity(3)
+    for _ in range(3):                                                # the knuckles a finger's length short of it
+        _update(ft)
+        kn = y.rig.matrix_world @ y.rig.pose.bones["RightFingerBase"].head
+        tg.location = tg.location + (tap - Vector((0, 0.085, 0.0)) - kn)
+    fingers(y, "Right", [(1, 72, 40)])                               # (this rig: the index stays straight)
+    gp = tg.location.copy()
+    key_obj(tg, 1, gp + Vector((0.12, -0.2, -0.22))); key_obj(tg, ft - 2, gp + Vector((0, -0.02, 0)))
+    key_obj(tg, ft, gp); key_obj(tg, ft + 3, gp + Vector((0, -0.03, 0))); key_obj(tg, n, gp + Vector((0.1, -0.18, -0.2)))
+    cp = tap + Vector((-0.16, -0.32, 0.1)); ct = tap + Vector((0, 0, 0.03))
+    cam = Cam(lens=40, loc=tuple(cp), target=tuple(ct), clip_end=60000)
+    cam.key(1, loc=tuple(cp), target=tuple(ct)); cam.key(n, loc=tuple(cp + Vector((0.02, 0.03, 0))), target=tuple(ct))
+    face_light(cam, energy=6, size=0.8)
+    return n
+
+
+def photo_pose(name="pp"):
+    """You two at the photo spot facing the tripod (-Y): your left arm round her shoulders, your right hand on your
+    hip; her head on your shoulder, her hands making a heart in front of her chest."""
+    x, yv = PHOTO_SPOT
+    z = isle_z(x, yv)
+    R = Vector((-1, 0, 0)); F = Vector((0, -1, 0))
+    yl = Vector((x, yv, z)); gl = yl - R * 0.42 + F * 0.03
+    y = you(tuple(yl), rot_z=4.0)
+    g = gf(tuple(gl), rot_z=-8.0)
+    pose(y, SELFIE_Y); pose(g, SELFIE_G)
+    floor_feet(y, z=z); floor_feet(g, z=gl.z)
+    _update()
+    hand_on(y, "Left", g, "LeftArm", off=Vector((-0.08, 0.03, 0.08)), name=f"{name}_hug")
+    Fg = fwd_of(g); Rg = right_of(g)
+    c = g.world("Head") + Fg * 0.26 + Vector((0, 0, -0.33))
+    for side, s in (("Left", -1), ("Right", 1)):
+        t = empty(f"{name}_heart_{side}", c + Rg * (s * 0.04))
+        g.attach(t, "Spine1")
+        pole = empty(f"{name}_heartpole_{side}", g.world(f"{side}Arm") + Rg * (s * 0.35) + Vector((0, 0, -0.4)))
+        cc = g.ik(f"{side}ForeArm", t, chain=2, pole=pole); cc.pole_angle = math.radians(-90)
+        fingers(g, side, [(1, 45, 25)])
+    return y, g
+
+
+@shot
+def sh24():
+    """and pose the perfect photo. - behind the phone on its tripod: you two strike the cutest pose, her head on your
+    shoulder, her hands in a heart; the screen counts 3 - 2 - 1 - FLASH - while out in the sea behind her, Dale's
+    head rises from the water, grinning."""
+    n = frames_of("sh24")
+    vc.island()
+    f3, f2, f1, fsnap = 1, 16, 31, at("sh24", 52.05)
+    root, ph = tripod_phone([(dc("screen_live_3.png"), f3, f2 - 1), (dc("screen_live_2.png"), f2, f1 - 1),
+                             (dc("screen_live_1.png"), f1, fsnap - 1), (dc("screen_white.png"), fsnap, fsnap + 1),
+                             (dc("screen_live.png"), fsnap + 2, n)])
+    y, g = photo_pose()
+    face(y, 1, CHEESE); face(g, 1, SWEET)
+    look_keys(y, ph, [(1, 1.0)]); look_keys(g, ph, [(1, 1.0)])
+    dx, dy = TRIPOD.x + 1.5, 13.0                                    # Dale: waist deep off her right shoulder
+    d = dale_beach((dx, dy, 0.0), rot_z=-6.0, glasses=False)
+    pose(d, merge(STAND, {"lowerneck": {"rx": -4}}))
+    floor_feet(d, z=-0.98)
+    sink(d, [(1, -1.0), (fsnap - 13, -1.0), (fsnap - 4, 0.0)])
+    face(d, 1, GRIN_WIDE); face(d, fsnap - 6, CREEPY_SMILE)
+    look_keys(d, ph, [(1, 1.0)])
+    _update()
+    lens_p = ph.matrix_world @ Vector((0.022, -0.012, 0.06))
+    pc = Cam(lens=26, loc=tuple(lens_p), target=tuple(lens_p + Vector((0, 1.0, -0.13))), clip_end=60000)
+    PHOTO_CAM[0], PHOTO_CAM[1] = pc.cam, fsnap
+    fl_l = point("ep26_flash", tuple(lens_p + Vector((0, 0.05, 0))), energy=0.0, color=(1.0, 1.0, 1.0), radius=0.02)
+    for f, e in ((1, 0.0), (fsnap - 1, 0.0), (fsnap, 600.0), (fsnap + 2, 0.0)):
+        fl_l.data.energy = e; fl_l.data.keyframe_insert("energy", frame=f)
+    mid = (y.world("Head") + g.world("Head")) * 0.5
+    php = ph.matrix_world.translation
+    cp = php + Vector((-0.22, -0.72, 0.2)); ct = Vector((mid.x + 0.3, mid.y, mid.z - 0.5))
+    cam = Cam(lens=30, loc=tuple(cp), target=tuple(ct), clip_end=60000)
+    cam.key(1, loc=tuple(cp), target=tuple(ct)); cam.key(n, loc=tuple(cp + Vector((0.03, 0.12, 0))), target=tuple(ct))
+    face_light(cam, energy=8, size=1.2)
+    return n
+
+
+@shot
+def sh25():
+    """Nothing can ruin it now, - over her shoulder: she holds up her phone and the photo fills the screen - the two
+    of you, perfect (and, small in the sea behind her, Dale's grinning head)."""
+    n = frames_of("sh25")
+    vc.island()
+    gx, gy = SHORE_SPOT.x + 0.3, 6.4
+    g = gf((gx, gy, isle_z(gx, gy)), rot_z=180.0)
+    pose(g, merge(STAND, {"lowerneck": {"rx": 22}, "upperneck": {"rx": 8}}))
+    floor_feet(g, z=isle_z(gx, gy))
+    y = you((gx - 0.38, gy - 0.12, isle_z(gx, gy)), rot_z=196.0)
+    pose(y, merge(STAND, {"lowerneck": {"rx": 20, "rz": 8}, "upperneck": {"rx": 6}}))
+    floor_feet(y, z=isle_z(gx - 0.38, gy - 0.12))
+    _update()
+    ph, scr = phone("ep26_herphone", screen_img=dc("screen_photo.png") if os.path.exists(dc("screen_photo.png")) else None, glow=1.2)
+    e = eye(g); F = fwd_of(g)
+    pp = e + F * 0.36 + Vector((0, 0, -0.3))
+    key_phone(ph, 1, pp, e + Vector((0, 0, 0.05)))
+    key_phone(ph, n, pp + Vector((0, 0, 0.02)), e + Vector((0, 0, 0.05)))
+    selfie_grip(g, ph, side="Right")
+    face(g, 1, SWEET); face(y, 1, CHEESE)
+    look_keys(g, ph, [(1, 1.0)]); look_keys(y, ph, [(1, 1.0)])
+    cp = e + F * -0.32 + right_of(g) * 0.16 + Vector((0, 0, 0.12)); ct = pp
+    cam = Cam(lens=58, loc=tuple(cp), target=tuple(ct), clip_end=60000)
+    cam.key(1, loc=tuple(cp), target=tuple(ct)); cam.key(n, loc=tuple(cp + F * 0.06), target=tuple(ct))
+    face_light(cam, energy=5, size=0.8)
+    return n
+
+
+TWO_D = {}
+
+
+def screen2d(name, seq, zoom=((1, 1.0),), pan=((1, 0.5, 0.5),)):
+    """A flat phone-screen shot: its frames are the screen images themselves (seq = [(first frame, image)]), with a
+    slow zoom/pan (render_shot.py hands it to screen_fx.py; nothing is rendered)."""
+    TWO_D[name] = {"seq": [[f, p] for f, p in seq], "zoom": [list(z) for z in zoom], "pan": [list(p) for p in pan]}
+    Cam(lens=35, loc=(0, -5, 1.6), target=(0, 0, 1.6))
+
+
+@shot
+def sh26():
+    """except she posts it and crops you out. - her screen, the crop tool: the frame's left edge slides across until
+    you're gone; Done."""
+    n = frames_of("sh26")
+    s0, s1 = 14, 46                                                   # the slide
+    seq = [(1, dc("crop_00.png"))] + [(s0 + round((s1 - s0) * k / 12), dc(f"crop_{k:02d}.png")) for k in range(1, 13)]
+    screen2d("sh26", seq, zoom=((1, 1.0), (n, 1.04)))
+    return n
+
+
+@shot
+def sh27():
+    """Me and my bestie, Dale. - the post: her and Dale's grinning head, "Me and my bestie, Dale", hearts."""
+    n = frames_of("sh27")
+    screen2d("sh27", [(1, dc("post.png"))], zoom=((1, 1.0), (n, 1.07)), pan=((1, 0.5, 0.45), (n, 0.5, 0.42)))
     return n
