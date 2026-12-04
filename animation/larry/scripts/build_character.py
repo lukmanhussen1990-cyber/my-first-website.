@@ -226,10 +226,39 @@ SPECS = {
         eye_mat="brown.mhmat",
         tint={"worksuit": (0.93, 0.93, 0.92)},
     ),
+    # ---------------------------------------------------------------- episode 26 (Photobomb): your girlfriend, at the
+    # user's request "cute Korean, modern outfit". targets = extra MakeHuman face targets (name, weight): a little
+    # bigger eyes, a rounder face, a small chin and nose - kept subtle.
+    "gf_kr": dict(          # long dark hair with bangs, white off-shoulder top, light denim shorts, white sneakers
+        phenotype=dict(gender=0.0, age=0.5, muscle=0.42, weight=0.42, height=0.5, proportions=0.65,
+                       race={"asian": 0.92, "caucasian": 0.08, "african": 0.0}),            # (age 0.5 = 25 years)
+        skin="young_asian_female.mhmat", hair="elvs_katherine_hair.mhclo", eyelashes="eyelashes02.mhclo",
+        eyebrows="mindfront_eyebrows_04.mhclo", post="fringe_up",
+        clothes=["punkduck_off-shoulder_long-sleeve_top.mhclo", "cortu_jeans_shorts.mhclo", "shoes05.mhclo"],
+        tint={"katherine": (0.016, 0.012, 0.01), "eyebrows": (0.07, 0.05, 0.04), "jeans_shorts": (0.55, 0.68, 0.86)},
+        mat_tweak={"katherine": dict(roughness=0.48, specular=0.3, alpha_sharpen=(0.25, 2.5)),
+                   "body": dict(group={"colorMixIn": (0.98, 0.72, 0.6, 1.0), "colorMixInStrength": 0.12})},
+        targets=[("r-eye-scale-incr", 0.38), ("l-eye-scale-incr", 0.38), ("head-round", 0.3),
+                 ("chin-width-decr", 0.2), ("chin-height-decr", 0.15), ("nose-scale-horiz-decr", 0.2),
+                 ("nose-scale-vert-decr", 0.15)],
+    ),
+    "gf_kr_b": dict(        # bob with bangs, white crop top under a long soft-pink cardigan, wide light jeans, sneakers
+        phenotype=dict(gender=0.0, age=0.5, muscle=0.42, weight=0.42, height=0.5, proportions=0.65,
+                       race={"asian": 0.92, "caucasian": 0.08, "african": 0.0}),
+        skin="young_asian_female.mhmat", hair="elvs_witchy_lil_bob.mhclo", eyelashes="eyelashes02.mhclo",
+        clothes=["punkduck_high_neck_crop_top.mhclo", "mindfront_cardigan_long_open_front.mhclo",
+                 "toigo_wool_pants.mhclo", "shoes05.mhclo"],
+        tint={"witchy_lil_bob": (0.035, 0.026, 0.02), "cardigan": (0.98, 0.72, 0.78), "wool_pants": (0.58, 0.7, 0.88),
+              "high_neck_crop": (0.96, 0.96, 0.95)},
+        targets=[("r-eye-scale-incr", 0.25), ("l-eye-scale-incr", 0.25), ("head-round", 0.3),
+                 ("chin-width-decr", 0.2), ("chin-height-decr", 0.15), ("nose-scale-horiz-decr", 0.2),
+                 ("nose-scale-vert-decr", 0.15)],
+    ),
 }
 # ---------------------------------------------------------------- episode 24 (Dale can't wipe his own butt): the same
 # characters with their trousers down round the ankles (see pants_down below) - nothing else changes
 SPECS["dale_ref_down"] = dict(SPECS["dale_ref"], post="pants_down", pants="casualsuit05")
+SPECS["dale_ref_beach"] = dict(SPECS["dale_ref"], post="thong", clothes=["elvs_ladies_sunglass1.mhclo"])   # (ep26)
 SPECS["larry_down"] = dict(SPECS["larry"], post="pants_down", pants="wool_pants", top="polo_shirt")
 
 
@@ -258,6 +287,10 @@ human_info = HumanService._create_default_human_info_dict()
 human_info.update(BASE)
 if spec.get("eyebrows"):
     human_info["eyebrows"] = spec["eyebrows"]
+if spec.get("eyelashes"):
+    human_info["eyelashes"] = spec["eyelashes"]
+if spec.get("targets"):
+    human_info["targets"] = [{"target": t, "value": v} for t, v in spec["targets"]]
 human_info["name"] = NAME
 human_info["phenotype"] = spec["phenotype"]
 human_info["skin_mhmat"] = spec["skin"]
@@ -336,6 +369,39 @@ for o in bpy.data.objects:
             for m in o.data.materials:
                 if m and m.use_nodes:
                     tint_material(m, rgb)
+
+# material tweaks after tinting: {fragment: dict(roughness=, specular=, alpha_sharpen=(cut, gain), group={input: value})}.
+# group sets inputs on the material's node group (the MPFB skin: colorMixIn / colorMixInStrength warm it). alpha_sharpen
+# remaps the alpha to clamp((a - cut) * gain): faint strand tips (a grey haze over the neck) drop out, strands stay.
+for o in bpy.data.objects:
+    if o.type != "MESH":
+        continue
+    for frag, tw in spec.get("mat_tweak", {}).items():
+        if frag not in o.name.lower():
+            continue
+        for m in o.data.materials:
+            if m and m.use_nodes and "group" in tw:                 # inputs of the material's node group (the skin)
+                for n in m.node_tree.nodes:
+                    if n.type == "GROUP":
+                        for k, v in tw["group"].items():
+                            if k in n.inputs:
+                                n.inputs[k].default_value = v
+            b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m and m.use_nodes else None
+            if b is None:
+                print("MAT_TWEAK", m.name if m else None, tw); continue
+            if "roughness" in tw:
+                b.inputs["Roughness"].default_value = tw["roughness"]
+            if "specular" in tw:
+                b.inputs["Specular IOR Level"].default_value = tw["specular"]
+            if "alpha_sharpen" in tw and b.inputs["Alpha"].links:
+                nt = m.node_tree; src = b.inputs["Alpha"].links[0].from_socket
+                cut, gain = tw["alpha_sharpen"]
+                sub = nt.nodes.new("ShaderNodeMath"); sub.operation = "SUBTRACT"; sub.inputs[1].default_value = cut
+                mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = gain
+                mul.use_clamp = True
+                nt.links.new(src, sub.inputs[0]); nt.links.new(sub.outputs[0], mul.inputs[0])
+                nt.links.new(mul.outputs[0], b.inputs["Alpha"])
+            print("MAT_TWEAK", m.name, tw)
 
 # glasses: make lenses clear
 for o in bpy.data.objects:
@@ -618,9 +684,123 @@ def pants_down(rig, spec):
           "verts", "crotch", round(crotch_z, 3), "shoe_top", round(shoe_top, 3))
 
 
+# ---------------------------------------------------------------- fringe up (episode 26)
+def fringe_up(spec):
+    """Shorten a fringe that hangs over the eyes (elvs_katherine_hair): the hair in front of the forehead, between
+    the brow ends, is squeezed upward so its lowest strands just reach the brows; its top stays put and the
+    side locks are untouched (a soft blend at the edges, no tear). Eyes and brows stay visible for expressions."""
+    hair = next(o for o in bpy.data.objects if o.type == "MESH" and "hair" in o.name.lower())
+    brows = next(o for o in bpy.data.objects if o.type == "MESH" and "eyebrow" in o.name.lower())
+    bv = [brows.matrix_world @ v.co for v in brows.data.vertices]
+    b_top = max(v.z for v in bv); b_front = min(v.y for v in bv); b_half = max(abs(v.x) for v in bv)
+    M = hair.matrix_world; Mi = M.inverted()
+    pts = [M @ v.co for v in hair.data.vertices]
+
+    def smooth(a, b, x):                     # 0 at a, 1 at b
+        t = max(0.0, min(1.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+    z_top = b_top + 0.06
+    w = [smooth(b_half + 0.012, b_half - 0.004, abs(p.x)) * smooth(b_front + 0.035, b_front + 0.02, p.y)
+         * smooth(b_top - 0.1, b_top - 0.085, p.z) * (1.0 if p.z < z_top else 0.0) for p in pts]
+    fr = [p.z for p, k in zip(pts, w) if k > 0.5]
+    if not fr:
+        print("FRINGE_NONE"); return
+    z_min = min(fr)
+    end = b_top + 0.002                      # (the lowest strands just reach the brows: soft, eyes clear)
+    if z_min >= end:
+        print("FRINGE_ALREADY_UP", round(z_min - b_top, 3)); return
+    k = (z_top - end) / (z_top - z_min)
+    keys = hair.data.shape_keys.key_blocks if hair.data.shape_keys else []
+    moved = 0
+    for i, (p, wt) in enumerate(zip(pts, w)):
+        if wt <= 0.0:
+            continue
+        q = p.copy(); q.z = p.z + wt * ((z_top - (z_top - p.z) * k) - p.z)
+        co = Mi @ q
+        hair.data.vertices[i].co = co
+        for kb in keys:
+            kb.data[i].co = co
+        moved += 1
+    print("FRINGE_UP", hair.name, "verts", moved, "lowest", round(z_min - b_top, 3), "->", round(end - b_top, 3))
+
+
+# ---------------------------------------------------------------- tiny pink thong (episode 26)
+def thong(rig, spec):
+    """A tiny pink thong (Dale at the beach): a new object '<name>.thong' made from the body's own hip faces - a
+    thin low waistband right round the hips, a small front pouch narrowing into the crotch, and a thin strip up the
+    back (lost between the cheeks, which is the joke) with a little T at the top - pushed a few millimetres out,
+    shiny hot pink. The character wears nothing else (no clothes in the recipe), so nothing masks the body."""
+    import bmesh
+    import numpy as np
+    B = rig.data.bones
+    hip_z, knee_z = B["LeftUpLeg"].head_local.z, B["LeftLeg"].head_local.z
+    body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith(".body"))
+    nb = len(body.data.vertices)
+    skd = body.data.shape_keys
+    base = np.empty(nb * 3, np.float32); skd.reference_key.data.foreach_get("co", base); base = base.reshape(-1, 3)
+    BCO = base.copy()
+    for kb in skd.key_blocks:                     # (the character's shape: the basis plus its phenotype keys)
+        if kb == skd.reference_key or kb.value == 0 or kb.mute:
+            continue
+        kc = np.empty(nb * 3, np.float32); kb.data.foreach_get("co", kc)
+        BCO += kb.value * (kc.reshape(-1, 3) - base)
+    bodyg = body.vertex_groups.get("body")
+    real = np.array([bodyg is None or any(g.group == bodyg.index and g.weight > 0.5 for g in v.groups)
+                     for v in body.data.vertices])
+    X, Y, Z = BCO[:, 0], BCO[:, 1], BCO[:, 2]
+    mid = real & (np.abs(X) < 0.015) & (Z > knee_z) & (Z < hip_z)
+    crotch_z = float(Z[mid].min()) if mid.any() else hip_z - 0.08
+    ring = real & (np.abs(Z - hip_z) < 0.03)
+    cy = float(Y[ring].mean())
+    band_z = hip_z + 0.03
+    span = band_z - crotch_z
+
+    def inside(c):
+        x, y, z = c
+        if abs(z - band_z) < 0.009:                                        # waistband, right round
+            return True
+        if z > band_z or z < crotch_z - 0.03:
+            return False
+        if abs(x) < 0.02 and z < crotch_z + 0.035:                         # under, front to back
+            return True
+        t = (z - crotch_z) / span
+        if y < cy:                                                         # front pouch: a narrowing triangle
+            return abs(x) < 0.02 + 0.06 * max(0.0, t) ** 1.3
+        return abs(x) < 0.011 + (0.028 * (z - (band_z - 0.045)) / 0.045 if z > band_z - 0.045 else 0.0)
+    th = body.copy(); th.data = body.data.copy()
+    th.name = th.data.name = f"{NAME}.thong"
+    for c in body.users_collection:
+        c.objects.link(th)
+    th.shape_key_clear()
+    th.data.vertices.foreach_set("co", BCO.ravel())
+    th.modifiers.clear()
+    am = th.modifiers.new("Armature", "ARMATURE"); am.object = rig
+    bm = bmesh.new(); bm.from_mesh(th.data); bm.verts.ensure_lookup_table()
+    keepf = [f for f in bm.faces if all(real[v.index] for v in f.verts) and inside(f.calc_center_median())]
+    keepv = {v.index for f in keepf for v in f.verts}
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in set(keepf)], context="FACES_ONLY")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keepv], context="VERTS")
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * 0.0045
+    for f in bm.faces:
+        f.smooth = True
+    bm.to_mesh(th.data); bm.free()
+    pink = bpy.data.materials.new(f"{NAME}.thong"); pink.use_nodes = True
+    pb = pink.node_tree.nodes["Principled BSDF"]
+    pb.inputs["Base Color"].default_value = (1.0, 0.16, 0.5, 1); pb.inputs["Roughness"].default_value = 0.32
+    pb.inputs["Coat Weight"].default_value = 0.4
+    th.data.materials.clear(); th.data.materials.append(pink)
+    th.modifiers.new("Subdivision", "SUBSURF").levels = 0
+    print("THONG", NAME, "faces", len(th.data.polygons), "crotch", round(crotch_z, 3), "band", round(band_z, 3))
+
+
 if spec.get("post") == "pants_down":
     import math
     pants_down(rig, spec)
+if spec.get("post") == "fringe_up":
+    fringe_up(spec)
+if spec.get("post") == "thong":
+    thong(rig, spec)
 
 rig["char_name"] = NAME
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
