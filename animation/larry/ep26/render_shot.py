@@ -64,22 +64,14 @@ else:
         for f in range(max(fz + 1, sc.frame_start), end + 1):
             shutil.copyfile(src, os.path.join(OUTD, NAME, f"f_{f:04d}.png"))
 post = getattr(shots, "POST", {}).get(NAME)
-if post and MODE != "blend":                     # the phone's overlay and flash, over the rendered frames
-    import glob
-    from PIL import Image
-    pngs = sorted(glob.glob(os.path.join(OUTD, f"{NAME}_p*.png"))) if MODE == "preview" else \
-        sorted(glob.glob(os.path.join(OUTD, NAME, "f_*.png")))
-    ui = Image.open(post["ui"]).convert("RGBA") if post.get("ui") else None
-    fl = post.get("flash")
-    for pth in pngs:
-        f = int(pth.rsplit("_p" if MODE == "preview" else "f_", 1)[1].split(".")[0])
-        im = Image.open(pth).convert("RGBA")
-        if fl:
-            f0, nw, fade = fl
-            a = 1.0 if f0 <= f < f0 + nw else max(0.0, 1.0 - (f - f0 - nw + 1) / (fade + 1)) if f >= f0 + nw else 0.0
-            if a > 0:
-                im = Image.blend(im, Image.new("RGBA", im.size, (255, 255, 255, 255)), a)
-        if ui:
-            im.alpha_composite(ui.resize(im.size, Image.LANCZOS))
-        im.convert("RGB").save(pth)
+if post and MODE not in ("blend", "motion"):     # the phone's overlay and flash, over the rendered frames (Pillow:
+    import json, subprocess                      # system Python, outside Blender)
+    pj = os.path.join(OUTD, f"{NAME}_post.json")
+    rng = (1, 99999) if MODE == "preview" else (sc.frame_start, end if MODE in ("fast", "full") else sc.frame_end)
+    json.dump({"name": NAME, "mode": MODE, "outd": OUTD, "range": rng, **post}, open(pj, "w"))
+    r = subprocess.run(["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "post_fx.py"), pj],
+                       capture_output=True, text=True)
+    print(r.stdout, r.stderr)
+    if r.returncode:
+        raise SystemExit("post_fx failed")
 print(f"SHOT_DONE {NAME} frames={n} secs={time.time() - t0:.1f}")

@@ -319,7 +319,7 @@ def sink(ch, keys):
         ch.rig.location.z = z; ch.rig.keyframe_insert("location", index=2, frame=f)
 
 
-def couple_selfie(y_loc, rot_z, gap=0.42, name="cs", her_pose=True, pov=False):
+def couple_selfie(y_loc, rot_z, gap=0.42, name="cs", her_pose=True, pov=False, high=0.0):
     """You and her side by side (you on the left as the phone sees you), facing the phone you hold up in your right
     hand at arm's length, a little above your eyes, screen to you both; her head tips onto your shoulder, her right
     hand on your chest, her left up by her cheek. rot_z: the way you both face (0 = -Y).
@@ -337,7 +337,7 @@ def couple_selfie(y_loc, rot_z, gap=0.42, name="cs", her_pose=True, pov=False):
     ey, eg = eye(y), eye(g)
     mid = (ey + eg) * 0.5
     shp = y.world("RightArm")
-    want = mid + R * 0.14 + F * 0.5 + Vector((0, 0, 0.08))           # in front of the faces, a little high
+    want = mid + R * 0.14 + F * 0.5 + Vector((0, 0, 0.08 + high))    # in front of the faces, a little high
     dv = want - shp
     pl = shp + dv.normalized() * min(dv.length, 0.6)                 # (within arm's reach)
     if pov:                                                           # (the lens: arm's length plus the phone,
@@ -543,7 +543,8 @@ RW, RD, RH = rooms.W, rooms.D, rooms.H
 MIR = Vector((-RW / 2 + 0.035, -1.4, 1.15))        # the big mirror on the left wall (faces +X), 0.9 x 2.0
 MIR_SIZE = (0.9, 2.0)
 MIR2 = Vector((-RW / 2 + 0.03, 1.25, 1.55))         # a small round mirror past the wardrobe
-LOCK = Vector((-rooms.DOOR_W + 0.1, 0.031, 1.2))    # the deadbolt's thumb-turn, door-local (the room side is +y)
+BOLT_Z = 1.3                                        # the barrel bolt on the door (door-local; the room side is +y)
+BOLT_OPEN, BOLT_SHUT = -rooms.DOOR_W + 0.15, -rooms.DOOR_W + 0.08   # its knob's x, unlocked / locked
 WIN_CY = 0.5 * (rooms.WIN[0] + rooms.WIN[1])
 
 
@@ -594,6 +595,89 @@ def mirror_rt():
             o.visible_glossy = False
 
 
+def barrel_bolt(hinge):
+    """A brass barrel bolt on the room side of the door by its edge: plate, two straps, the keeper on the frame and
+    the sliding bolt (empty 'ep26_bolt' at its knob, slides along door-local x). Returns (bolt, knob ball empty)."""
+    brass = nb._mat("brass", lambda: mat_flat("nb_brass", (0.8, 0.62, 0.25), metal=1.0, rough=0.25))
+    dw = rooms.DOOR_W
+
+    def kid(o, par=hinge):
+        o.parent = par
+        return o
+    kid(box("ep26_boltplate", (0.205, 0.004, 0.045), (-dw + 0.1125, 0.0245, BOLT_Z), brass, bevel=0.0015))
+    for k, x in enumerate((0.035, 0.19)):
+        kid(box(f"ep26_boltstrap{k}", (0.022, 0.024, 0.028), (-dw + x, 0.035, BOLT_Z), brass, bevel=0.003))
+    kid(box("ep26_boltkeeper", (0.035, 0.03, 0.04), (-dw - 0.03, 0.035, BOLT_Z), brass, bevel=0.004))
+    bolt = kid(empty("ep26_bolt", (BOLT_OPEN, 0.035, BOLT_Z)))
+    kid(cylinder("ep26_boltrod", 0.0075, 0.19, (-0.04, 0, 0), brass, rot=(0, 90, 0), verts=20), bolt)
+    kid(cylinder("ep26_boltstem", 0.0055, 0.034, (0, 0.017, 0), brass, rot=(90, 0, 0), verts=16), bolt)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, location=(0, 0.036, 0), segments=20, ring_count=10)
+    ball = bpy.context.object; ball.name = "ep26_boltball"; ball.data.materials.append(brass)
+    bpy.ops.object.shade_smooth(); kid(ball, bolt)
+    knob = kid(empty("ep26_boltknob", (0, 0.036, 0)), bolt)
+    return bolt, knob
+
+
+def palm_axis(ch, side, f):
+    """The hand bone's local axis that points out of the palm (the side its fingers curl to), at frame f."""
+    _update(f)
+    mw = ch.rig.matrix_world; pb = ch.rig.pose.bones[f"{side}Hand"]
+    m = mw.to_3x3() @ pb.matrix.to_3x3()
+    yv = m.col[1].normalized()
+    v = (mw @ ch.rig.pose.bones[f"{side}HandFinger1"].tail) - (mw @ pb.tail)
+    v -= yv * v.dot(yv)
+    ax = {"TRACK_X": m.col[0], "TRACK_NEGATIVE_X": -m.col[0], "TRACK_Z": m.col[2], "TRACK_NEGATIVE_Z": -m.col[2]}
+    return max(ax, key=lambda k: ax[k].normalized().dot(v.normalized()))
+
+
+def hand_frame(ch, side, f, knuckles, thumb, parent, name):
+    """Turn the hand (COPY_ROTATION from an empty riding on `parent`) so that, in its pose at frame f, its knuckles
+    (the finger base bone) point along `knuckles` and its thumb lies toward `thumb` (world directions). (This rig's
+    fingers run along the hand bone's -X, so aiming the hand bone itself doesn't aim the fingers.)"""
+    _update(f)
+    mw = ch.rig.matrix_world; pbs = ch.rig.pose.bones
+    hm = (mw.to_3x3() @ pbs[f"{side}Hand"].matrix.to_3x3()).normalized()
+    a_w = (mw.to_3x3() @ pbs[f"{side}FingerBase"].matrix.to_3x3()).col[1]
+    b_w = (mw @ pbs[f"{side[0]}Thumb"].tail) - (mw @ pbs[f"{side}FingerBase"].head)
+
+    def frame(a, b):
+        a = a.normalized(); b = (b - a * b.dot(a)).normalized()
+        return Matrix((a, b, a.cross(b))).transposed()
+    want = frame(Vector(knuckles), Vector(thumb)) @ frame(hm.transposed() @ a_w, hm.transposed() @ b_w).transposed()
+    o = empty(name, (0, 0, 0)); o.parent = parent
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = (parent.matrix_world.to_3x3().normalized().inverted() @ want).to_quaternion()
+    c = pbs[f"{side}Hand"].constraints.new("COPY_ROTATION"); c.target = o
+    return o
+
+
+def hollow(ch, side, f):
+    """The hollow of a closed hand, where a held knob sits: between the knuckles, the curled fingertips and the
+    thumb tip (at frame f)."""
+    _update(f)
+    mw = ch.rig.matrix_world; pb = ch.rig.pose.bones
+    pts = (mw @ pb[f"{side}FingerBase"].head, mw @ pb[f"{side}HandFinger1"].tail, mw @ pb[f"{side[0]}Thumb"].tail)
+    return sum(pts, Vector()) / 3.0
+
+
+def mirror_unlit():
+    """Light linking: no light falls on the mirror glass (lit directly, a perfect mirror shows every area light as a
+    white panel; its picture is all reflection anyway). Call after the shot's last light."""
+    coll = bpy.data.collections.get("ep26_glass") or bpy.data.collections.new("ep26_glass")
+    for nm in ("ep26_mirror", "ep26_mirror2"):
+        o = bpy.data.objects.get(nm)
+        if o and o.name not in coll.objects:
+            coll.objects.link(o)
+    for co in coll.collection_objects:
+        co.light_linking.link_state = "EXCLUDE"
+    lamp = bpy.data.objects.get("rm_ceillamp")                       # (its glowing disc reads as a white glitch
+    if lamp:                                                          # in the glass)
+        lamp.hide_probe_plane = True
+    for o in bpy.data.objects:
+        if o.type == "LIGHT":
+            o.light_linking.receiver_collection = coll
+
+
 def your_bedroom(curtains_shut=True, f_shut=None, mirrors=True, covered=False, sheet=None, beam=False):
     """Your bedroom by day (rooms.bedroom "yours") with a deadbolt on the door, pleated curtains (shut, or shutting
     over f_shut = (f0, f1)), the full-length mirror on the left wall and a small round one past the wardrobe
@@ -605,11 +689,7 @@ def your_bedroom(curtains_shut=True, f_shut=None, mirrors=True, covered=False, s
         if o:
             bpy.data.objects.remove(o, do_unlink=True)
     hinge = info["door"]
-    brass = nb._mat("brass", lambda: mat_flat("nb_brass", (0.8, 0.62, 0.25), metal=1.0, rough=0.25))
-    plate = cylinder("ep26_lockplate", 0.034, 0.006, (0, 0, 0), brass, rot=(90, 0, 0), verts=24)
-    plate.parent = hinge; plate.location = LOCK - Vector((0, 0.006, 0))
-    turn = empty("ep26_thumbturn", (0, 0, 0)); turn.parent = hinge; turn.location = LOCK; turn.rotation_mode = "XYZ"
-    box("ep26_thumbbar", (0.016, 0.014, 0.05), (0, 0, 0), brass, bevel=0.004).parent = turn
+    bolt, knob = barrel_bolt(hinge)
     y0, y1 = rooms.WIN[0], rooms.WIN[1]
     cr, er = curtain("ep26_curtR", y0 - 0.5, 1)       # (y0 - 0.5 -> grows +Y)
     cl, el = curtain("ep26_curtL", y1 + 0.5, -1)
@@ -643,7 +723,7 @@ def your_bedroom(curtains_shut=True, f_shut=None, mirrors=True, covered=False, s
             towel("ep26_towel2", MIR2, (0.62, 0.7), (0.9, 0.9, 0.88))
         if covered and sheet is None:
             towel("ep26_sheet", MIR + Vector((0.03, 0, 0.0)), (1.06, 2.14), (0.95, 0.95, 0.97), folds=7)
-    info.update({"lock": turn, "curtains": (cr, cl), "edges": (er, el), "sun": sun_l})
+    info.update({"bolt": bolt, "knob": knob, "curtains": (cr, cl), "edges": (er, el), "sun": sun_l})
     return info
 
 
@@ -671,33 +751,39 @@ def towel(name, center, size, rgb, folds=4):
 
 @shot
 def sh06():
-    """So you lock the door - close on the inside of your bedroom door: your hand comes in and turns the deadbolt -
-    clack - and you give the knob a test tug."""
+    """So you lock the door - close on the inside of your bedroom door: your hand comes in, takes the knob of the
+    brass barrel bolt and slides it home into the keeper - clack."""
     n = frames_of("sh06")
     info = your_bedroom(curtains_shut=False, mirrors=False)
-    hinge = info["door"]; turn = info["lock"]
+    bolt, knob = info["bolt"], info["knob"]
+    fs0, fs1 = 10, 15
+    for f, x in ((1, BOLT_OPEN), (fs0, BOLT_OPEN), (fs1, BOLT_SHUT)):
+        bolt.location.x = x; bolt.keyframe_insert("location", index=0, frame=f)
     _update()
-    lk = turn.matrix_world.translation.copy()
-    y = you((lk.x + 0.52, -RD / 2 + 0.5, 0.0), rot_z=10.0)
+    kp = knob.matrix_world.translation.copy()
+    y = you((kp.x + 0.42, -RD / 2 + 0.5, 0.0), rot_z=10.0)
     pose(y, merge(STAND, {"lowerneck": {"rx": 14}}))
     floor_feet(y)
-    ft0, ft1 = 9, 16
-    t = empty("lockhand", lk + Vector((0.035, 0.075, -0.07)))
-    key_obj(t, 1, lk + Vector((0.2, 0.25, -0.35))); key_obj(t, 6, lk + Vector((0.035, 0.075, -0.07)))
-    key_obj(t, n, lk + Vector((0.035, 0.075, -0.07)))
-    pole = empty("lockpole", y.world("RightArm") + Vector((-0.1, 0.2, -0.5)))
+    fg = 8                                                            # the hand closes on the knob
+    t = empty("lockhand", (0, 0, 0)); t.parent = bolt                 # the wrist target rides on the bolt
+    t.location = (0.06, 0.03, 0.04)
+    pole = empty("lockpole", y.world("RightArm") + Vector((0.05, 0.2, -0.5)))
     c = y.ik("RightForeArm", t, chain=2, pole=pole); c.pole_angle = math.radians(-90)
-    aim = empty("lockaim", lk + Vector((-0.05, 0.02, 0.04)))
-    hc = y.rig.pose.bones["RightHand"].constraints.new("DAMPED_TRACK"); hc.target = aim; hc.track_axis = "TRACK_Y"
-    key_obj(aim, ft0, lk + Vector((-0.05, 0.02, 0.04))); key_obj(aim, ft1, lk + Vector((-0.06, 0.02, -0.04)))
-    fingers(y, "Right", [(1, 20, 10), (6, 72, 40)])
-    for f, a in ((1, 0), (ft0, 0), (ft1, 90)):
-        turn.rotation_euler = (0, math.radians(a), 0); turn.keyframe_insert("rotation_euler", frame=f)
+    fingers(y, "Right", [(1, 12, 8), (fg - 3, 12, 8), (fg, 105, 60)])
+    hand_frame(y, "Right", fg + 1, Vector((-1.0, 0.0, -0.3)), Vector((0.0, -1.0, -0.3)), bolt, "lockori")
+    inv = bolt.matrix_world.to_3x3().inverted()
+    for _ in range(4):                                                # put the hand's hollow on the knob
+        err = knob.matrix_world.translation - hollow(y, "Right", fg + 1)
+        t.location = t.location + inv @ err
+    print("SH06_GRIP_ERR", round(err.length, 4))
+    gp = t.location.copy()
+    key_obj(t, 1, gp + inv @ Vector((0.22, 0.3, -0.32))); key_obj(t, fg - 2, gp); key_obj(t, n, gp)
     face(y, 1, FIRM)
-    cp = lk + Vector((-0.36, 0.46, 0.12))
-    cam = Cam(lens=38, loc=tuple(cp), target=tuple(lk + Vector((0.06, 0, -0.06))))
-    cam.key(1, loc=tuple(cp), target=tuple(lk + Vector((0.06, 0, -0.06))))
-    cam.key(n, loc=tuple(cp + Vector((0.03, -0.06, 0))), target=tuple(lk + Vector((0.05, 0, -0.05))))
+    mid = kp + Vector((-0.035, 0, 0))
+    cp = mid + Vector((-0.3, 0.5, 0.1))
+    cam = Cam(lens=40, loc=tuple(cp), target=tuple(mid + Vector((0.05, 0, -0.04))))
+    cam.key(1, loc=tuple(cp), target=tuple(mid + Vector((0.05, 0, -0.04))))
+    cam.key(n, loc=tuple(cp + Vector((0.03, -0.05, 0))), target=tuple(mid + Vector((0.02, 0, -0.04))))
     face_light(cam, energy=6, size=0.8)
     return n
 
@@ -758,6 +844,7 @@ def sh08():
     handheld(cam, n, amp=0.002, seed=8)
     ui_overlay(cam)
     face_light(cam, energy=6, size=0.8)
+    mirror_unlit()
     return n
 
 
@@ -809,6 +896,7 @@ def sh09():
     handheld(cam, n, amp=0.0015, seed=9)
     ui_overlay(cam)
     face_light(cam, energy=6, size=0.8)
+    mirror_unlit()
     return n
 
 
@@ -818,6 +906,7 @@ def sh10():
     sheet up over the big one and it drops down over the glass."""
     n = frames_of("sh10")
     your_bedroom(curtains_shut=True, covered=True, sheet=True)
+    mirror_rt()
     f_up, f_drop = 10, 22
     sh = towel("ep26_sheet", MIR + Vector((0.03, 0, 0.0)), (1.06, 2.14), (0.95, 0.95, 0.97), folds=7)
     top = sh.location.copy()
@@ -841,30 +930,35 @@ def sh10():
     cam = Cam(lens=24, loc=tuple(cp), target=tuple(tg))
     cam.key(1, loc=tuple(cp), target=tuple(tg)); cam.key(n, loc=tuple(cp + Vector((-0.15, 0.05, 0))), target=tuple(tg))
     face_light(cam, energy=6, size=1.0)
+    mirror_unlit()
     return n
 
 
 @shot
 def sh11():
-    """except Dale was hanging from the ceiling the whole time. - you two pose for the selfie in front of the covered
-    mirror; the camera tilts up: Dale is spread flat on the ceiling right above you, face down, grinning."""
+    """except Dale was hanging from the ceiling the whole time. - you two pose for a high selfie in front of the
+    covered mirror (framed tight, the ceiling out of frame); the camera cranes down and tilts up past the phone:
+    Dale is spread flat on the ceiling right above you, face down, grinning at us."""
     n = frames_of("sh11")
     your_bedroom(curtains_shut=True, covered=True)
-    y, g, ph, pl, faces = couple_selfie((MIR.x + 1.55, MIR.y - 0.21, 0.0), 90.0)
+    y, g, ph, pl, faces = couple_selfie((MIR.x + 1.3, MIR.y - 0.21, 0.0), 90.0, high=0.3)
     face(y, 1, CHEESE); face(g, 1, SWEET)
     look_keys(y, ph, [(1, 1.0)]); look_keys(g, ph, [(1, 1.0)])
     _update()
     mid = (y.world("Head") + g.world("Head")) * 0.5
     d = dale((mid.x, mid.y, RH - 0.3), rot_z=90.0)
-    pose_dale_ceiling(d, mid.x + 0.15, mid.y)
+    pose_dale_ceiling(d, mid.x + 0.1, mid.y)
     face(d, 1, CREEPY_SMILE); face(d, n, dict(CREEPY_SMILE, eyeWideLeft=0.5, eyeWideRight=0.5))
-    ft0, ft1 = at("sh11", 22.15), at("sh11", 22.7)
-    c0 = mid + Vector((1.55, -0.25, -0.25))
-    t0 = mid + Vector((0, 0, -0.15)); t1 = Vector((mid.x - 0.25, mid.y, RH - 0.25))
-    cam = Cam(lens=22, loc=tuple(c0), target=tuple(t0))
+    _update()
+    ft0, ft1 = at("sh11", 22.15), at("sh11", 22.75)
+    c0 = mid + Vector((1.25, 0.3, -0.2)); c1 = mid + Vector((1.0, 0.3, -0.45))
+    t0 = mid + Vector((0, 0.05, -0.32)); t1 = eye(d) + Vector((0.05, 0, 0.1))
+    cam = Cam(lens=34, loc=tuple(c0), target=tuple(t0))
     cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(ft0, loc=tuple(c0), target=tuple(t0))
-    cam.key(ft1, loc=tuple(c0 + Vector((0, 0, -0.1))), target=tuple(t1))
-    cam.key(n, loc=tuple(c0 + Vector((-0.08, 0, -0.12))), target=tuple(t1))
+    cam.key(ft1, loc=tuple(c1), target=tuple(t1))
+    cam.key(n, loc=tuple(c1 + Vector((-0.04, 0, -0.03))), target=tuple(t1))
+    cam.cam.data.lens = 34; cam.cam.data.keyframe_insert("lens", frame=ft0)
+    cam.cam.data.lens = 20; cam.cam.data.keyframe_insert("lens", frame=ft1)
     look_keys(d, cam_eye(cam), [(1, 1.0)])
     face_light(cam, energy=6, size=1.0)
     return n
@@ -888,3 +982,196 @@ def pose_dale_ceiling(d, head_x, y):
     d.rig.location.z += (RH - 0.012) - top
     d.rig.location.x += (head_x + 0.1) - front
     _update()
+
+
+# ============================================================================ the beach
+def walk(ch, n, speed=1.0, start=60):
+    """A mocap stroll along the way the character faces (CMU 07_01)."""
+    ch.clip("07_01", **src(n, start, speed=speed, in_place=False))
+
+
+def track_cam(cam, chars, n, off, look_off=(0, 0, 0), every=6):
+    """Key the camera to ride with the characters (their hips' midpoint): at mid + off, aimed at mid + look_off."""
+    for f in sorted(set(list(range(1, n + 1, every)) + [n])):
+        _update(f)
+        m = sum((c.world("Hips") for c in chars), Vector()) / len(chars)
+        cam.key(f, loc=tuple(m + Vector(off)), target=tuple(m + Vector(look_off)), interp="LINEAR")
+
+
+def wave_arms(ch, n, f0=1, every=4, amp=0.12, both=True, name="wave"):
+    """Both arms up over the head, hands waving side to side (IK targets keyed)."""
+    _update(f0)
+    hd = ch.world("Head"); R = right_of(ch); F = fwd_of(ch)
+    for side, s in (("Left", -1), ("Right", 1)) if both else (("Right", 1),):
+        base = hd + R * (s * 0.3) + F * 0.08 + Vector((0, 0, 0.32))
+        t = empty(f"{name}_{ch.name}_{side}", base)
+        for k, f in enumerate(range(f0, n + 1, every)):
+            key_obj(t, f, base + R * (amp if (k + (s > 0)) % 2 else -amp * 0.6))
+        pole = empty(f"{name}pole_{ch.name}_{side}", ch.world(f"{side}Arm") + R * (s * 0.4) + Vector((0, 0, -0.3)) - F * 0.2)
+        c = ch.ik(f"{side}ForeArm", t, chain=2, pole=pole); c.pole_angle = math.radians(-90)
+        fingers(ch, side, [(1, 5, -5)])
+
+
+@shot
+def sh12():
+    """So you take her to the beach instead. - a bright beach: you two stroll along the sand by the turquoise sea,
+    happy at last; the camera tracks with you, low."""
+    n = frames_of("sh12")
+    vc.beach()
+    y = you((-2.2, 3.0, 0.0), rot_z=90.0)
+    g = gf((-2.28, 2.55, 0.0), rot_z=90.0)
+    walk(y, n, speed=0.85, start=60); walk(g, n, speed=0.85, start=78)
+    face(y, 1, SMILE); face(g, 1, SWEET)
+    look_keys(g, y, [(1, 0.6)])
+    cam = Cam(lens=30, loc=(0, 0, 1), target=(0, 0, 1))
+    track_cam(cam, [y, g], n, off=(2.3, -2.1, -0.12), look_off=(0.2, 0.15, 0.1))
+    face_light(cam, energy=10, size=1.2)
+    return n
+
+
+BEACH_X, BEACH_Y = 0.6, 6.6                         # where you two take the beach selfie (the sea behind you at +Y)
+
+
+def beach_pair(name="bp", pov=True):
+    z = vc.beach_z(BEACH_Y, BEACH_X)
+    return couple_selfie((BEACH_X, BEACH_Y, z), 0.0, pov=pov, name=name)
+
+
+@shot
+def sh13():
+    """But Dale is already in the water behind you - the phone's view on the beach: you two beaming, the sea behind;
+    out in the water past her shoulder, Dale - waist deep, sunglasses - waves both arms at the lens."""
+    n = frames_of("sh13")
+    vc.beach()
+    y, g, ph, pl, faces = beach_pair()
+    face(y, 1, CHEESE); face(g, 1, SWEET)
+    cam = pov_cam(pl, faces, lens=18)
+    look_keys(y, cam_eye(cam), [(1, 1.0)]); look_keys(g, cam_eye(cam), [(1, 1.0)])
+    d = dale_beach((BEACH_X + 0.78, BEACH_Y + 7.4, 0.0), rot_z=-5.0)     # (in the gap between your heads)
+    pose(d, STAND)
+    floor_feet(d, z=vc.SEA_Z - 0.98)                                 # (waist deep: the sea hides the rest)
+    wave_arms(d, n, every=4, amp=0.11)
+    face(d, 1, GRIN_WIDE); face(d, n // 2, JAZZ)
+    look_keys(d, cam_eye(cam), [(1, 1.0)])
+    _update()
+    cpos = cam.cam.matrix_world.translation.copy()
+    tg0 = (Vector(faces[0]) + Vector(faces[1])) * 0.5
+    fz0, fz1 = at("sh13", 27.55), at("sh13", 28.25)                  # (the phone zooms in on him)
+    cam.key(1, loc=tuple(cpos), target=tuple(tg0)); cam.key(fz0, loc=tuple(cpos), target=tuple(tg0))
+    cam.key(fz1, loc=tuple(cpos), target=tuple(d.world("Head") + Vector((0, 0, -0.12))))
+    cam.cam.data.lens = 18; cam.cam.data.keyframe_insert("lens", frame=fz0)
+    cam.cam.data.lens = 50; cam.cam.data.keyframe_insert("lens", frame=fz1)
+    handheld(cam, n, amp=0.002, seed=13)
+    ui_overlay(cam)
+    face_light(cam, energy=8, size=0.8)
+    return n
+
+
+@shot
+def sh14():
+    """in a tiny pink thong. - low on the sand, slow motion: Dale wades out of the shallows toward us in nothing but a
+    tiny pink thong and sunglasses, strutting like a lifeguard."""
+    n = frames_of("sh14")
+    vc.beach()
+    x0 = BEACH_X + 1.2
+    d = dale_beach((x0, BEACH_Y + 4.3, 0.0), rot_z=4.0)
+    walk(d, n, speed=0.5, start=70)
+    _update(1); y_a = d.world("Hips").y
+    _update(n); y_b = d.world("Hips").y
+    z_a = vc.beach_z(y_a, x0) - 0.02; z_b = vc.beach_z(y_b, x0) - 0.02
+    for f, z in ((1, z_a), (n, z_b)):                                 # (up the slope out of the water)
+        d.rig.location.z = z; d.rig.keyframe_insert("location", index=2, frame=f)
+    face(d, 1, SMUG); face(d, n - 10, dict(SMUG, browOuterUpLeft=0.9))
+    cam = Cam(lens=32, loc=(0, 0, 1), target=(0, 0, 1))
+    track_cam(cam, [d], n, off=(-0.3, -3.0, -0.5), look_off=(0.0, 0.0, 0.08), every=8)
+    look_keys(d, cam_eye(cam), [(1, 0.8)])
+    face_light(cam, energy=40, size=2.0)
+    return n
+
+
+# ============================================================================ the mountain top
+BENT = merge(STAND, {"root": {"rx": 52}, "lfemur": {"rx": -74, "rz": 0}, "rfemur": {"rx": -74, "rz": 0},
+                     "ltibia": {"rx": 42}, "rtibia": {"rx": 42}, "lfoot": {"rx": 12}, "rfoot": {"rx": 12},
+                     "lowerneck": {"rx": -30}, "upperneck": {"rx": -16}})
+
+
+def hands_on_knees(ch, name="hk"):
+    for side in ("Left", "Right"):
+        _update()
+        F = fwd_of(ch)
+        t = empty(f"{name}_{ch.name}_{side}", ch.world(f"{side}Leg") + F * 0.07 + Vector((0, 0, 0.03)))
+        ch.attach(t, f"{side}UpLeg")
+        ch.ik(f"{side}ForeArm", t, chain=2)
+        fingers(ch, side, [(1, 35, 20)])
+
+
+@shot
+def sh15():
+    """So you hike all day to the top of a mountain, - the top of the trail, a sea of blue peaks behind: you two drag
+    yourselves onto the summit, bent double, hands on knees, gasping and dripping sweat."""
+    n = frames_of("sh15")
+    vc.summit()
+    y = you((-0.3, -1.9, vc.summit_z(-0.3, -1.9)), rot_z=172.0)
+    g = gf((0.25, -2.05, vc.summit_z(0.25, -2.05)), rot_z=192.0)
+    for ch in (y, g):
+        pose(ch, BENT); floor_feet(ch, z=ch.rig.location.z); hands_on_knees(ch)
+    face(y, 1, EXHAUSTED); face(g, 1, dict(EXHAUSTED, browInnerUp=0.9))
+    sweat(y, 4, n, side=1); sweat(g, 8, n, side=-1)
+    _update()
+    mid = (y.world("Head") + g.world("Head")) * 0.5
+    c0 = mid + Vector((1.55, 2.2, 0.1)); c1 = mid + Vector((1.3, 1.85, 0.05))
+    tg = mid + Vector((0.0, 0.0, -0.3))
+    cam = Cam(lens=30, loc=tuple(c0), target=tuple(tg), clip_end=20000)
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    face_light(cam, energy=8, size=1.2)
+    return n
+
+
+def tree_pose(d, top):
+    """Yoga tree pose on a rock: standing on the left leg, the right sole on the inner left thigh (knee out), palms
+    together over the head; eyes shut, a serene little smile."""
+    pose(d, merge(STAND, {"rfemur": {"rx": -35, "rz": 55}, "rtibia": {"rx": 120}, "lowerneck": {"rx": 4}}))
+    floor_feet(d, z=top.z)
+    _update()
+    R = right_of(d); F = fwd_of(d)
+    knee_in = d.world("LeftLeg")
+    ft = empty("tree_foot", knee_in + R * 0.07 + Vector((0, 0, 0.12)) + F * 0.02)
+    pole = empty("tree_knee", d.world("RightUpLeg") + R * 0.7 + F * 0.15 + Vector((0, 0, -0.2)))
+    c = d.ik("RightLeg", ft, chain=2, pole=pole); c.pole_angle = math.radians(-90)
+    hd = d.world("Head")
+    for side, s in (("Left", -1), ("Right", 1)):
+        t = empty(f"tree_hand_{side}", hd + R * (s * 0.035) + Vector((0, 0, 0.36)) + F * 0.02)
+        pole_h = empty(f"tree_elbow_{side}", d.world(f"{side}Arm") + R * (s * 0.5) + Vector((0, 0, 0.1)))
+        ch = d.ik(f"{side}ForeArm", t, chain=2, pole=pole_h); ch.pole_angle = math.radians(-90)
+        aim = empty(f"tree_aim_{side}", hd + Vector((0, 0, 0.7)) + F * 0.02)
+        hc = d.rig.pose.bones[f"{side}Hand"].constraints.new("DAMPED_TRACK"); hc.target = aim; hc.track_axis = "TRACK_Y"
+        fingers(d, side, [(1, 0, 0)])
+
+
+@shot
+def sh16():
+    """except Dale is already up there doing yoga. - the reverse: you two straighten up, panting - and on the flat rock
+    right in front of you Dale stands in a perfect tree pose in his thong, eyes closed, at peace; the camera drifts in."""
+    n = frames_of("sh16")
+    info = vc.summit()
+    top = info["yoga_top"]
+    y = you((-0.3, -1.9, vc.summit_z(-0.3, -1.9)), rot_z=172.0)
+    g = gf((0.25, -2.05, vc.summit_z(0.25, -2.05)), rot_z=192.0)
+    fu = 14
+    for ch in (y, g):
+        pose_seq(ch, [(1, BENT), (fu - 6, BENT), (fu + 4, STAND), (n, STAND)], n)
+        plant_feet(ch, [1, fu - 6, fu + 4, n])
+    face(y, 1, EXHAUSTED); face(y, fu + 4, dict(STUNNED, jawOpen=0.3)); face(g, 1, EXHAUSTED); face(g, fu + 2, STUNNED)
+    d = dale_beach((top.x, top.y, top.z), rot_z=0.0, glasses=False)
+    tree_pose(d, top)
+    face(d, 1, ZEN)
+    _update()
+    look_keys(y, d, [(1, 0.0), (fu, 0.0), (fu + 6, 1.0)]); look_keys(g, d, [(1, 0.0), (fu - 2, 0.0), (fu + 4, 1.0)])
+    dh = d.world("Head")
+    c0 = Vector((-1.75, -3.85, 1.5)); c1 = Vector((-1.45, -3.25, 1.48))
+    t0 = Vector((0.0, 0.0, 1.1)); t1 = Vector((top.x * 0.55, top.y * 0.55, dh.z - 0.6))
+    cam = Cam(lens=27, loc=tuple(c0), target=tuple(t0), clip_end=20000)
+    cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(fu, loc=tuple(c0), target=tuple(t0))
+    cam.key(n, loc=tuple(c1), target=tuple(t1))
+    face_light(cam, energy=8, size=1.2)
+    return n
