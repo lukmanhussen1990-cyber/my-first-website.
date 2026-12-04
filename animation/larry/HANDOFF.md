@@ -245,6 +245,31 @@ Never create a new character or a new tool: costumes and props are scene objects
 - They hate visible glitches (they skipped episode 12 for that): preview everything, check every finished shot.
 - Memory: max 2 Blender workers.
 
+## Sponsorship: Flashloop (standing rules, from December 2026)
+- Paid promo campaign on the user's Instagram (33K+ followers, ~70K average views). Sponsor: Flashloop. Promo code
+  **THEODD**. Referral link: https://links.flashloop.app/JEm44QFm. They gave free generation credits, but we are not
+  required to make the videos with Flashloop: we keep making them with code (Blender + Python).
+- At most **one promo video a day** for now; other videos carry no CTA. Keep the series' style, quality and
+  storytelling: the CTA is short, natural and must not cost retention.
+- **Never claim or imply that our coded animations were made with Flashloop.** Say "make your own animated videos
+  with Flashloop", never "I made this with Flashloop" or "videos like this are made with Flashloop".
+- Disclose it: `#ad` in the caption and Instagram's Paid partnership label.
+- The promo code goes in the caption **and** the pinned comment. Instagram links in captions and comments are not
+  clickable: link in bio, a link sticker in the story, the URL as plain text in the pinned comment.
+- A promotional story or tutorial when required. The first promo video and the tutorial go to Flashloop for approval
+  through Google Drive before posting (the user uploads what we deliver).
+- Review the sponsor's examples before locking the promo format: CTA examples are in the Drive folder
+  116zrwIr87VPjsrKmR02Q1MPHmk_cdZFH and the story example is the Drive file 115HrgELY68qjpkRz8Q8n7NWGJeFowMS7. Google
+  Drive is blocked in this cloud environment and the user declined to allow it, so ask them to send the files here.
+- Pay is per view, not per click: $0.25 per 1,000 eligible views (needs at least 40 % Tier-1 audience), with a
+  minimum of 20K accumulated views per cycle. A cycle ends when Flashloop's creator budget runs out, and a video
+  stops earning when its cycle ends. So hooks and retention come first, the CTA sits where it costs no watch time,
+  and promo videos go out early in a cycle.
+- Provisional promo format (until the examples are reviewed): the story keeps its full length and pacing, then a
+  2.5-3.5 s end tag right after the punchline. The last frame holds, a phone slides up in our style with
+  "Flashloop" and "code THEODD", the narrator says the CTA line (recorded with the episode's VO), and the captions
+  stay in the usual style with FLASHLOOP as the red word.
+
 Everything below is the original reference (episodes 1-9); where it disagrees with the sections above, the sections above win. The code is on branch `claude/character-setup-lineup-4cq7u3` (earlier: `ccr-35ca5e9e-l7qz15`), under `animation/larry/`.
 
 ## What this is
