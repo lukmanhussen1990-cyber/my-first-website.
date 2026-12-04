@@ -1440,6 +1440,9 @@ def sh22():
     dt.hide_render = True; dt.keyframe_insert("hide_render", frame=f_hit + 1)
     vc.pop(fl, f_hit, n)
     z0 = d.rig.location.z
+    fz = next(c for c in d.rig.animation_data.action.fcurves if c.data_path == "location" and c.array_index == 2)
+    while any(k.co.x > f_hit for k in fz.keyframe_points):    # (flamingo_dale's drift keys his height every 12
+        fz.keyframe_points.remove(next(k for k in fz.keyframe_points if k.co.x > f_hit))   # frames: he'd bob back up)
     for f, dz in ((f_hit, 0.0), (f_hit + 3, 0.12), (f_hit + 9, -1.6)):
         d.rig.location.z = z0 + dz; d.rig.keyframe_insert("location", index=2, frame=f)
     d.rig.rotation_mode = "XYZ"
