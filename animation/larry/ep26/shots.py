@@ -297,15 +297,42 @@ def cheek_hand(ch, side="Left", name=None):
     return t
 
 
-def hand_on(ch, side, target_ch, bone, off=(0, 0, 0), name=None):
-    """A hand resting on another character's bone (shoulder, chest): IK to an empty riding that bone."""
+def hand_on(ch, side, target_ch, bone, off=(0, 0, 0), name=None, pole=None, pole_angle=-90.0):
+    """A hand resting on another character's bone (shoulder, chest): IK to an empty riding that bone (pole: where
+    the elbow points, a world point)."""
     _update()
     p = target_ch.world(bone) + Vector(off)
     t = empty(name or f"handon_{ch.name}_{side}", p)
     target_ch.attach(t, bone)
-    ch.ik(f"{side}ForeArm", t, chain=2)
+    if pole is not None:
+        pe = empty(f"{t.name}_pole", tuple(pole))
+        c = ch.ik(f"{side}ForeArm", t, chain=2, pole=pe); c.pole_angle = math.radians(pole_angle)
+    else:
+        ch.ik(f"{side}ForeArm", t, chain=2)
     fingers(ch, side, [(1, 15, 10)])
     return t
+
+
+def skin_front(ch, p, F, R, half=0.04, f=1):
+    """p moved along F onto the front of ch's body or clothes (the outermost vertex within `half` of p, sideways and
+    in height)."""
+    import numpy as np
+    _update(f)
+    dg = bpy.context.evaluated_depsgraph_get()
+    best = None
+    for o in ch.rig.children_recursive:
+        if o.type != "MESH" or o.hide_render:
+            continue
+        oe = o.evaluated_get(dg); me = oe.to_mesh()
+        co = np.empty(len(me.vertices) * 3, dtype=np.float32); me.vertices.foreach_get("co", co)
+        oe.to_mesh_clear()
+        m = np.array(o.matrix_world, dtype=np.float64)
+        rel = co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3] - np.array(p)
+        sel = (np.abs(rel @ np.array(R)) < half) & (np.abs(rel[:, 2]) < half)
+        if sel.any():
+            k = float((rel[sel] @ np.array(F)).max())
+            best = k if best is None else max(best, k)
+    return Vector(p) + F * (best or 0.0)
 
 
 def sink(ch, keys):
@@ -354,7 +381,12 @@ def couple_selfie(y_loc, rot_z, gap=0.42, name="cs", her_pose=True, pov=False, h
         key_phone(ph, 1, pl, mid)
         selfie_grip(y, ph)
     if her_pose:
-        hand_on(g, "Right", y, "Spine1", off=F * 0.12 + R * 0.06 + Vector((0, 0, -0.05)), name=f"{name}_chest")
+        sp = y.world("Spine1")                                        # her palm flat on your chest, fingers up
+        palm = skin_front(y, sp - R * 0.03 + Vector((0, 0, -0.05)), F, R) + F * 0.022   # (toward your shoulder),
+        up = (Vector((0, 0, 0.85)) + R * 0.4 - F * 0.08).normalized()                 # her elbow down
+        hand_on(g, "Right", y, "Spine1", off=palm - up * 0.07 - sp, name=f"{name}_chest",
+                pole=g.world("RightArm") + F * 0.2 + Vector((0, 0, -0.5)), pole_angle=-160.0)
+        hand_frame(g, "Right", 1, up, R - Vector((0, 0, 0.45)), y.rig, f"{name}_chest_ori")
         cheek_hand(g, "Left")
     return y, g, ph, pl, [ey, eg]
 
@@ -1274,21 +1306,32 @@ def sh19():
     your cheek, you beam; the camera drifts in."""
     n = frames_of("sh19")
     vc.island()
-    y, g, ph, pl, faces = couple_selfie((0.3, 0.2, vc.ISLAND_TOP), 0.0, name="is", high=0.22)
+    y, g, ph, pl, faces = couple_selfie((0.3, 0.2, vc.ISLAND_TOP), 0.0, name="is", high=0.1)
     fk = 14
     face(y, 1, CHEESE); face(y, fk + 4, dict(CHEESE, eyeSquintLeft=0.5, eyeSquintRight=0.5))
-    face(g, 1, SWEET); face(g, fk - 3, SWEET); face(g, fk + 2, KISS)
+    face(g, 1, SWEET); face(g, fk - 3, SWEET)
+    face(g, fk + 3, dict(SWEET, eyeBlinkLeft=0.92, eyeBlinkRight=0.92, mouthSmileLeft=0.95, mouthSmileRight=0.95))
     look_keys(y, ph, [(1, 1.0)])
-    look_keys(g, ph, [(1, 1.0), (fk - 4, 1.0), (fk + 2, 0.0)])
-    look_keys(g, y, [(1, 0.0), (fk - 4, 0.0), (fk + 2, 1.0)], lift=-0.05)
+    look_keys(g, ph, [(1, 1.0)])
+    lean_in(g, y, fk - 4, fk + 3, deg=3.5)
     _update()
     mid = (y.world("Head") + g.world("Head")) * 0.5
-    c0 = mid + Vector((-0.95, -2.3, -0.22)); c1 = mid + Vector((-0.78, -1.86, -0.19))
-    tg = mid + Vector((0.0, 0, -0.3))
-    cam = Cam(lens=32, loc=tuple(c0), target=tuple(tg), clip_end=60000)
-    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg + Vector((0, 0, 0.03))))
+    c0 = mid + Vector((0.95, -1.95, -0.12)); c1 = mid + Vector((0.8, -1.6, -0.1))
+    tg = mid + Vector((0.02, 0, -0.18))
+    cam = Cam(lens=35, loc=tuple(c0), target=tuple(tg), clip_end=60000)
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg + Vector((-0.07, 0, 0.03))))
     face_light(cam, energy=10, size=1.2)
     return n
+
+
+def lean_in(g, y, f0, f1, deg=3.5):
+    """She leans her whole body toward you (a small roll about her feet), from frame f0 to f1."""
+    Ry = right_of(y)
+    r0 = tuple(g.rig.rotation_euler)
+    sgn = 1 if Ry.x < 0 else -1                                       # (rig at rot ~0: -Y roll moves the head to -X)
+    for f, k in ((1, 0.0), (f0, 0.0), (f1, 1.0)):
+        g.rig.rotation_euler = (r0[0], r0[1] - math.radians(deg) * k * sgn, r0[2])
+        g.rig.keyframe_insert("rotation_euler", frame=f)
 
 
 @shot
@@ -1375,17 +1418,23 @@ def sh22():
     fingers(y, "Right", [(1, 60, 30), (f_rel, 60, 30), (f_rel + 2, 10, 5)])
     face(y, 1, FIRM); face(y, f_hit + 2, dict(SMUG, mouthSmileLeft=0.6, mouthSmileRight=0.6))
     dt = dart("ep26_dart")
-    dt.rotation_mode = "QUATERNION"; dt.scale = (2.2, 2.2, 2.2)
+    dt.rotation_mode = "QUATERNION"; dt.scale = (1.3, 1.3, 1.3)
     hit = fl.matrix_world.translation + Vector((0, 0, 0.18))
-    for f in range(1, f_rel + 1):                                     # in the hand, then off along a straight line
-        _update(f)
+    for f in range(1, f_rel + 1):                                     # in the hand (cocked up by the ear, tip
+        _update(f)                                                    # forward), then off along a low arc
         p = y.world("RightHand", tail=True) + F * 0.05
         dt.location = p; dt.keyframe_insert("location", frame=f)
-        dt.rotation_quaternion = (hit - p).to_track_quat("Y", "Z"); dt.keyframe_insert("rotation_quaternion", frame=f)
+        aim = (hit - p).normalized()
+        if f < f_rel - 1:
+            aim = (aim + Vector((0, 0, 0.85))).normalized()
+        dt.rotation_quaternion = aim.to_track_quat("Y", "Z"); dt.keyframe_insert("rotation_quaternion", frame=f)
     p_rel = dt.location.copy()
+    arc = lambda u: p_rel.lerp(hit, u) + Vector((0, 0, 0.25 * 4 * u * (1 - u)))
     for f in range(f_rel + 1, f_hit + 1):
         u = (f - f_rel) / (f_hit - f_rel)
-        dt.location = p_rel.lerp(hit, u) + Vector((0, 0, 0.25 * 4 * u * (1 - u))); dt.keyframe_insert("location", frame=f)
+        dt.location = arc(u); dt.keyframe_insert("location", frame=f)
+        tang = (arc(min(1.0, u + 0.05)) - arc(max(0.0, u - 0.05))).normalized()
+        dt.rotation_quaternion = tang.to_track_quat("Y", "Z"); dt.keyframe_insert("rotation_quaternion", frame=f)
     dt.hide_render = False; dt.keyframe_insert("hide_render", frame=f_hit)
     dt.hide_render = True; dt.keyframe_insert("hide_render", frame=f_hit + 1)
     vc.pop(fl, f_hit, n)
@@ -1422,36 +1471,87 @@ def tripod_phone(screens=()):
     return root, ph
 
 
+def fingers2(ch, side, keys):
+    """Keyed finger curl with the two finger bones apart: keys = [(frame, base_deg, tip_deg, thumb_deg)]."""
+    names = (f"{side}FingerBase", f"{side}HandFinger1", f"{side[0]}Thumb")
+    act = ch.rig.animation_data.action if ch.rig.animation_data else None
+    if act:
+        for fc in list(act.fcurves):
+            if any(f'"{nm}"' in fc.data_path for nm in names):
+                act.fcurves.remove(fc)
+    for f, cb, ct, th in keys:
+        for nm, v in zip(names, (cb, ct, th)):
+            pb = ch.rig.pose.bones[nm]; pb.rotation_mode = "XYZ"; pb.rotation_euler = (math.radians(v), 0, 0)
+            pb.keyframe_insert("rotation_euler", frame=max(1, f))
+
+
+def touch(ch, tg, point, nrm, f, near=0.16, gap=0.002, its=4):
+    """Slide the IK target tg so the hand's skin first meets the surface (normal nrm, out of it) right at point, at
+    frame f: the skin vertex furthest into the surface (near the point) is brought onto it, gap in front."""
+    import numpy as np
+    meshes = [o for o in ch.rig.children_recursive if o.type == "MESH" and o.vertex_groups.get("RightFingerBase")]
+    for _ in range(its):
+        _update(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        best = None
+        for o in meshes:
+            oe = o.evaluated_get(dg); me = oe.to_mesh()
+            co = np.empty(len(me.vertices) * 3, dtype=np.float32); me.vertices.foreach_get("co", co)
+            oe.to_mesh_clear()
+            m = np.array(o.matrix_world, dtype=np.float64)
+            pts = co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+            rel = pts - np.array(point)
+            close = np.linalg.norm(rel, axis=1) < near
+            if not close.any():
+                continue
+            depth = -(rel[close] @ np.array(nrm))                         # (into the surface: positive)
+            k = int(np.argmax(depth))
+            if best is None or depth[k] > best[0]:
+                best = (float(depth[k]), Vector(pts[close][k]))
+        if best is None:
+            print("TOUCH: no skin near the point"); return
+        v = best[1]
+        tg.location = tg.location + (point + nrm * gap - v)
+    print("TOUCH depth", round(best[0], 4), "at", tuple(round(c, 3) for c in best[1]))
+
+
 @shot
 def sh23():
-    """set the timer, - close on the phone on its little tripod: your finger comes in and taps the 3-second timer."""
+    """set the timer, - close on the phone on its little tripod (its live view: the empty photo spot): your finger
+    comes in from the right, taps the timer icon at the top of the screen, and the countdown starts."""
     n = frames_of("sh23")
     vc.island()
-    root, ph = tripod_phone([(dc("screen_live.png"), 1, n)])
+    ft = 9
+    root, ph = tripod_phone([(dc("screen_live_empty.png"), 1, ft), (dc("screen_live_empty_3.png"), ft + 1, n)])
     _update()
     pm = ph.matrix_world
-    tap = pm @ Vector((0.0, 0.006, -0.045))                           # (the shutter button on the screen, -Y side)
-    y = you((TRIPOD.x + 0.25, TRIPOD.y - 0.55, isle_z(TRIPOD.x, TRIPOD.y)), rot_z=-8.0)
-    pose(y, merge(STAND, {"lowerneck": {"rx": 18}}))
-    floor_feet(y, z=isle_z(TRIPOD.x, TRIPOD.y))
-    ft = 9
-    tg = empty("tap", tap + Vector((0.0, -0.06, -0.02)))
-    pole = empty("tap_pole", y.world("RightArm") + Vector((-0.25, -0.1, -0.45)))
+    tap = pm @ Vector((0.0, 0.006, 0.053))                            # (the timer icon, top middle of the screen)
+    nrm = (pm.to_3x3() @ Vector((0, 1, 0))).normalized()              # (out of the screen, toward you)
+    gz = isle_z(TRIPOD.x, TRIPOD.y)
+    y = you((TRIPOD.x + 0.3, TRIPOD.y - 0.46, gz), rot_z=205.0)       # in front of the tripod, a step to its right
+    pose(y, merge(STAND, {"lowerneck": {"rx": 12}}))
+    floor_feet(y, z=gz)
+    R = right_of(y); F = fwd_of(y)
+    tg = empty("tap", tap + nrm * 0.12 + Vector((0.03, 0, -0.03)))
+    pole = empty("tap_pole", y.world("RightArm") + R * 0.35 - F * 0.05 + Vector((0, 0, -0.5)))
     c = y.ik("RightForeArm", tg, chain=2, pole=pole); c.pole_angle = math.radians(-90)
-    fingers(y, "Right", [(1, 0, 0)])
-    hand_frame(y, "Right", ft, Vector((-0.05, 1.0, 0.05)), Vector((-1.0, 0.0, 0.4)), root, "tap_ori")
-    inv = Matrix.Identity(3)
-    for _ in range(3):                                                # the knuckles a finger's length short of it
+    fingers2(y, "Right", [(1, 0, 0, 0)])
+    hand_frame(y, "Right", ft, Vector((-0.3, 0.95, -0.08)), Vector((-0.95, -0.3, -0.12)), root, "tap_ori")
+    fingers2(y, "Right", [(1, 14, 30, 50)])                           # fingers together, a little bent; thumb tucked
+    for _ in range(3):                                                # (first by the bones: fingertips near the icon)
         _update(ft)
-        kn = y.rig.matrix_world @ y.rig.pose.bones["RightFingerBase"].head
-        tg.location = tg.location + (tap - Vector((0, 0.085, 0.0)) - kn)
-    fingers(y, "Right", [(1, 72, 40)])                               # (this rig: the index stays straight)
+        pb = y.rig.pose.bones["RightHandFinger1"]; mw = y.rig.matrix_world
+        tip = mw @ pb.tail
+        tg.location = tg.location + (tap + nrm * 0.01 - tip)
+    touch(y, tg, tap, nrm, ft)                                        # (then by the skin: the first finger on it)
     gp = tg.location.copy()
-    key_obj(tg, 1, gp + Vector((0.12, -0.2, -0.22))); key_obj(tg, ft - 2, gp + Vector((0, -0.02, 0)))
-    key_obj(tg, ft, gp); key_obj(tg, ft + 3, gp + Vector((0, -0.03, 0))); key_obj(tg, n, gp + Vector((0.1, -0.18, -0.2)))
-    cp = tap + Vector((-0.16, -0.32, 0.1)); ct = tap + Vector((0, 0, 0.03))
+    key_obj(tg, 1, gp + Vector((0.1, 0, -0.12)) + nrm * 0.12); key_obj(tg, ft - 3, gp + nrm * 0.025)
+    key_obj(tg, ft, gp); key_obj(tg, ft + 2, gp); key_obj(tg, ft + 5, gp + nrm * 0.035 + Vector((0.015, 0, -0.01)))
+    key_obj(tg, n, gp + Vector((0.12, 0, -0.12)) + nrm * 0.15)
+    sc_c = pm @ Vector((0.0, 0.005, 0.0))
+    cp = sc_c + Vector((-0.17, 0, 0.06)) + nrm * 0.33; ct = sc_c + Vector((0.01, 0, 0.01))
     cam = Cam(lens=40, loc=tuple(cp), target=tuple(ct), clip_end=60000)
-    cam.key(1, loc=tuple(cp), target=tuple(ct)); cam.key(n, loc=tuple(cp + Vector((0.02, 0.03, 0))), target=tuple(ct))
+    cam.key(1, loc=tuple(cp), target=tuple(ct)); cam.key(n, loc=tuple(cp - nrm * 0.03), target=tuple(ct))
     face_light(cam, energy=6, size=0.8)
     return n
 
@@ -1488,9 +1588,10 @@ def sh24():
     n = frames_of("sh24")
     vc.island()
     f3, f2, f1, fsnap = 1, 16, 31, at("sh24", 52.05)
-    root, ph = tripod_phone([(dc("screen_live_3.png"), f3, f2 - 1), (dc("screen_live_2.png"), f2, f1 - 1),
-                             (dc("screen_live_1.png"), f1, fsnap - 1), (dc("screen_white.png"), fsnap, fsnap + 1),
-                             (dc("screen_live.png"), fsnap + 2, n)])
+    fup = fsnap - 6                                                   # (Dale's head is up out of the water)
+    root, ph = tripod_phone([(dc("screen_live_nd_3.png"), f3, f2 - 1), (dc("screen_live_nd_2.png"), f2, f1 - 1),
+                             (dc("screen_live_nd_1.png"), f1, fup - 1), (dc("screen_live_1.png"), fup, fsnap - 1),
+                             (dc("screen_white.png"), fsnap, fsnap + 1), (dc("screen_live.png"), fsnap + 2, n)])
     y, g = photo_pose()
     face(y, 1, CHEESE); face(g, 1, SWEET)
     look_keys(y, ph, [(1, 1.0)]); look_keys(g, ph, [(1, 1.0)])
@@ -1510,8 +1611,9 @@ def sh24():
         fl_l.data.energy = e; fl_l.data.keyframe_insert("energy", frame=f)
     mid = (y.world("Head") + g.world("Head")) * 0.5
     php = ph.matrix_world.translation
-    cp = php + Vector((-0.22, -0.72, 0.2)); ct = Vector((mid.x + 0.3, mid.y, mid.z - 0.5))
-    cam = Cam(lens=30, loc=tuple(cp), target=tuple(ct), clip_end=60000)
+    cp = php + Vector((0.22, -0.72, 0.2))                             # (the phone at the left, Dale clear at the right)
+    ct = Vector((cp.x + (mid.y - cp.y) * math.tan(math.radians(-3)), mid.y, mid.z - 0.35))
+    cam = Cam(lens=28, loc=tuple(cp), target=tuple(ct), clip_end=60000)
     cam.key(1, loc=tuple(cp), target=tuple(ct)); cam.key(n, loc=tuple(cp + Vector((0.03, 0.12, 0))), target=tuple(ct))
     face_light(cam, energy=8, size=1.2)
     return n
@@ -1531,7 +1633,7 @@ def sh25():
     pose(y, merge(STAND, {"lowerneck": {"rx": 20, "rz": 8}, "upperneck": {"rx": 6}}))
     floor_feet(y, z=isle_z(gx - 0.38, gy - 0.12))
     _update()
-    ph, scr = phone("ep26_herphone", screen_img=dc("screen_photo.png") if os.path.exists(dc("screen_photo.png")) else None, glow=1.2)
+    ph, scr = phone("ep26_herphone", screen_img=dc("screen_photo.png") if os.path.exists(dc("screen_photo.png")) else None, glow=0.95)
     e = eye(g); F = fwd_of(g)
     pp = e + F * 0.36 + Vector((0, 0, -0.3))
     key_phone(ph, 1, pp, e + Vector((0, 0, 0.05)))
@@ -1539,8 +1641,8 @@ def sh25():
     selfie_grip(g, ph, side="Right")
     face(g, 1, SWEET); face(y, 1, CHEESE)
     look_keys(g, ph, [(1, 1.0)]); look_keys(y, ph, [(1, 1.0)])
-    cp = e + F * -0.32 + right_of(g) * 0.16 + Vector((0, 0, 0.12)); ct = pp
-    cam = Cam(lens=58, loc=tuple(cp), target=tuple(ct), clip_end=60000)
+    cp = e + F * -0.12 + right_of(g) * 0.17 + Vector((0, 0, 0.12)); ct = pp
+    cam = Cam(lens=70, loc=tuple(cp), target=tuple(ct), clip_end=60000)
     cam.key(1, loc=tuple(cp), target=tuple(ct)); cam.key(n, loc=tuple(cp + F * 0.06), target=tuple(ct))
     face_light(cam, energy=5, size=0.8)
     return n

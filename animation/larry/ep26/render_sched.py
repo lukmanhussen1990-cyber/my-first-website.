@@ -14,12 +14,12 @@ SPP = sys.argv[1] if len(sys.argv) > 1 else "4"
 SHOTS = sys.argv[2:] or cuts.SHOT_NAMES
 # GB of RAM a shot needs while rendering (measured: 6 subdivided characters ~8.5 GB, 2-3 characters ~4-5 GB)
 # (no render subdivision outside close-ups: ~40% less than the first estimate)
-HEAVY = {"sh01": 6.5, "sh02": 6.0, "sh05": 5.5, "sh26": 5.5}              # the street; two characters close
+HEAVY = {"sh03": 6.0, "sh05": 6.0, "sh09": 6.5, "sh10": 5.5, "sh11": 6.5, "sh13": 6.0, "sh20": 6.0,
+         "sh24": 6.0, "sh08": 5.5}                                    # three characters close; the mirror room
 NEED = {s: HEAVY.get(s, 4.2) for s in SHOTS}
-# more draft-final samples where the grain shows: sunlit skin, big faces
-FAST_SPP = {"sh02": "8", "sh25": "8", "sh06": "6", "sh07": "6", "sh08": "6", "sh09": "6", "sh12": "6", "sh14": "6",
-            "sh17": "6", "sh24": "6", "sh26": "6",
-            "sh18": "6", "sh19": "6", "sh20": "6", "sh21": "6", "sh22": "6", "sh23": "6"}   # big faces; page text
+# draft-final samples per shot (MODE=fast): more where the grain shows - sunlit skin, big faces, the mirror
+FAST_SPP = {s: "6" for s in cuts.SHOT_NAMES}
+FAST_SPP.update({"sh26": "1", "sh27": "1"})                           # (flat phone-screen shots: no render)
 os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
 
 

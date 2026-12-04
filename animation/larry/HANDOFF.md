@@ -3,7 +3,7 @@
 ## START HERE (new account / new AI session)
 
 You are continuing a finished, working pipeline. **Do not redesign anything and do not rewrite the pipeline.**
-Episodes 1-25 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep25/`).**
+Episodes 1-26 are done (list below). Every episode folder is a complete, working example: **copy the newest (`ep26/`).**
 
 **Step 1: get the code.** Branch `claude/character-setup-lineup-4cq7u3` of the user's GitHub repo
 `my-first-website.`; the project is `animation/larry/`. If you cannot reach the repo, the user uploads
@@ -166,6 +166,11 @@ Never create a new character or a new tool: costumes and props are scene objects
   "Then I didn't do anything." Her phone rings inside his couch ("That's my phone." "We look alike."); he's in her
   size-six heels; his notebook: her schedule, her address, a drawing of you two spooning, MISSION COMPLETE. "That's
   my grocery list." Did Dale do it? Comment YES or NO - Dale rises behind you, grinning.
+- Ep26 "Photobomb": you just want one cute photo with your new girlfriend (`gf_kr`: cute Korean, modern outfit,
+  short jeans - the user's pick), but Dale photobombs every one (over the wall, behind you, in the mirror, hanging
+  from the ceiling, in the sea in a tiny pink thong, doing yoga on the summit, floating by on a pink flamingo: "Say
+  cheese, daddy."); you pop his flamingo with a dart, set the phone's timer and pose the perfect photo - Dale rises
+  from the sea behind you at the snap; she posts it and crops you out: "Me and my bestie, Dale."
 - **New look (from ep23, the user's reference video).** New cast in `scripts/build_character.py`: `you_ref`,
   `you_ref_pj` and `dale_ref` (the same Dale, exact skin, rebuilt); Larry is unchanged. New world in `world/`:
   `neighborhood.py` (suburb street), `rooms.py` (bedroom styles yours/hotel/theirs, window, door, floor hole),
@@ -210,6 +215,20 @@ Never create a new character or a new tool: costumes and props are scene objects
   geometry before tuning. On this rig, fingers curl toward local +Z, so the palm is TRACK_Z (-Z gives "stop"
   hands). Test a pose with `scripts/tools/posetest.py`, not only from the shot camera. It renders variants of a
   knob dict (e.g. FOLD) from the shot camera plus 3/4 and side views of the character alone.
+  Ep26 added `gf_kr` and `world/vacation.py` (beach with dunes, summit with layered ranges and a yoga rock, island
+  with palms, seaplane, flamingo float with `pop()` shreds, `splash()`, tripod with phone). In `ep26/shots.py`:
+  `couple_selfie()` (third person or the phone's POV; `high` lifts the phone), `hand_frame()` (aim a hand by its
+  knuckles and thumb - this rig's fingers run along the hand bone's -X, so aiming the hand bone doesn't aim them),
+  `hollow()` (where a held knob sits in a fist), `touch()` (slide an IK target until the skin first meets a surface
+  at a point: taps), `skin_front()` (the outermost body or clothes in front of a point: a hand ON a chest, not in
+  it - give such arms an elbow pole too), `fingers2()` (the two finger bones apart). This rig has no separate index
+  finger (all four curl together), so "pointing" can't be posed: tap palm down, fingers together, seen from the
+  index side. Mirrors: planar light probe with `use_raytracing`; the glass is excluded from every light (light
+  linking, `mirror_unlit()`), emissive lamps are hidden from the probe (`hide_probe_plane`). Phone overlays and the
+  flash are composited after the render (`POST` + `post_fx.py`, system Python with Pillow - Blender's Python has
+  no PIL); flat phone-screen shots are built from images (`TWO_D` + `screen_fx.py`); `FREEZE` holds the snap frame.
+  The story's photo is a real render from the tripod phone (`render_photo.py`, also with Dale or everyone hidden
+  for the live view before he rises); `make_decals.py` builds the gallery, crop and post screens from it.
 - The user likes: start with annoyance; escalation; Larry and Dale never give up; varied twists (no repeated
   funerals); viewer-vote endings ("Comment YES or NO. Part 2 is up to you."); cartoon violence cut away, never gore.
 
