@@ -387,6 +387,7 @@ def couple_selfie(y_loc, rot_z, gap=0.42, name="cs", her_pose=True, pov=False, h
         hand_on(g, "Right", y, "Spine1", off=palm - up * 0.07 - sp, name=f"{name}_chest",
                 pole=g.world("RightArm") + F * 0.2 + Vector((0, 0, -0.5)), pole_angle=-160.0)
         hand_frame(g, "Right", 1, up, R - Vector((0, 0, 0.45)), y.rig, f"{name}_chest_ori")
+        fingers(g, "Right", [(1, 26, 14)])                            # (relaxed, a little curved)
         cheek_hand(g, "Left")
     return y, g, ph, pl, [ey, eg]
 
@@ -1485,7 +1486,34 @@ def fingers2(ch, side, keys):
             pb.keyframe_insert("rotation_euler", frame=max(1, f))
 
 
-def touch(ch, tg, point, nrm, f, near=0.16, gap=0.002, its=4):
+def best_pole(ch, side, c, pole, f=1, step=15):
+    """Set the arm IK's pole angle so the elbow really points at the pole empty (this rig's arms differ: no one
+    angle fits every arm and pose)."""
+    best = None
+    for a in range(-180, 180, step):
+        c.pole_angle = math.radians(a); _update(f)
+        d = (ch.world(f"{side}ForeArm") - pole.matrix_world.translation).length
+        if best is None or d < best[0]:
+            best = (d, a)
+    c.pole_angle = math.radians(best[1])
+    return best[1]
+
+
+def clamp_reach(ch, side, tg, f, frac=0.97):
+    """Keep an arm's IK target within reach (frac of the arm's length from the shoulder): a target out of reach
+    makes the fitting loops below run away."""
+    _update(f)
+    pb = ch.rig.pose.bones
+    L = pb[f"{side}Arm"].length + pb[f"{side}ForeArm"].length
+    sh = ch.world(f"{side}Arm")
+    d = tg.location - sh
+    if d.length > L * frac:
+        tg.location = sh + d.normalized() * L * frac
+        return False
+    return True
+
+
+def touch(ch, tg, point, nrm, f, near=0.16, gap=0.002, its=4, side="Right"):
     """Slide the IK target tg so the hand's skin first meets the surface (normal nrm, out of it) right at point, at
     frame f: the skin vertex furthest into the surface (near the point) is brought onto it, gap in front."""
     import numpy as np
@@ -1512,6 +1540,8 @@ def touch(ch, tg, point, nrm, f, near=0.16, gap=0.002, its=4):
             print("TOUCH: no skin near the point"); return
         v = best[1]
         tg.location = tg.location + (point + nrm * gap - v)
+        if not clamp_reach(ch, side, tg, f):
+            print("TOUCH: out of reach"); break
     print("TOUCH depth", round(best[0], 4), "at", tuple(round(c, 3) for c in best[1]))
 
 
@@ -1528,28 +1558,31 @@ def sh23():
     tap = pm @ Vector((0.0, 0.006, 0.053))                            # (the timer icon, top middle of the screen)
     nrm = (pm.to_3x3() @ Vector((0, 1, 0))).normalized()              # (out of the screen, toward you)
     gz = isle_z(TRIPOD.x, TRIPOD.y)
-    y = you((TRIPOD.x + 0.3, TRIPOD.y - 0.46, gz), rot_z=205.0)       # in front of the tripod, a step to its right
+    y = you((TRIPOD.x + 0.12, TRIPOD.y - 0.26, gz), rot_z=205.0)      # in front of the tripod, a step to its right
     pose(y, merge(STAND, {"lowerneck": {"rx": 12}}))
     floor_feet(y, z=gz)
     R = right_of(y); F = fwd_of(y)
     tg = empty("tap", tap + nrm * 0.12 + Vector((0.03, 0, -0.03)))
     pole = empty("tap_pole", y.world("RightArm") + R * 0.35 - F * 0.05 + Vector((0, 0, -0.5)))
-    c = y.ik("RightForeArm", tg, chain=2, pole=pole); c.pole_angle = math.radians(-90)
+    c = y.ik("RightForeArm", tg, chain=2, pole=pole)
+    print("TAP pole angle", best_pole(y, "Right", c, pole, 1))
     fingers2(y, "Right", [(1, 0, 0, 0)])
-    hand_frame(y, "Right", ft, Vector((-0.3, 0.95, -0.08)), Vector((-0.95, -0.3, -0.12)), root, "tap_ori")
-    fingers2(y, "Right", [(1, 14, 30, 50)])                           # fingers together, a little bent; thumb tucked
+    fdir = Vector((-0.45, 0.85, 0.12)).normalized()                   # fingers up and in to the icon, palm down
+    hand_frame(y, "Right", ft, fdir, Vector((-0.85, -0.45, -0.4)), root, "tap_ori")   # (thumb on the left)
+    fingers2(y, "Right", [(1, 10, 22, 40)])                           # fingers together, a little bent
     for _ in range(3):                                                # (first by the bones: fingertips near the icon)
         _update(ft)
         pb = y.rig.pose.bones["RightHandFinger1"]; mw = y.rig.matrix_world
         tip = mw @ pb.tail
         tg.location = tg.location + (tap + nrm * 0.01 - tip)
+        clamp_reach(y, "Right", tg, ft)
     touch(y, tg, tap, nrm, ft)                                        # (then by the skin: the first finger on it)
     gp = tg.location.copy()
-    key_obj(tg, 1, gp + Vector((0.1, 0, -0.12)) + nrm * 0.12); key_obj(tg, ft - 3, gp + nrm * 0.025)
+    key_obj(tg, 1, gp + Vector((0.12, 0, -0.1)) + nrm * 0.1); key_obj(tg, ft - 3, gp + nrm * 0.025)
     key_obj(tg, ft, gp); key_obj(tg, ft + 2, gp); key_obj(tg, ft + 5, gp + nrm * 0.035 + Vector((0.015, 0, -0.01)))
-    key_obj(tg, n, gp + Vector((0.12, 0, -0.12)) + nrm * 0.15)
+    key_obj(tg, n, gp + Vector((0.12, 0, -0.1)) + nrm * 0.12)
     sc_c = pm @ Vector((0.0, 0.005, 0.0))
-    cp = sc_c + Vector((-0.17, 0, 0.06)) + nrm * 0.33; ct = sc_c + Vector((0.01, 0, 0.01))
+    cp = sc_c + Vector((-0.24, 0, 0.05)) + nrm * 0.25; ct = sc_c + Vector((0.015, 0, 0.012))   # (finger side-on)
     cam = Cam(lens=40, loc=tuple(cp), target=tuple(ct), clip_end=60000)
     cam.key(1, loc=tuple(cp), target=tuple(ct)); cam.key(n, loc=tuple(cp - nrm * 0.03), target=tuple(ct))
     face_light(cam, energy=6, size=0.8)
