@@ -264,8 +264,9 @@ Never create a new character or a new tool: costumes and props are scene objects
   116zrwIr87VPjsrKmR02Q1MPHmk_cdZFH and the story example is the Drive file 115HrgELY68qjpkRz8Q8n7NWGJeFowMS7. Google
   Drive is blocked in this cloud environment and the user declined to allow it, so ask them to send the files here.
 - Pay is per view, not per click: $0.25 per 1,000 eligible views (needs at least 40 % Tier-1 audience), with a
-  minimum of 20K accumulated views per cycle. A cycle ends when Flashloop's creator budget runs out, and a video
-  stops earning when its cycle ends. So hooks and retention come first, the CTA sits where it costs no watch time,
+  minimum of 20K accumulated views per cycle, counted over all promo videos combined (Flashloop confirmed), paid
+  after the cycle ends. A cycle ends when Flashloop's creator budget runs out, and a video stops earning when its
+  cycle ends. So hooks and retention come first, the CTA sits where it costs no watch time,
   and promo videos go out early in a cycle.
 - **Promo format: copy the sponsor's example.** The user sent Flashloop's CTA_EXAMPLE_1.mp4 and said "CTA should be
   like the examples one". In it (a 45 s 2D cartoon), the CTA is the story's last beat, ~9 s at the very end:
