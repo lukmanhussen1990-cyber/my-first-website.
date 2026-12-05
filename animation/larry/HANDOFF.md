@@ -281,7 +281,8 @@ Never create a new character or a new tool: costumes and props are scene objects
   reference picture of ours in the prompt card, and never the example's "Flashloop makes every episode here." line.
   The two option images ARE made with Flashloop (`flashloop_create_image`, nano-banana-2, 400 credits each: bold 2D
   cartoon objects, no people, no text), so what the phone shows is true.
-- First promo: episode 27 (`twins_promo_*.mp4`, 58.7 s). How it's built (copy it for the next promo):
+- First promo: episode 27 (`twins_promo_*.mp4`, 58.7 s), **approved by Flashloop** ("perfect", December 2026): keep
+  this format. How it's built (copy it for the next promo):
   - CTA take (Flashloop voice "Caleb", eleven-v3 - the user said make it **with Flashloop**, **not** their cloned
     "Odd" voice; the episode's ElevenLabs narrator can't be reached here): "Now you don't know what to do. So you
     open Flashloop dot AI, with code: The Odd. A: run away. B: marry Dale. Comment A or B." (write the code "The Odd":

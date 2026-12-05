@@ -29,8 +29,7 @@ with Flashloop. The vote asks for a part 2: the next episode follows the winner.
 - Turn on Instagram's Paid partnership label; keep `#ad` in the caption.
 - The code goes in the caption and the pinned comment. Links there aren't clickable: put the link in bio (and a
   link sticker in a story).
-- This is the first promo video: upload `twins_promo_final.mp4` to Flashloop's Google Drive for approval before
-  posting.
+- Flashloop approved this video ("perfect", December 2026): post `twins_promo_final.mp4` as it is.
 - At most one promo video a day. The animation itself is made with code (Blender + Python), not with Flashloop:
   never say or imply otherwise.
 
