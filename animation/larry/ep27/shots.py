@@ -1802,5 +1802,5 @@ def sh27():
     (screen_fx.py's tag: tagphone's still over the held frame), not a render."""
     n = frames_of("sh27")
     last = os.path.join(lib.SCRATCH, "ep27", "frames", "sh26", f"f_{frames_of('sh26'):04d}.png")
-    TWO_D["sh27"] = {"tag": {"bg": last, "phone": TAG_PHONE, "slide": [1, 11], "dim": [1, 9], "h": 0.45, "cy": 0.34}}
+    TWO_D["sh27"] = {"tag": {"bg": last, "phone": TAG_PHONE, "slide": [1, 12], "dim": [1, 9], "h": 0.45, "cy": 0.34}}
     return n

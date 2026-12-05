@@ -7,8 +7,11 @@ CUTS = [("sh01", 0.00), ("sh02", 2.90), ("sh03", 4.70), ("sh04", 6.30), ("sh05",
         ("sh07", 10.80), ("sh08", 12.94), ("sh09", 14.02), ("sh10", 15.12), ("sh11", 17.26), ("sh12", 19.70),
         ("sh13", 22.62), ("sh14", 24.14), ("sh15", 26.84), ("sh16", 28.78), ("sh17", 32.06), ("sh18", 34.40),
         ("sh19", 35.80), ("sh20", 37.30), ("sh21", 39.20), ("sh22", 42.00), ("sh23", 43.04), ("sh24", 44.42),
-        ("sh25", 46.12), ("sh26", 47.66), ("end", 49.30)]
+        ("sh25", 46.12), ("sh26", 47.66), ("sh27", 49.30), ("end", 1281 / FPS)]
 TOTAL = CUTS[-1][1]
+# sh27: the sponsor end tag (promo version): the ultrasound's last frame holds and a phone slides up while the CTA
+# line (a Flashloop voice, in/cta.mp3, its pauses tightened by audio.py) starts CTA_START into the video
+CTA_SHOT, CTA_START = "sh27", 49.45
 VO_READY = True
 SHOT_NAMES = [n for n, _ in CUTS[:-1]]
 

@@ -23,13 +23,17 @@ LINES = {"sh01": "You're sick of your gay neighbor, Dale.", "sh02": "He ruined y
          "sh17": "So you take him to court for full custody.", "sh18": "The judge is Dale.",
          "sh19": "The jury is Dale.", "sh20": "Your lawyer is Dale.", "sh21": "Finally, the baby says its first word.",
          "sh22": "\"Mommy.\"", "sh23": "It's looking at you.", "sh24": "Then you feel a kick.",
-         "sh25": "You're pregnant again.", "sh26": "Twins."}
+         "sh25": "You're pregnant again.", "sh26": "Twins.",
+         "sh27": "Make your own animated videos with Flashloop. Code THEODD."}   # (the sponsor CTA, promo version)
 RED_IN = {"dale": {"sh01", "sh07", "sh16", "sh18", "sh19", "sh20"}, "ruined": {"sh02"}, "pregnant": {"sh03"},
           "doctors": {"sh04"}, "how": {"sh05"}, "baby": {"sh06"}, "face": {"sh08"}, "hairline": {"sh09"},
           "creepy": {"sh10"}, "fresh": {"sh11"}, "diaper": {"sh12"}, "babysitter": {"sh13"}, "wig": {"sh14"},
           "daycare": {"sh15"}, "custody": {"sh17"}, "first": {"sh21"}, "mommy": {"sh22"}, "you": {"sh23"},
-          "kick": {"sh24"}, "again": {"sh25"}, "twins": {"sh26"}}   # the punchline word of each line
+          "kick": {"sh24"}, "again": {"sh25"}, "twins": {"sh26"}, "flashloop": {"sh27"}}   # the punchline word of
+# each line (the CTA's: the sponsor's name)
 RED = set(RED_IN)
+VO_SHOTS = [s for s in cuts.SHOT_NAMES if s != getattr(cuts, "CTA_SHOT", None)]   # (the user's voiceover's lines)
+WORDS_CTA = os.path.join(os.path.dirname(WORDS), "words_cta.json")   # the CTA take's own word timings (audio.py)
 WORD_FIX = {29: (10.84, 10.92)}   # "and" after "baby," (whisper put it 0.14 s early: energy dip at 10.80)
 MAXC = 19          # characters per chunk (one line at this size)
 ARTICLES = {"a", "an", "the"}
@@ -53,7 +57,7 @@ def provisional_words():
 
 def merge_hyphens(words):
     """Transcript words that the script writes as one hyphenated word ("one month old" -> "one-month-old")."""
-    script = " ".join(LINES[sh] for sh in cuts.SHOT_NAMES).split()
+    script = " ".join(LINES[sh] for sh in VO_SHOTS).split()
     out, i = [], 0
     for sw in script:
         k = sw.count("-") + 1
@@ -68,7 +72,7 @@ def merge_hyphens(words):
 def tidy(words):
     """The transcript's words with the script's punctuation (they match one for one), and each line's first word
     moved to its real onset in the voiceover energy (whisper stretches a word across the pause before it)."""
-    script = " ".join(LINES[sh] for sh in cuts.SHOT_NAMES).split()
+    script = " ".join(LINES[sh] for sh in VO_SHOTS).split()
     norm = lambda w: {"2": "two"}.get(re.sub(r"[^a-z0-9']", "", w.lower()), re.sub(r"[^a-z0-9']", "", w.lower()))
     if len(script) == len(words) and all(norm(a) == norm(b["w"]) for a, b in zip(script, words)):
         for a, b in zip(script, words):
@@ -102,6 +106,21 @@ def tidy(words):
             if i > 0:
                 words[i - 1]["e"] = min(words[i - 1]["e"], a)
     return words
+
+
+def cta_words():
+    """The CTA line's words (promo version): the take's transcript timings, offset to where audio.py puts it, with
+    the script's spelling (the code as typed: THEODD)."""
+    sh = getattr(cuts, "CTA_SHOT", None)
+    if not sh or not os.path.exists(WORDS_CTA):
+        return []
+    ws, script = json.load(open(WORDS_CTA)), LINES[sh].split()
+    if len(ws) == len(script) + 1:                   # (the code heard as two words: "The Odd")
+        ws = ws[:-2] + [{"w": ws[-2]["w"] + ws[-1]["w"], "s": ws[-2]["s"], "e": ws[-1]["e"]}]
+    if len(ws) != len(script):
+        raise SystemExit(f"CTA words {[w['w'] for w in ws]} do not match the line {script}")
+    return [{"w": a, "s": round(cuts.CTA_START + w["s"], 2), "e": round(cuts.CTA_START + w["e"], 2)}
+            for a, w in zip(script, ws)]
 
 
 def shot_at(t):
@@ -195,12 +214,16 @@ def ts(t):
 
 if __name__ == "__main__":
     words = tidy(merge_hyphens(json.load(open(WORDS)))) if os.path.exists(WORDS) else provisional_words()
+    words += cta_words()
     cs = chunks(words)
     lines = [HEAD]
     for k, c in enumerate(cs):
         a = c[0]["s"]
         b = cs[k + 1][0]["s"] if k + 1 < len(cs) else cuts.TOTAL
         b = min(b, c[-1]["e"] + 0.6) if k + 1 < len(cs) else cuts.TOTAL - 0.04   # (the last line holds)
+        cta = getattr(cuts, "CTA_SHOT", None)
+        if cta and k + 1 < len(cs) and shot_at(c[0]["s"]) != cta and shot_at(cs[k + 1][0]["s"]) == cta:
+            b = dict(cuts.CUTS)[cta] - 0.04          # (the story's last line holds to the end tag, as without it)
         anim = r"{\pos(540,1180)\fscx90\fscy90\t(0,70,\fscx104\fscy104)\t(70,130,\fscx100\fscy100)}"
         lines.append(f"Dialogue: 0,{ts(a)},{ts(b)},C,,0,0,0,,{anim}{fmt(c)}\n")
     open(OUT, "w").write("".join(lines))
