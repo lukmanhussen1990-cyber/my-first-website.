@@ -8,7 +8,7 @@
 
 **Pinned comment.**
 
-> Make your own animated videos with Flashloop 👉 code THEODD https://links.flashloop.app/JEm44QFm
+> Make your own animated videos with Flashloop 👉 use code THEODD for free credits https://links.flashloop.app/JEm44QFm
 
 **Description.** Paste it as-is; it carries the asset credits.
 
