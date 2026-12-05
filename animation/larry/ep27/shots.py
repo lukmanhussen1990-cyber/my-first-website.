@@ -1097,7 +1097,11 @@ def sh13():
     n = frames_of("sh13")
     info = fam.front_door(D27)
     hg = info["hinge"]
-    key_obj(hg, 1, rot=(0, 0, 0)); key_obj(hg, 3, rot=(0, 0, 0)); key_obj(hg, 13, rot=(0, 0, 96))
+    for f, a in ((1, 0), (6, 0), (7, 70), (8, 90), (10, 96)):         # you stand inside the door's swing: flung open
+        key_obj(hg, f, rot=(0, 0, a))                                  # in a frame, no frame shows it passing through
+    for fc in hg.animation_data.action.fcurves:                        # you (it does between ~10 and ~60 degrees)
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
     y = you(tuple(YOU_DOOR), rot_z=0.0)
     pose(y, STAND); floor_feet(y)
     face(y, 1, SMILE); face(y, 12, dict(BEAM, mouthSmileLeft=0.75, mouthSmileRight=0.75))
