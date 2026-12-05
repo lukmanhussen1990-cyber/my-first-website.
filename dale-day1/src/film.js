@@ -1,6 +1,6 @@
 // Day 1 episode: every shot keyed to the voiceover word timings.
 import { OL, shape, ell, rr, poly, line, heart, sparkle, txt, pop, FONT } from './draw.js';
-import { drawPerson, POSES, DALE, NEIGHBOR } from './people.js';
+import { drawPerson, POSES, DALE, NEIGHBOR, HEAD_Y, HEAD_W } from './people.js';
 import * as PR from './props.js';
 import { WORDS } from './words.js';
 import { clamp, k, ease, lerp, rng } from './util.js';
@@ -20,6 +20,19 @@ function person(ctx, S, x, y, s, pose, t, rot = 0) {
     return [x + (hx * c - hy * sn) * s, y + (hx * sn + hy * c) * s];
   };
   return { handL: tf(o.handL), handR: tf(o.handR), head: tf(o.head) };
+}
+
+/** Close-up framing: head centre at (cx, headY), head drawn headW pixels wide. */
+function bust(ctx, S, pose, t, cx, headY, headW) {
+  const sc = headW / HEAD_W;
+  return person(ctx, S, cx, headY - HEAD_Y * sc, sc, pose, t);
+}
+
+function vignette(ctx) {
+  const g = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.3, W / 2, H * 0.5, H * 0.75);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(8,6,20,0.38)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 
 function cam(ctx, cx, cy, z) {
@@ -109,14 +122,24 @@ function hud(ctx, t) {
     for (const [tt, idx] of hits) if (idx === i) p = Math.max(p, Math.max(0, 1 - Math.abs(t - tt - 0.15) / 0.3));
     return 1 + p * 0.25;
   };
+  const widths = [130, 190, 210, 190];
+  let x = 70;
   HUD.forEach((b, i) => {
-    const x = 36 + i * 132, y = 64;
-    ctx.save(); ctx.translate(x + 58, y + 45); ctx.scale(pulse(i), pulse(i)); ctx.translate(-x - 58, -y - 45);
-    rr(ctx, x, y, 118, 92, 16, 'rgba(18,16,34,0.82)', 4, 'rgba(255,255,255,0.35)');
-    txt(ctx, b.label, x + 59, y + 22, { size: 17, color: '#b9b6c9', weight: 800, spacing: 1 });
-    txt(ctx, b.value(), x + (b.sub ? 48 : 59), y + 60, { size: 40, color: b.color });
-    if (b.sub) txt(ctx, b.sub, x + 86, y + 66, { size: 17, color: b.color, weight: 800 });
+    const w = widths[i], y = 200, h = 104;
+    ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(pulse(i), pulse(i)); ctx.translate(-x - w / 2, -y - h / 2);
+    rr(ctx, x, y, w, h, 12, '#1c1d31', 0);
+    txt(ctx, b.label, x + w / 2, y + 26, { size: 20, color: '#c9cad8', weight: 800, spacing: 0.5 });
+    if (b.sub) {
+      ctx.font = FONT(46);
+      const vw = ctx.measureText(b.value()).width;
+      ctx.font = FONT(20, 800);
+      const sw = ctx.measureText(b.sub).width;
+      const x0 = x + w / 2 - (vw + sw) / 2;
+      txt(ctx, b.value(), x0, y + 70, { size: 46, color: b.color, align: 'left' });
+      txt(ctx, b.sub, x0 + vw + 2, y + 78, { size: 20, color: '#c9cad8', weight: 800, align: 'left' });
+    } else txt(ctx, b.value(), x + w / 2, y + 70, { size: 46, color: b.color });
     ctx.restore();
+    x += w + 10;
   });
   ctx.restore();
 }
@@ -150,7 +173,7 @@ const CHUNKS = (() => {
 function captions(ctx, t) {
   const c = CHUNKS.find((ch) => t >= ch.s && t < ch.end);
   if (!c) return;
-  const size = 78;
+  const size = 70;
   ctx.font = FONT(size);
   const space = ctx.measureText(' ').width;
   const widths = c.words.map((w) => ctx.measureText(w.w).width);
@@ -163,7 +186,7 @@ function captions(ctx, t) {
   let x = -total / 2;
   c.words.forEach((w, i) => {
     ctx.lineJoin = 'round';
-    txt(ctx, w.w, x, 0, { size, color: w.color, sw: 16, align: 'left' });
+    txt(ctx, w.w, x, 0, { size, color: w.color, sw: 13, align: 'left' });
     x += widths[i] + space;
   });
   ctx.restore();
@@ -176,10 +199,10 @@ const SCENES = [
     const z = 1 + k(t, 0, 2.24) * 0.08;
     cam(ctx, 540, 1040 - k(t, 1.2, 2.24) * 60, z);
     PR.bedroom(ctx, t);
-    person(ctx, DALE, 540, 1590, 0.84, { ...(t > 1.25 ? POSES.wave(t) : POSES.idle(t)), expr: 'grin' }, t);
+    person(ctx, DALE, 540, 1690, 1.0, { ...(t > 1.25 ? POSES.wave(t) : POSES.idle(t)), expr: 'grin' }, t);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     stamp(ctx, 'DAY 1', 250, 300, t, 0.05, { size: 96, rot: -0.08 });
-    if (t > 1.3) stamp(ctx, 'DALE', 800, 620, t, 1.4, { bg: '#ffd23f', fg: '#1b1726', rot: 0.08, size: 70 });
+    if (t > 1.3) stamp(ctx, 'DALE', 820, 1050, t, 1.4, { bg: '#ffd23f', fg: '#1b1726', rot: 0.08, size: 70 });
   }],
   // He's obsessed with his neighbor... (seen from the neighbour's side: Dale in his window with binoculars)
   [2.24, 4.0, (ctx, t) => {
@@ -191,20 +214,20 @@ const SCENES = [
     ctx.save();
     ctx.beginPath(); ctx.roundRect(140, 410, 800, 940, 8); ctx.clip();
     PR.bedroom(ctx, t);
-    person(ctx, DALE, 540, 1620, 0.9, { ...POSES.binoculars(t), expr: 'love' }, t);
-    PR.binoculars(ctx, 540, 860 + Math.sin(t * 3) * 3, 1.05);
+    const ob = person(ctx, DALE, 540, 1640, 1.0, { ...POSES.binoculars(t), expr: 'love' }, t);
+    PR.binoculars(ctx, ob.head[0], ob.head[1] - 22, 0.62);
     ctx.restore();
     line(ctx, [[540, 410], [540, 440]], 12, '#f7f3ea');
     rr(ctx, 80, 1360, 920, 50, 10, '#f7f3ea');
-    floatHearts(ctx, 540, 640, t, 7, 520, 2);
+    floatHearts(ctx, 540, 720, t, 7, 520, 2);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    stamp(ctx, 'OBSESSED', 540, 300, t, 2.5, { size: 90, rot: -0.05 });
+    stamp(ctx, 'OBSESSED', 540, 420, t, 2.5, { size: 90, rot: -0.05 });
   }],
   // ...and we need to fix him.
   [4.0, 5.98, (ctx, t) => {
     cam(ctx, 540, 960, 1 + k(t, 4.0, 5.98) * 0.05);
     PR.mintBg(ctx, t);
-    person(ctx, DALE, 540, 2380, 1.7, { ...POSES.idle(t), expr: 'love', look: [0, 0] }, t);
+    bust(ctx, DALE, { ...POSES.idle(t), expr: 'love', look: [0, 0] }, t, 540, 860, 600);
     floatHearts(ctx, 540, 700, t, 6, 600, 4);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     stamp(ctx, 'FIX HIM', 540, 1250, t, 4.72, { size: 110, rot: -0.05 });
@@ -219,12 +242,12 @@ const SCENES = [
     person(ctx, DALE, 300, 1395, 0.36, { ...POSES.wave(t * 1.3), expr: 'love' }, t);
     floatHearts(ctx, 300, 1000, t, 4, 160, 6);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    stamp(ctx, '6:00 AM', 790, 330, t, 7.0, { bg: '#ffd23f', fg: '#1b1726', rot: 0.07, size: 76 });
+    stamp(ctx, '6:00 AM', 790, 430, t, 7.0, { bg: '#ffd23f', fg: '#1b1726', rot: 0.07, size: 76 });
   }],
   // From the roof.
   [8.38, 9.68, (ctx, t) => {
     const z = lerp(1.9, 1.6, ease.out(k(t, 8.38, 9.6)));
-    cam(ctx, 330, 760, z);
+    cam(ctx, 330, 640, z);
     PR.street(ctx, t, 1);
     person(ctx, NEIGHBOR, 815, 1172, 0.27, { ...POSES.coffee(t), expr: 'shock', look: [-1, -1] }, t);
     person(ctx, DALE, 265, 600, 0.3, { ...POSES.waveBoth(t), expr: 'love' }, t);
@@ -246,8 +269,8 @@ const SCENES = [
     if (t > 12.35) shake = Math.sin(t * 60) * 6 * (1 - k(t, 12.35, 12.8));
     PR.car(ctx, cx + shake, cy, sc, '#e8393f', { driver: (c) => PR.daleHeadSmall(c, 45, -122, 30) });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    stamp(ctx, 'SAME CAR', 540, 420, t, 10.3, { bg: '#4fc3ff', fg: '#1b1726', size: 84, rot: -0.05 });
-    stamp(ctx, 'HIS DRIVEWAY', 540, 570, t, 12.3, { size: 76, rot: 0.04 });
+    stamp(ctx, 'SAME CAR', 540, 450, t, 10.3, { bg: '#4fc3ff', fg: '#1b1726', size: 84, rot: -0.05 });
+    stamp(ctx, 'HIS DRIVEWAY', 540, 600, t, 12.3, { size: 76, rot: 0.04 });
   }],
   // He brought him a cake every day for nine days.
   [13.44, 17.66, (ctx, t) => {
@@ -259,8 +282,8 @@ const SCENES = [
     const o = person(ctx, DALE, 250, 1720, 0.62, { ...POSES.hold(t), expr: 'love', look: [1, 0] }, t);
     PR.cake(ctx, (o.handL[0] + o.handR[0]) / 2, (o.handL[1] + o.handR[1]) / 2 + 10, 0.62);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (t > 14.36) stamp(ctx, 'DAY ' + Math.max(1, n), 540, 330, t, 14.36, { bg: '#ffa63f', fg: '#1b1726', size: 92, rot: -0.04 });
-    stamp(ctx, '9 CAKES', 540, 480, t, 16.5, { bg: '#ff6fae', size: 84, rot: 0.05 });
+    if (t > 14.36) stamp(ctx, 'DAY ' + Math.max(1, n), 540, 420, t, 14.36, { bg: '#ffa63f', fg: '#1b1726', size: 92, rot: -0.04 });
+    stamp(ctx, '9 CAKES', 540, 570, t, 16.5, { bg: '#ff6fae', size: 84, rot: 0.05 });
   }],
   // His neighbor moved his trash cans, Dale moved his too.
   [17.66, 21.36, (ctx, t) => {
@@ -279,29 +302,29 @@ const SCENES = [
     if (t > 19.2 && t < 19.9) { arrow(ctx, 730, 1120, 860, 1120); }
     if (t > 20.0) { arrow(ctx, 170, 1120, 300, 1120, '#ff6fae'); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    stamp(ctx, 'COPYCAT', 540, 420, t, 20.55, { bg: '#ffd23f', fg: '#1b1726', size: 92, rot: -0.06 });
+    stamp(ctx, 'COPYCAT', 540, 450, t, 20.55, { bg: '#ffd23f', fg: '#1b1726', size: 92, rot: -0.06 });
   }],
   // And his looks? Same coat for two weeks, braids crying for help.
   [21.36, 25.82, (ctx, t) => {
     cam(ctx, 540, 960, 1 + k(t, 21.36, 25.8) * 0.12);
     PR.mintBg(ctx, t);
     const expr = t < 22.4 ? 'grin' : t < 24.3 ? 'tired' : 'sad';
-    person(ctx, DALE, 540, 2380, 1.7, { ...POSES.idle(t), expr }, t);
+    bust(ctx, DALE, { ...POSES.idle(t), expr }, t, 540, 860, 600);
     if (t > 22.5) { stink(ctx, 300, 1250, t); stink(ctx, 780, 1250, t + 0.3); fly(ctx, 540, 1150, t, 0); fly(ctx, 540, 1250, t, 2); }
     if (t > 24.4) {
       const r = rng(9);
       for (let i = 0; i < 10; i++) {
         const ph = (t * 1.2 + r()) % 1;
         const side = i % 2 ? 1 : -1;
-        tear(ctx, 540 + side * (215 + ph * 110 + r() * 30), 1000 + r() * 120 + ph * 160, 1.2);
+        tear(ctx, 540 + side * (330 + ph * 90 + r() * 20), 980 + r() * 200 + ph * 140, 1.3);
       }
       // frizz on the braids
-      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) line(ctx, [[540 + s * 205, 980 + i * 38], [540 + s * (235 + (i % 2) * 18), 965 + i * 38]], 5, '#191411');
+      for (const s of [-1, 1]) for (let i = 0; i < 7; i++) line(ctx, [[540 + s * (290 + i * 8), 930 + i * 60], [540 + s * (330 + i * 8 + (i % 2) * 16), 912 + i * 60]], 5, '#191411');
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (t > 21.4 && t < 22.4) stamp(ctx, 'HIS LOOKS?', 540, 330, t, 21.45, { bg: '#ffd23f', fg: '#1b1726', size: 84 });
-    stamp(ctx, '14 DAYS', 540, 330, t, 23.2, { bg: '#7fcf3a', fg: '#1b1726', size: 96, rot: -0.05, t1: 24.35 });
-    stamp(ctx, 'HELP!', 540, 330, t, 25.1, { size: 110, rot: 0.06 });
+    if (t > 21.4 && t < 22.4) stamp(ctx, 'HIS LOOKS?', 540, 420, t, 21.45, { bg: '#ffd23f', fg: '#1b1726', size: 84 });
+    stamp(ctx, '14 DAYS', 540, 420, t, 23.2, { bg: '#7fcf3a', fg: '#1b1726', size: 96, rot: -0.05, t1: 24.35 });
+    stamp(ctx, 'HELP!', 540, 420, t, 25.1, { size: 110, rot: 0.06 });
   }],
   // That's where you come in. You're Dale's therapist now.
   [25.82, 29.48, (ctx, t) => {
@@ -314,7 +337,7 @@ const SCENES = [
     if (t > 26.6) arrow(ctx, 880, 700 + Math.sin(t * 8) * 10, 880, 880 + Math.sin(t * 8) * 10);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     stamp(ctx, 'YOU', 880, 620, t, 26.65, { bg: '#ffd23f', fg: '#1b1726', size: 80, rot: 0.06, t1: 27.7 });
-    stamp(ctx, "DALE'S THERAPIST", 540, 300, t, 28.1, { bg: '#5fd35a', fg: '#1b1726', size: 70, rot: -0.04 });
+    stamp(ctx, "DALE'S THERAPIST", 540, 400, t, 28.1, { bg: '#5fd35a', fg: '#1b1726', size: 70, rot: -0.04 });
   }],
   // Whatever you comment, Dale has to do it in the next video.
   [29.48, 33.0, (ctx, t) => {
@@ -349,14 +372,14 @@ const SCENES = [
     cam(ctx, 540, 960, 1);
     PR.mintBg(ctx, t);
     const expr = t < 34.1 ? 'love' : t < 35.4 ? 'shock' : 'sweat';
-    person(ctx, DALE, 540, 2420, 1.55, { ...POSES.idle(t), expr }, t);
+    bust(ctx, DALE, { ...POSES.idle(t), expr }, t, 540, 900, 540);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (t > 33.0) { const p = pop(k(t, 33.0, 33.25)); ctx.save(); ctx.translate(200, 560); ctx.scale(p, p); PR.brainIcon(ctx, 0, 0, 1.1); ctx.restore(); }
-    if (t > 34.1) { const p = pop(k(t, 34.1, 34.35)); ctx.save(); ctx.translate(880, 560); ctx.scale(p, p); for (const [dx, dy, s] of [[0, 0, 60], [-60, 50, 30], [55, 55, 24]]) sparkle(ctx, dx, dy, s, '#ffe066', 5); ctx.restore(); }
-    if (t > 35.4) { const p = pop(k(t, 35.4, 35.65)); ctx.save(); ctx.translate(540, 330); ctx.scale(p, p); heart(ctx, 0, 0, 70, '#ff3d6e', 7); ctx.restore(); }
-    stamp(ctx, 'BRAIN', 200, 700, t, 33.05, { size: 60, rot: -0.08 });
-    stamp(ctx, 'FACE', 880, 700, t, 34.15, { size: 60, rot: 0.08, bg: '#ffd23f', fg: '#1b1726' });
-    stamp(ctx, 'LIFE', 540, 460, t, 35.45, { size: 60, rot: -0.04, bg: '#ff6fae' });
+    if (t > 33.0) { const p = pop(k(t, 33.0, 33.25)); ctx.save(); ctx.translate(200, 440); ctx.scale(p, p); PR.brainIcon(ctx, 0, 0, 0.95); ctx.restore(); }
+    if (t > 34.1) { const p = pop(k(t, 34.1, 34.35)); ctx.save(); ctx.translate(540, 430); ctx.scale(p, p); for (const [dx, dy, s] of [[0, 0, 56], [-60, 45, 28], [55, 50, 22]]) sparkle(ctx, dx, dy, s, '#ffe066', 5); ctx.restore(); }
+    if (t > 35.4) { const p = pop(k(t, 35.4, 35.65)); ctx.save(); ctx.translate(880, 440); ctx.scale(p, p); heart(ctx, 0, 0, 62, '#ff3d6e', 7); ctx.restore(); }
+    stamp(ctx, 'BRAIN', 200, 580, t, 33.05, { size: 60, rot: -0.08 });
+    stamp(ctx, 'FACE', 540, 580, t, 34.15, { size: 60, rot: 0.08, bg: '#ffd23f', fg: '#1b1726' });
+    stamp(ctx, 'LIFE', 880, 580, t, 35.45, { size: 60, rot: -0.04, bg: '#ff6fae' });
   }],
   // So, doctor, where do we start?
   [37.14, 39.64, (ctx, t) => {
@@ -395,9 +418,9 @@ const SCENES = [
     rr(ctx, 80, 300, 920, 1180, 54, '#ffffff', 8);
     ctx.save(); ctx.beginPath(); ctx.roundRect(84, 304, 912, 1172, 50); ctx.clip();
     PR.mintBg(ctx, t);
-    person(ctx, DALE, 540, 2060, 1.25, { ...POSES.idle(t), expr: 'tape' }, t);
+    bust(ctx, DALE, { ...POSES.idle(t), expr: 'tape' }, t, 540, 840, 400);
     // sweat drops
-    for (let i = 0; i < 3; i++) tear(ctx, 540 + (i - 1) * 200, 760 + ((t * 1.5 + i * 0.33) % 1) * 120, 1.3);
+    for (let i = 0; i < 3; i++) tear(ctx, 540 + (i - 1) * 230, 720 + ((t * 1.5 + i * 0.33) % 1) * 120, 1.3);
     ctx.restore();
     rr(ctx, 80, 300, 920, 1180, 54, null, 8);
     ell(ctx, 170, 380, 70, 70, '#e8393f', 7);
@@ -417,7 +440,7 @@ const SCENES = [
     rr(ctx, 80, 300, 920, 1180, 54, '#ffffff', 8);
     ctx.save(); ctx.beginPath(); ctx.roundRect(84, 304, 912, 1172, 50); ctx.clip();
     PR.mintBg(ctx, t);
-    person(ctx, DALE, 540, 2060, 1.25, { ...POSES.idle(t), expr: t > 44.9 ? 'happy' : 'grin' }, t);
+    bust(ctx, DALE, { ...POSES.idle(t), expr: t > 44.9 ? 'happy' : 'grin' }, t, 540, 840, 400);
     const r = rng(12);
     for (let i = 0; i < 9; i++) {
       const tw = Math.max(0, Math.sin(t * 5 + i * 1.7));
@@ -439,7 +462,7 @@ const SCENES = [
       rr(ctx, -220, -330, 440, 660, 40, '#ffffff', 8);
       ctx.save(); ctx.beginPath(); ctx.roundRect(-216, -326, 432, 652, 36); ctx.clip();
       ctx.fillStyle = '#dff3ec'; ctx.fillRect(-220, -330, 440, 660);
-      person(ctx, DALE, 0, 640, 0.78, { ...POSES.idle(t), expr: L === 'A' ? 'tape' : 'happy' }, t);
+      bust(ctx, DALE, { ...POSES.idle(t), expr: L === 'A' ? 'tape' : 'happy' }, t, 0, -40, 230);
       ctx.restore();
       rr(ctx, -220, -330, 440, 660, 40, null, 8);
       ell(ctx, -150, -260, 58, 58, color, 7);
@@ -470,6 +493,7 @@ export function drawFrame(ctx, t) {
   sc[2](ctx, t);
   ctx.restore();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  vignette(ctx);
   hud(ctx, t);
   captions(ctx, t);
 }
