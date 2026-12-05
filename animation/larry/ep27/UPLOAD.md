@@ -14,5 +14,5 @@
 **Sponsor.** Not a promo video: the voiceover has no Flashloop line, so no #ad, no code and no Paid partnership label.
 
 **Files**
-- `twins_final.mp4`: DURATION, 1080x1920, 24 fps, captions burned in, voice only, -14 LUFS.
+- `twins_final.mp4`: 49.3 s, 1080x1920, 24 fps, captions burned in, voice only, -14 LUFS.
 - `twins_clean.mp4`: the same video without captions.
