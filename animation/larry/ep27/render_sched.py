@@ -43,7 +43,7 @@ while queue or running:
             del running[sh]
     started = False
     for sh in list(queue):
-        if len(running) >= 2:
+        if len(running) >= int(os.environ.get("MAXW", "2")):        # (MAXW=1: share the 2 workers with a check)
             break
         need = NEED[sh] + (1.0 if running else 0.0)
         if avail_gb() >= need or not running:
