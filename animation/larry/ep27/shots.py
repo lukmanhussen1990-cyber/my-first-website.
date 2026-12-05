@@ -1759,3 +1759,48 @@ def sh26():
         POST["sh26"] = {"ultra": {"seed": 27, "labels": labels}}
     return n
 
+
+
+# ============================================================================ sponsor end tag (promo version)
+@test(1)
+def tagphone():
+    """The sponsor end tag's phone, alone, for sh27's composite: ep26's phone prop with the sponsor screen
+    (make_decals.py), turned a little to show its edge, studio-lit, on a transparent film. One frame (MODE=full)."""
+    sc = bpy.context.scene
+    world_color((0.0, 0.0, 0.0), 0.0)
+    sc.render.film_transparent = True
+    sc.render.image_settings.color_mode = "RGBA"
+    sc.view_settings.view_transform = "Standard"                    # (the screen's white and red as drawn)
+    sc.view_settings.look = "None"
+    sc.render.resolution_x, sc.render.resolution_y = 1000, 1800
+    ph, scr = ep26.phone("tagphone", screen_img=os.path.join(D27, "flashloop_screen.png"), glow=1.0)
+    m = scr.data.materials[0]; b = m.node_tree.nodes["Principled BSDF"]
+    for l in list(b.inputs["Base Color"].links):                    # (the screen: its own light and a glass sheen,
+        m.node_tree.links.remove(l)                                 # no diffuse lighting greying its black text)
+    b.inputs["Base Color"].default_value = (0, 0, 0, 1)
+    b.inputs["Roughness"].default_value = 0.3
+    b.inputs["Specular IOR Level"].default_value = 0.12             # (a faint sheen: a full one washed the name out)
+    for mt in bpy.data.materials:                                   # (a graphite phone: its corners, darker than the
+        if mt.name.startswith("ph_body"):                           # screen's rounded ones, vanish into the bezel)
+            pb = mt.node_tree.nodes["Principled BSDF"]
+            pb.inputs["Base Color"].default_value = (0.045, 0.045, 0.05, 1)
+            pb.inputs["Roughness"].default_value = 0.35
+    ph.rotation_euler = (math.radians(-3), 0, math.radians(-9))
+    Cam(lens=100, loc=(0.0, -0.52, 0.0), target=(0.0, 0.0, 0.0))
+    area("tag_key", (-0.32, -0.42, 0.3), (0, 0, 0), energy=8, size=0.45)
+    area("tag_rimL", (-0.28, 0.22, 0.08), (0, 0, 0), energy=5, size=0.08, size_y=0.5)
+    area("tag_rimR", (0.28, 0.22, -0.04), (0, 0, 0), energy=5, size=0.08, size_y=0.5)
+
+
+TAG_PHONE = os.path.join(lib.SCRATCH, "ep27", "frames", "tagphone", "f_0001.png")
+
+
+@shot
+def sh27():
+    """The sponsor end tag (the promo version): the ultrasound's last frame holds, dims and softens, and a phone
+    slides up with the sponsor's name and the promo code while the narrator says the CTA line. A composite
+    (screen_fx.py's tag: tagphone's still over the held frame), not a render."""
+    n = frames_of("sh27")
+    last = os.path.join(lib.SCRATCH, "ep27", "frames", "sh26", f"f_{frames_of('sh26'):04d}.png")
+    TWO_D["sh27"] = {"tag": {"bg": last, "phone": TAG_PHONE, "slide": [1, 11], "dim": [1, 9], "h": 0.45, "cy": 0.34}}
+    return n

@@ -174,8 +174,45 @@ def nameplate():
     im.save(os.path.join(OUT, "nameplate.png"))
 
 
+def flashloop_screen():
+    """The sponsor end tag's phone screen: the sponsor's name and the promo code, plain text in our fonts (no logo),
+    dark on a bright screen so it reads on the dark ultrasound frame. Outside the rounded screen: the glass black."""
+    W, H = 1080, 2340
+    g = Image.linear_gradient("L").resize((W, H))
+    bg = Image.composite(Image.new("RGB", (W, H), (234, 234, 240)), Image.new("RGB", (W, H), (253, 253, 255)), g)
+    im = Image.new("RGB", (W, H), (4, 4, 5))
+    m = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, W - 1, H - 1), radius=150, fill=255)
+    im.paste(bg, (0, 0), m)
+    d = ImageDraw.Draw(im)
+    ink = (20, 20, 22)
+    d.rounded_rectangle((W / 2 - 165, 42, W / 2 + 165, 138), radius=48, fill=(4, 4, 5))       # the camera cut-out
+    d.text((112, 62), "9:41", font=font(FS, 54), fill=ink)                                   # the status bar
+    d.rounded_rectangle((W - 196, 74, W - 112, 116), radius=12, outline=ink, width=5)
+    d.rounded_rectangle((W - 188, 82, W - 136, 108), radius=6, fill=ink)
+    d.rounded_rectangle((W - 106, 87, W - 99, 103), radius=3, fill=ink)
+    for k in range(4):
+        x = W - 330 + k * 26
+        d.rounded_rectangle((x, 110 - 12 - k * 8, x + 17, 112), radius=4, fill=ink)
+    f = font(MK, 200)
+    s = 200 * 940 / d.textlength("Flashloop", font=f)                                       # the name, ~87 % wide
+    f = font(MK, int(s))
+    x0, y0, x1, y1 = d.textbbox((0, 0), "Flashloop", font=f)
+    d.text(((W - (x1 - x0)) / 2 - x0, 900 - (y1 + y0) / 2), "Flashloop", font=f, fill=ink)
+    red = (240, 43, 43)
+    d.rounded_rectangle((95, 1150, W - 95, 1610), radius=120, fill=red)                     # the code, on a red card
+    centered(d, W / 2, 1202, "code", font(MB, 92), (255, 255, 255))
+    fk = font(MK, 200)
+    s = 200 * 780 / d.textlength("THEODD", font=fk)
+    fk = font(MK, int(s))
+    x0, y0, x1, y1 = d.textbbox((0, 0), "THEODD", font=fk)
+    d.text(((W - (x1 - x0)) / 2 - x0, 1440 - (y1 + y0) / 2), "THEODD", font=fk, fill=(255, 255, 255))
+    d.rounded_rectangle((W / 2 - 150, H - 52, W / 2 + 150, H - 38), radius=7, fill=(30, 30, 34))   # home bar
+    im.save(os.path.join(OUT, "flashloop_screen.png"))
+
+
 if __name__ == "__main__":
     nursery_wall(); clinic_poster(); house_number(); sold()
     marker("box_dale.png", "DALE", heart=True); marker("box_kitchen.png", "KITCHEN"); marker("box_baby.png", "BABY")
-    daycare_sign(); abc_banner(); puzzle_mat(); court_seal(); nameplate()
+    daycare_sign(); abc_banner(); puzzle_mat(); court_seal(); nameplate(); flashloop_screen()
     print("decals ->", OUT, sorted(os.listdir(OUT)))
