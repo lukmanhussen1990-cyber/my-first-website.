@@ -1485,11 +1485,11 @@ def sh20():
     F, Rt = fwd_of(d), right_of(d)                                     # (facing +Y: his left, -Rt, is toward you)
     shL = d.world("LeftArm")
     rest = table_point(d, "Left")
-    thumb = shL + F * 0.3 - Rt * 0.1 + Vector((0, 0, -0.2))
-    key_target(d, "Left", "thumb20", [(1, rest), (fu - 5, rest), (fu, thumb + Vector((0, 0, 0.03))), (fu + 3, thumb),
-                                       (n, thumb + Vector((0, 0, 0.01)))], pole=elbow_out(d, "Left"))
-    fingers(d, "Left", [(1, 12, 10), (fu - 5, 12, 10), (fu - 1, 88, -22)])
-    hand_frame(d, "Left", fu + 3, F * 0.55 - Rt * 0.45, Vector((0, 0, 1)), d.rig, f"thumbup_{d.name}")
+    thumb = shL + F * 0.3 + Rt * 0.1 + Vector((0, 0, -0.14))          # (the fist in front of his chest, its back to
+    key_target(d, "Left", "thumb20", [(1, rest), (fu - 5, rest), (fu, thumb + Vector((0, 0, 0.03))), (fu + 3, thumb),  # the
+                                       (n, thumb + Vector((0, 0, 0.01)))], pole=elbow_out(d, "Left"))  # lens: this rig's
+    fingers2(d, "Left", [(1, 12, 12, 10), (fu - 5, 12, 12, 10), (fu - 1, 100, 110, -25)])  # fingers never close into a
+    hand_frame(d, "Left", fu + 3, -F + Rt * 0.15, Vector((0, 0, 1)), d.rig, f"thumbup_{d.name}")  # fist; behind it they hide)
     c = d.rig.pose.bones["LeftHand"].constraints[-1]
     for f, v in ((1, 0.0), (fu - 4, 0.0), (fu, 1.0)):
         c.influence = v; c.keyframe_insert("influence", frame=max(1, f))

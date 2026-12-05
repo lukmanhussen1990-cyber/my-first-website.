@@ -15,6 +15,9 @@ F1 = int(argv[5]) if len(argv) > 5 else None
 lib.reset(samples=SPP)
 n = shots.SHOTS[NAME]()
 lib.set_frames(n)
+for _o in bpy.data.objects:                         # jittered soft shadows: without, a shadowed light's penumbras are
+    if _o.type == "LIGHT" and _o.data.use_shadow:   # grainy at these sample counts (same render time)
+        _o.data.use_shadow_jitter = True
 if NAME in getattr(shots, "TWO_D", {}):            # a flat phone-screen shot: the frames come from the screen images
     import json, subprocess, cuts                  # (Pillow, system Python), not from a render
     os.makedirs(OUTD, exist_ok=True)
