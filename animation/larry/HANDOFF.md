@@ -268,6 +268,9 @@ Never create a new character or a new tool: costumes and props are scene objects
   after the cycle ends. A cycle ends when Flashloop's creator budget runs out, and a video stops earning when its
   cycle ends. So hooks and retention come first, the CTA sits where it costs no watch time,
   and promo videos go out early in a cycle.
+- Getting paid: after posting, the user submits each promo's post link in Flashloop's Discord ("Submit Video") and
+  picks the RPM written in the pinned message of their ticket there ($0.25 in their deal). Each cycle's budget is
+  shared by all creators (cycle 27, December 2026: $50K), so post promos soon after a cycle opens.
 - **Promo format: copy the sponsor's example.** The user sent Flashloop's CTA_EXAMPLE_1.mp4 and said "CTA should be
   like the examples one". In it (a 45 s 2D cartoon), the CTA is the story's last beat, ~9 s at the very end:
   1. a story line sets it up ("Dale didn't know what to fix next.");
