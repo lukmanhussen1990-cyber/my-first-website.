@@ -257,7 +257,9 @@ Never create a new character or a new tool: costumes and props are scene objects
 - The promo code goes in the caption **and** the pinned comment. Instagram links in captions and comments are not
   clickable: link in bio, a link sticker in the story, the URL as plain text in the pinned comment.
 - A promotional story or tutorial when required. The first promo video and the tutorial go to Flashloop for approval
-  through Google Drive before posting (the user uploads what we deliver).
+  through Google Drive before posting (the user uploads what we deliver). Flashloop approved the first promo (ep27)
+  and said later promo videos need no approval "as long as the CTAs are as good as this": every CTA must match ep27's
+  quality and format.
 - Review the sponsor's examples before locking the promo format: CTA examples are in the Drive folder
   116zrwIr87VPjsrKmR02Q1MPHmk_cdZFH and the story example is the Drive file 115HrgELY68qjpkRz8Q8n7NWGJeFowMS7. Google
   Drive is blocked in this cloud environment and the user declined to allow it, so ask them to send the files here.
