@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Crazy Dale and the Moat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 14px Inter, Arial, sans-serif; }
+    body { display: flex; flex-direction: column; align-items: center; }
+    #out { height: calc(100vh - 56px); aspect-ratio: 9 / 16; background: #000; display: block; }
+    .ui { display: flex; gap: 10px; align-items: center; padding: 10px; width: min(560px, 96vw); }
+    #bar { flex: 1; }
+    button { background: #ffd23f; border: 0; border-radius: 6px; padding: 8px 16px; font-weight: 800; cursor: pointer; }
+    body.render .ui { display: none; }
+    body.render #out { height: auto; }
+  </style>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="out"></canvas>
+  <div class="ui">
+    <button id="play">Play</button>
+    <input id="bar" type="range" min="0" step="0.01" value="0">
+    <span id="time">0.00s</span>
+  </div>
+  <audio id="vo" src="audio/voiceover.mp3" preload="auto"></audio>
+  <script>if (new URLSearchParams(location.search).has('render')) document.body.classList.add('render');</script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
