@@ -14,12 +14,11 @@ SPP = sys.argv[1] if len(sys.argv) > 1 else "4"
 SHOTS = sys.argv[2:] or cuts.SHOT_NAMES
 # GB of RAM a shot needs while rendering (measured: 6 subdivided characters ~8.5 GB, 2-3 characters ~4-5 GB)
 # (no render subdivision outside close-ups: ~40% less than the first estimate)
-HEAVY = {"sh03": 6.0, "sh05": 6.0, "sh09": 6.5, "sh10": 5.5, "sh11": 6.5, "sh13": 6.0, "sh20": 6.0,
-         "sh24": 6.0, "sh08": 5.5}                                    # three characters close; the mirror room
+HEAVY = {"sh01": 6.0, "sh02": 6.0, "sh03": 6.0, "sh11": 6.0, "sh12": 6.5, "sh16": 5.0, "sh17": 5.0, "sh20": 5.0,
+         "sh24": 5.0, "sh25": 5.0}                                    # (the lawns' 3D grass; two characters close)
 NEED = {s: HEAVY.get(s, 4.2) for s in SHOTS}
 # draft-final samples per shot (MODE=fast): more where the grain shows - sunlit skin, big faces, the mirror
 FAST_SPP = {s: "6" for s in cuts.SHOT_NAMES}
-FAST_SPP.update({"sh26": "1", "sh27": "1"})                           # (flat phone-screen shots: no render)
 os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
 
 

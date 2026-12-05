@@ -80,7 +80,7 @@ else:
         for f in range(max(fz + 1, sc.frame_start), end + 1):
             shutil.copyfile(src, os.path.join(OUTD, NAME, f"f_{f:04d}.png"))
 post = getattr(shots, "POST", {}).get(NAME)
-if post and MODE not in ("blend", "motion"):     # the phone's overlay and flash, over the rendered frames (Pillow:
+if post and MODE not in ("blend", "motion") and not os.environ.get("NO_POST"):   # (NO_POST=1: the raw render)     # the phone's overlay and flash, over the rendered frames (Pillow:
     import json, subprocess                      # system Python, outside Blender)
     pj = os.path.join(OUTD, f"{NAME}_post.json")
     rng = (1, 99999) if MODE == "preview" else (sc.frame_start, end if MODE in ("fast", "full") else sc.frame_end)

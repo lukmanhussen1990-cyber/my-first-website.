@@ -97,7 +97,7 @@ def crib(name, center, rot_z=0.0, sheet=(0.72, 0.84, 0.96)):
         a.constant_offset_displace = (0, sp, 0)
         s.parent = root; s.visible_shadow = False
     soft_box(f"{name}_mattress", (L - 0.1, Wd - 0.1, 0.13), (0, 0, CRIB_MAT_Z - 0.065), _m(f"cribsheet{sheet}", sheet, rough=0.85),
-             lv=1).parent = root
+             lv=1, bevel=0.025).parent = root
     return root
 
 
@@ -127,7 +127,7 @@ def nursery(decals_dir=None):
         for sx in (-0.22, 0.22):
             bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(NURSERY_DRESSER.x + sx, NURSERY_DRESSER.y - 0.26, z))
             kb = bpy.context.object; kb.name = f"ns_knob{k}{sx}"; kb.data.materials.append(knob)
-    soft_box("ns_pad", (0.9, 0.45, 0.08), (NURSERY_DRESSER.x, NURSERY_DRESSER.y, 0.99), _m("nspad", (0.98, 0.82, 0.86), rough=0.8), lv=1)
+    soft_box("ns_pad", (0.9, 0.45, 0.08), (NURSERY_DRESSER.x, NURSERY_DRESSER.y, 0.99), _m("nspad", (0.98, 0.82, 0.86), rough=0.8), lv=1, bevel=0.02)
     # a teddy and a stack of nappies on the dresser
     bear = _m("nsbear", (0.62, 0.42, 0.25), rough=0.95)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.09, location=(NURSERY_DRESSER.x - 0.32, NURSERY_DRESSER.y + 0.05, 1.12))
@@ -391,12 +391,12 @@ def courtroom(decals_dir=None):
     if decals_dir and os.path.exists(os.path.join(decals_dir, "court_seal.png")):
         decal("ct_seal", os.path.join(decals_dir, "court_seal.png"), 1.3, (BENCH.x, CT_D / 2 - 0.01, 2.75), rot=(90, 0, 0), alpha=True)
     # the judge's high-backed leather chair (root on the platform; spin it on z)
-    leather = _m("ctleather", (0.16, 0.05, 0.04), rough=0.35)
+    leather = _m("ctleather", (0.075, 0.026, 0.02), rough=0.4)        # (deep oxblood: lighter read as pink)
     chair = empty("ct_judgechair", (JUDGE_SEAT.x, JUDGE_SEAT.y, 0.45)); chair.rotation_mode = "XYZ"
-    soft_box("ct_jc_seat", (0.62, 0.6, 0.14), (0, 0, 0.5), leather, lv=1).parent = chair
-    soft_box("ct_jc_back", (0.66, 0.16, 1.05), (0, 0.33, 1.05), leather, lv=1).parent = chair
+    soft_box("ct_jc_seat", (0.62, 0.6, 0.14), (0, 0, 0.5), leather, lv=1, bevel=0.025).parent = chair
+    soft_box("ct_jc_back", (0.66, 0.16, 1.05), (0, 0.33, 1.05), leather, lv=1, bevel=0.025).parent = chair
     for sx in (-1, 1):
-        soft_box(f"ct_jc_arm{sx}", (0.1, 0.5, 0.1), (sx * 0.34, 0.02, 0.72), leather, lv=1).parent = chair
+        soft_box(f"ct_jc_arm{sx}", (0.1, 0.5, 0.1), (sx * 0.34, 0.02, 0.72), leather, lv=1, bevel=0.025).parent = chair
     cylinder("ct_jc_pole", 0.04, 0.4, (0, 0, 0.22), _m("ctsteel", (0.3, 0.3, 0.32), metal=1.0, rough=0.3), verts=12).parent = chair
     # the jury box: two tiers, a panelled front rail, four chairs per row
     seats = []
@@ -404,8 +404,8 @@ def courtroom(decals_dir=None):
         if pz > 0:
             box(f"ct_jurytier{r_}", (0.7, 4.0, pz), (sx + 0.05, 0.45, pz / 2), dark)
         for k, sy in enumerate(JURY_Y):
-            soft_box(f"ct_juryseat{r_}{k}", (0.5, 0.5, 0.1), (sx, sy, pz + 0.46), leather, lv=1)
-            soft_box(f"ct_juryback{r_}{k}", (0.1, 0.5, 0.55), (sx + 0.27, sy, pz + 0.78), leather, lv=1)
+            soft_box(f"ct_juryseat{r_}{k}", (0.5, 0.5, 0.1), (sx, sy, pz + 0.46), leather, lv=1, bevel=0.025)
+            soft_box(f"ct_juryback{r_}{k}", (0.1, 0.5, 0.55), (sx + 0.27, sy, pz + 0.78), leather, lv=1, bevel=0.025)
             box(f"ct_juryleg{r_}{k}", (0.42, 0.42, pz + 0.41), (sx, sy, (pz + 0.41) / 2), dark)
             seats.append(Vector((sx, sy, pz + 0.51)))
     box("ct_juryfront", (0.06, 4.1, 1.0), (JURY_X - 0.55, 0.45, 0.5), panel)
@@ -421,8 +421,8 @@ def courtroom(decals_dir=None):
         chairs[who] = []
         for j, dx in enumerate((-0.45, 0.45)):
             p = Vector((c.x + dx, c.y - 0.75, 0.0))
-            soft_box(f"ct_chair{k}{j}", (0.5, 0.5, 0.1), (p.x, p.y, 0.46), leather, lv=1)
-            soft_box(f"ct_chairback{k}{j}", (0.5, 0.1, 0.55), (p.x, p.y - 0.27, 0.78), leather, lv=1)
+            soft_box(f"ct_chair{k}{j}", (0.5, 0.5, 0.1), (p.x, p.y, 0.46), leather, lv=1, bevel=0.025)
+            soft_box(f"ct_chairback{k}{j}", (0.5, 0.1, 0.55), (p.x, p.y - 0.27, 0.78), leather, lv=1, bevel=0.025)
             box(f"ct_chairleg{k}{j}", (0.4, 0.4, 0.41), (p.x, p.y, 0.205), dark)
             chairs[who].append(Vector((p.x, p.y, 0.51)))
         box(f"ct_papers{k}", (0.3, 0.22, 0.012), (c.x - 0.3, c.y - 0.15, 0.79), _m("ctpaper", (0.96, 0.96, 0.94), rough=0.9), rot=(0, 0, 8))

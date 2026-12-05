@@ -951,7 +951,7 @@ def sh09():
     """same hairline, - closer, up to their foreheads: the same cornrows, side by side."""
     n = frames_of("sh09")
     d, b, mid = crib_pair([(1, DEADPAN)], [(1, DEADPAN)])
-    c0 = mid + Vector((0.15, 0, 0.0)); c1 = mid + Vector((0.17, 0, 0.0))
+    c0 = mid + Vector((0.15, -0.03, 0.0)); c1 = mid + Vector((0.17, -0.03, 0.0))   # (toward Dale's bigger head)
     cp0, cp1 = c0 + Vector((-0.1, 0, 0.75)), c1 + Vector((-0.08, 0, 0.66))
     cam = Cam(lens=34, loc=tuple(cp0), target=tuple(c0 + Vector((0, 0, 0.12))))
     cam.key(1, loc=tuple(cp0), target=tuple(c0 + Vector((0, 0, 0.12))))
@@ -1056,13 +1056,14 @@ def sh12():
     n = frames_of("sh12")
     new_street([(PICKET_X - 3.2, -1.3, PICKET_X + 3.0, 3.0)])
     fam.sold_sign("sold12a", (PICKET_X + 2.6, 2.1, 0.0), rot_z=0.0, img=dc("sold.png"))
-    fam.sold_sign("sold12b", (PICKET_X - 2.4, 1.9, 0.0), rot_z=0.0, img=dc("sold.png"))
-    living.moving_box("box12d", (PICKET_X - 1.55, 0.35, 0.012), rot_z=20, label=dc("box_dale.png"))
-    d = dale((PICKET_X - 1.05, 0.95, 0.0), rot_z=58.0)
+    fam.sold_sign("sold12b", (PICKET_X - 2.9, 2.3, 0.0), rot_z=0.0, img=dc("sold.png"))
+    living.moving_box("box12d", (PICKET_X - 1.3, 0.28, 0.012), rot_z=20, label=dc("box_dale.png"))
+    d = dale((PICKET_X - 0.8, 0.95, 0.0), rot_z=58.0)
     pose(d, STAND); floor_feet(d)
     _update()
     F, Rt = fwd_of(d), right_of(d)
-    hold_bag(d, "Right", d.world("RightArm") + F * 0.2 + Rt * 0.36 + Vector((0, 0, -0.18)))
+    hold_bag(d, "Right", d.world("RightArm") + F * 0.34 + Rt * 0.16 + Vector((0, 0, -0.02)))   # (held up: the pink
+                                                                                              # bag against his jacket)
     fw = at("sh12", 20.3)
     sh = d.world("LeftArm")
     base = sh + F * 0.18 - Rt * 0.3 + Vector((0, 0, 0.22))
@@ -1071,13 +1072,13 @@ def sh12():
     key_target(d, "Left", "wave", keys, pole=sh - Rt * 0.5 + Vector((0, 0, -0.35)) - F * 0.1)
     fingers(d, "Left", [(1, 5, -5)])
     face(d, 1, CREEPY_SMILE); face(d, at("sh12", 21.5), dict(GRIN_WIDE, eyeWideLeft=0.3, eyeWideRight=0.3))
-    y = you((PICKET_X + 1.15, 0.7, 0.0), rot_z=-58.0)
+    y = you((PICKET_X + 0.85, 0.7, 0.0), rot_z=-58.0)
     pose(y, STAND); floor_feet(y)
     carry_box(y, dc("box_kitchen.png"))
     face(y, 1, SMILE); face(y, at("sh12", 20.0), DREAD); face(y, at("sh12", 21.6), dict(SHOCK, jawOpen=0.35))
     look_keys(y, d, [(1, 0.0), (at("sh12", 19.85), 0.0), (at("sh12", 20.2), 0.9)])
-    cp0, cp1 = Vector((PICKET_X + 0.6, -3.3, 1.5)), Vector((PICKET_X + 0.55, -2.95, 1.5))
-    tg = Vector((PICKET_X - 0.1, 0.85, 1.25))
+    cp0, cp1 = Vector((PICKET_X + 0.45, -2.6, 1.45)), Vector((PICKET_X + 0.42, -2.3, 1.45))
+    tg = Vector((PICKET_X - 0.05, 0.85, 1.22))
     cam = Cam(lens=26, loc=tuple(cp0), target=tuple(tg))
     cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
     look_keys(d, y, [(1, 0.8)])
@@ -1147,12 +1148,14 @@ def sh14():
     cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
     look_keys(w, cam_eye(cam), [(1, 0.8)])
     face_light(cam, energy=26, size=1.2)
+    point("porch_face14", (WIG_PORCH.x - 0.3, WIG_PORCH.y + 0.55, 1.85), energy=30, color=(1.0, 0.92, 0.82), radius=0.25)
     return n
 
 
 # ============================================================================ SHOTS: daycare
-SITF = merge(STAND, {"lfemur": {"rx": -82, "rz": -14}, "rfemur": {"rx": -82, "rz": 14}, "ltibia": {"rx": 18},
-                     "rtibia": {"rx": 18}, "lowerback": {"rx": 6}})    # a baby sitting up on the floor, legs out
+SITF = merge(STAND, {"root": {"rx": 28}, "lfemur": {"rx": -82, "rz": -14}, "rfemur": {"rx": -82, "rz": 14},
+                     "ltibia": {"rx": 24}, "rtibia": {"rx": 24}, "lowerback": {"rx": 4}})
+# (a baby sitting up on the floor, legs out: without the root's pitch the sit leaned ~30 degrees back, feet in the air)
 
 
 def sit_floor(ch, xy, rot_z, over=None, seq=None, n=None, z=0.0):
@@ -1254,3 +1257,501 @@ def sh16():
     cam.key(n, loc=tuple(c1 + (t1 - c1).normalized() * 0.25), target=tuple(t1))
     face_light(cam, energy=8, size=1.5)
     return n
+
+
+# ============================================================================ SHOTS: court
+JC_Y = 5.0                  # the judge's chair, moved back on its platform: it can turn round without hitting the bench
+JC_SEAT = 1.02              # its seat's top (on the platform)
+JC_UP = 0.15                # the chair raised that much (its base hides behind the bench)
+SEAT_TOP = 0.51             # the counsel and jury chairs' cushion tops
+TABLE_TOP = 0.785           # the counsel tables' top
+ACCUSE = dict(ANNOYED, browDownLeft=1.0, browDownRight=1.0, jawOpen=0.16, mouthFrownLeft=0.35, mouthFrownRight=0.35,
+              noseSneerLeft=0.4, noseSneerRight=0.4)
+
+
+def court_set(chair_rot=0.0, nameplate=False):
+    """The courtroom, the judge's chair turned to chair_rot (180: its back to the room) and raised (a judge sits
+    high: his chest clears the bench); the JUDGE DALE nameplate on the bench only for the reveal."""
+    info = fam.courtroom(D27)
+    jc = info["judge_chair"]
+    jc.location.y = JC_Y
+    jc.location.z += JC_UP
+    jc.rotation_euler.z = math.radians(chair_rot)
+    if nameplate and os.path.exists(dc("nameplate.png")):
+        decal("ct_nameplate", dc("nameplate.png"), 0.8, (fam.BENCH.x, fam.BENCH.y - 0.03, 1.17), rot=(90, 0, 0), rough=0.4)
+    _update()
+    return info
+
+
+def ride(obj, parent):
+    """Parent obj to `parent` as both stand now: its (keyed) location then reads in world terms at that pose."""
+    _update()
+    obj.parent = parent
+    obj.matrix_parent_inverse = parent.matrix_world.inverted()
+    return obj
+
+
+def table_point(ch, side, z=TABLE_TOP, fwd=0.42, inward=0.04):
+    """Where a seated character's hand rests on a table top at height z (in front of that shoulder)."""
+    _update()
+    F, Rt = fwd_of(ch), right_of(ch)
+    s = -1 if side == "Left" else 1
+    p = ch.world(f"{side}Arm") + F * fwd - Rt * (s * inward)
+    p.z = z + 0.035
+    return p
+
+
+def elbow_out(ch, side):
+    F, Rt = fwd_of(ch), right_of(ch)
+    s = -1 if side == "Left" else 1
+    return ch.world(f"{side}Arm") + Rt * (s * 0.4) + Vector((0, 0, -0.35)) - F * 0.1
+
+
+@shot
+def sh17():
+    """So you take him to court for full custody. - the courtroom from the public seats: the bench, the seal, the
+    judge's big chair turned away; in the aisle you jab your hand at Dale; Dale, at his table, turns in his chair and
+    gives the lens an innocent little wave."""
+    n = frames_of("sh17")
+    info = court_set(chair_rot=180.0)
+    dch = info["chairs"]["dale"][0]                                    # (Dale's seat nearer the aisle)
+    d = dale()
+    seat_on(d, (dch.x, dch.y), SEAT_TOP, rot_z=212.0)                   # (swivelled toward you and the room)
+    fw = at("sh17", 33.1)                                              # (his wave: "for full custody")
+    pR = table_point(d, "Right", fwd=0.36)
+    key_target(d, "Right", "tbl17", [(1, pR), (n, pR)], pole=elbow_out(d, "Right"))
+    fingers(d, "Right", [(1, 12, 10)])
+    _update()
+    F, Rt = fwd_of(d), right_of(d)
+    shL = d.world("LeftArm")
+    rest = shL + F * 0.3 - Rt * 0.02 + Vector((0, 0, -0.42))            # (the hand on his thigh)
+    up = shL + F * 0.2 - Rt * 0.12 + Vector((0, 0, -0.04))              # (up by his shoulder)
+    keys = [(1, rest), (fw - 5, rest), (fw + 1, up)]
+    keys += [(f, up - Rt * (0.03 if k % 2 else -0.03)) for k, f in enumerate(range(fw + 4, n + 1, 4))]
+    key_target(d, "Left", "wave17", keys, pole=elbow_out(d, "Left"))
+    fingers(d, "Left", [(1, 15, 10), (fw - 5, 15, 10)] + [(f, 45 if k % 2 else 5, 10) for k, f in enumerate(range(fw + 1, n + 1, 3))])
+    face(d, 1, INNOCENT); face(d, fw, dict(INNOCENT, mouthSmileLeft=0.65, mouthSmileRight=0.65))
+    # you, on your feet in the aisle, your near (right) hand thrust out at him
+    yl = Vector((-0.3, 0.05, 0.0))
+    hdd = d.world("Head")
+    v = hdd - yl; v.z = 0
+    y = you(tuple(yl), rot_z=math.degrees(math.atan2(v.x, -v.y)))
+    pose(y, STAND); floor_feet(y)
+    _update()
+    F, Rt = fwd_of(y), right_of(y)
+    sh = y.world("RightArm")
+    rest = y.world("RightHand")
+    aim = (hdd + Vector((0, 0, -0.12)) - sh).normalized()
+    pt = sh + aim * 0.56
+    fp, fj = at("sh17", 32.42), at("sh17", 33.62)                     # ("take him", "custody")
+    key_target(y, "Right", "accuse", [(1, rest), (fp - 5, rest), (fp, pt + aim * 0.03), (fp + 3, pt), (fj - 3, pt - aim * 0.05),
+                                       (fj, pt + aim * 0.03), (fj + 3, pt), (n, pt + Vector((0, 0, 0.01)))],
+               pole=sh + Rt * 0.3 + Vector((0, 0, -0.45)) - F * 0.1)
+    fingers(y, "Right", [(1, 12, 8), (fp - 3, 12, 8), (fp, 0, -5)])
+    face(y, 1, ANNOYED); face(y, fp, ACCUSE); face(y, fj, dict(ACCUSE, jawOpen=0.3))
+    look_keys(y, d, [(1, 0.9)])
+    cp0, tg = Vector((-0.3, -2.75, 1.72)), Vector((0.38, 1.6, 1.28))
+    cp1 = cp0 + (tg - cp0).normalized() * 0.3
+    cam = Cam(lens=24, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    look_keys(d, cam_eye(cam), [(1, 0.0), (fw - 6, 0.0), (fw - 1, 0.9)])   # (the wave is for us)
+    face_light(cam, energy=30, size=1.5)
+    return n
+
+
+@shot
+def sh18():
+    """The judge is Dale. - up at the bench: the judge's high-backed chair has its back to the room - it spins round:
+    Dale, in a black robe, a gavel in his fist, that smile; on "Dale" he bangs the gavel twice."""
+    n = frames_of("sh18")
+    info = court_set(chair_rot=0.0, nameplate=True)
+    jc = info["judge_chair"]
+    d = dale()
+    judge_robe(d)
+    seat_on(d, (0.0, JC_Y), JC_SEAT + JC_UP, rot_z=0.0)
+    ride(d.rig, jc)
+    TOP = fam.BENCH_TOP + 0.05
+    fb1 = at("sh18", 35.3); fb2 = fb1 + 4                               # (the bangs: "Dale.")
+    _update()
+    F, Rt = fwd_of(d), right_of(d)                                      # (facing -Y: his right is -X)
+    pL = d.world("LeftArm") + F * 0.45 - Rt * 0.04                      # the left hand flat on the bench
+    pL.z = TOP + 0.035
+    tL = ride(empty(f"bench_{d.name}_L", tuple(pL)), jc)
+    peL = ride(empty(f"benchpole_{d.name}_L", tuple(elbow_out(d, "Left"))), jc)
+    c = d.ik("LeftForeArm", tL, chain=2, pole=peL); c.pole_angle = math.radians(-90)
+    fingers(d, "Left", [(1, 8, 10)])
+    # the gavel leads (keyed: flat on the block at each bang, tipped up between); the right fist follows its handle
+    hz = Vector((1.0, 0.0, 0.0))                                       # (the handle: across, toward the bench's middle)
+    hx = Vector((0.0, 0.0, 1.0))                                       # (the head's axis: upright, it strikes flat)
+    hy = hz.cross(hx)
+    block_top = TOP + 0.03
+    org = d.world("RightArm") + F * 0.45 + Rt * 0.02
+    org.z = block_top + 0.075                                          # (the head's flat face on the block)
+    gv = fam.gavel("gavel18")
+    gv.matrix_world = Matrix.Translation(org) @ Matrix((hx, hy, hz)).transposed().to_4x4()
+    ride(gv, jc)
+    gv.rotation_mode = "QUATERNION"
+    q0 = gv.rotation_quaternion.copy()
+    for f, a, lift in ((1, -32, 0.16), (fb1 - 5, -38, 0.2), (fb1, 0, 0.0), (fb1 + 2, -20, 0.07), (fb2, 0, 0.0),
+                       (fb2 + 3, -12, 0.05), (n, -14, 0.06)):
+        gv.rotation_quaternion = (Matrix.Rotation(math.radians(a), 3, "Y") @ q0.to_matrix()).to_quaternion()
+        gv.location = org + Vector((0, 0, lift))
+        gv.keyframe_insert("rotation_quaternion", frame=f); gv.keyframe_insert("location", frame=f)
+    for fc in gv.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"                                # (a hammer stops dead)
+    kn = Vector((0.0, -1.0, -0.35)).normalized()                       # the fist: knuckles forward-down, thumb along the handle
+    fingers(d, "Right", [(1, 82, 40)])
+    _update(fb1)
+    hol = org + hz * 0.05
+    wr = empty(f"gavelgrip_{d.name}", tuple(hol - kn * 0.075))
+    glue(wr, gv)
+    peR = ride(empty(f"gavelpole_{d.name}_R", tuple(elbow_out(d, "Right"))), jc)
+    cR = d.ik("RightForeArm", wr, chain=2, pole=peR); cR.pole_angle = math.radians(-90)
+    hand_frame(d, "Right", fb1, kn, hz, gv, f"gavelhand_{d.name}")
+    head_c = org + hz * 0.27
+    cylinder("gavel_block", 0.065, 0.03, (head_c.x, head_c.y, TOP + 0.015), _m27("block", (0.3, 0.16, 0.07), rough=0.4), verts=24)
+    # the spin: back to the room, then round to face it (a little overshoot)
+    for f, a in ((1, 180), (3, 180), (11, -7), (14, 0)):
+        key_obj(jc, f, rot=(0, 0, a))
+    face(d, 1, CREEPY_SMILE); face(d, fb1, dict(CREEPY_SMILE, eyeWideLeft=0.4, eyeWideRight=0.4))
+    cp0, cp1 = Vector((0.3, 2.1, 1.74)), Vector((0.27, 2.5, 1.74))
+    tg = Vector((0.0, JC_Y - 0.1, 1.68))
+    cam = Cam(lens=36, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    look_keys(d, cam_eye(cam), [(1, 0.0), (11, 0.0), (14, 0.7)])
+    area("judge_key", (0.7, 3.4, 2.8), (0.0, JC_Y, 2.0), energy=70, size=0.4, color=(1.0, 0.95, 0.88), shadow=True)
+    face_light(cam, energy=36, size=1.2)
+    return n
+
+
+def _m27(key, rgb, rough=0.6):
+    return nb._mat(f"ep27_{key}", lambda: mat_flat(f"ep27_{key}", rgb, rough=rough))
+
+
+@shot
+def sh19():
+    """The jury is Dale. - the jury box: eight jurors in two rows, every one of them Dale, all facing the bench; on
+    "Dale" all eight swivel to the lens at once, with the same creepy smile."""
+    n = frames_of("sh19")
+    court_set(chair_rot=0.0)
+    fl = at("sh19", 36.74)
+    cp0, cp1 = Vector((1.9, -2.2, 1.95)), Vector((1.95, -2.0, 1.93))
+    tg = Vector((3.95, 0.55, 1.32))
+    j = dale()                                                         # (one juror at the origin, facing -Y; cloned)
+    seat_on(j, (0.0, 0.0), SEAT_TOP, rot_z=0.0)
+    ep24.lap_hands(j)
+    sw0, sw1 = -90.0, -65.0                                            # (facing the room, then swivelled toward the lens)
+    ctr = Vector((3.8, 0.45, 1.3))
+    dv = cp1 - ctr
+    a = -math.radians(sw1)                                             # (the lens, in the juror's own frame)
+    loc = Vector((dv.x * math.cos(a) - dv.y * math.sin(a), dv.x * math.sin(a) + dv.y * math.cos(a), dv.z))
+    _update()
+    look = empty("jury_look", tuple(j.world("Head") + loc.normalized() * 2.5))
+    look_keys(j, look, [(1, 0.0), (fl - 3, 0.0), (fl + 1, 1.0)])
+    for f, fc in ((1, DEADPAN), (fl, DEADPAN), (fl + 5, CREEPY_SMILE), (n, dict(CREEPY_SMILE, eyeWideLeft=0.35, eyeWideRight=0.35))):
+        face(j, f, fc)
+    places = [(Vector((sx, sy, pz)), sw0) for (pz, sx) in fam.JURY_ROWS for sy in fam.JURY_Y]
+    for e in clones(j, places, name="juror"):
+        for f, ang in ((1, sw0), (fl - 3, sw0), (fl + 1, sw1 - 3), (fl + 4, sw1)):
+            e.rotation_euler = (0, 0, math.radians(ang)); e.keyframe_insert("rotation_euler", index=2, frame=f)
+    cam = Cam(lens=27, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    area("jury_key", (1.7, -0.4, 2.8), tuple(ctr), energy=110, size=0.5, color=(1.0, 0.96, 0.9), shadow=True)
+    face_light(cam, energy=30, size=1.5)
+    return n
+
+
+@shot
+def sh20():
+    """Your lawyer is Dale. - at your table: you sit stiff, staring ahead in dread; your lawyer beside you turns -
+    Dale - and gives you a wink and a big thumbs-up."""
+    n = frames_of("sh20")
+    info = court_set(chair_rot=0.0)
+    ys, ds = info["chairs"]["you"]                                     # (-1.95: you, -1.05: your lawyer)
+    y = you()
+    seat_on(y, (ys.x, ys.y), SEAT_TOP, rot_z=180.0)
+    d = dale()
+    seat_on(d, (ds.x, ds.y), SEAT_TOP, rot_z=180.0)
+    for side in ("Left", "Right"):
+        p = table_point(y, side, fwd=0.4, inward=0.07)
+        key_target(y, side, "tbl20", [(1, p), (n, p)], pole=elbow_out(y, side))
+        fingers(y, side, [(1, 22, 12)])
+    pR = table_point(d, "Right")
+    key_target(d, "Right", "tbl20", [(1, pR), (n, pR)], pole=elbow_out(d, "Right"))
+    fingers(d, "Right", [(1, 12, 10)])
+    ft, fu, fwk = at("sh20", 37.9), at("sh20", 38.28), at("sh20", 38.42)
+    _update()
+    F, Rt = fwd_of(d), right_of(d)                                     # (facing +Y: his left, -Rt, is toward you)
+    shL = d.world("LeftArm")
+    rest = table_point(d, "Left")
+    thumb = shL + F * 0.3 - Rt * 0.1 + Vector((0, 0, -0.2))
+    key_target(d, "Left", "thumb20", [(1, rest), (fu - 5, rest), (fu, thumb + Vector((0, 0, 0.03))), (fu + 3, thumb),
+                                       (n, thumb + Vector((0, 0, 0.01)))], pole=elbow_out(d, "Left"))
+    fingers(d, "Left", [(1, 12, 10), (fu - 5, 12, 10), (fu - 1, 88, -22)])
+    hand_frame(d, "Left", fu + 3, F * 0.55 - Rt * 0.45, Vector((0, 0, 1)), d.rig, f"thumbup_{d.name}")
+    c = d.rig.pose.bones["LeftHand"].constraints[-1]
+    for f, v in ((1, 0.0), (fu - 4, 0.0), (fu, 1.0)):
+        c.influence = v; c.keyframe_insert("influence", frame=max(1, f))
+    face(d, 1, dict(SMILE, mouthSmileLeft=0.5, mouthSmileRight=0.5)); face(d, ft + 2, GRIN_WIDE)
+    face(d, fwk, dict(WINK, mouthSmileLeft=1.0, mouthSmileRight=1.0)); face(d, fwk + 7, dict(WINK, mouthSmileLeft=1.0, mouthSmileRight=1.0))
+    face(d, fwk + 10, GRIN_WIDE)
+    face(y, 1, DREAD); face(y, fu + 2, dict(DREAD, eyeWideLeft=0.65, eyeWideRight=0.65, mouthFrownLeft=0.7, mouthFrownRight=0.7))
+    fy = at("sh20", 37.6)
+    look_keys(y, d, [(1, 0.0), (fy, 0.0), (fy + 9, 0.85)])
+    look_keys(d, y, [(1, 0.0), (ft, 0.0), (ft + 4, 0.9)])
+    cp0, tg = Vector((-1.48, 1.62, 1.3)), Vector((-1.5, -0.12, 1.12))
+    cp1 = cp0 + (tg - cp0).normalized() * 0.12
+    cam = Cam(lens=26, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    face_light(cam, energy=22, size=1.4)
+    return n
+
+
+# ============================================================================ SHOTS: the first word, again
+BABY_RAIL = Vector((CRIB.x, RAIL_Y + 0.175, 0.0))     # the baby standing at the crib's front rail, facing you
+LEAN_RAIL = merge(STAND, {"lowerback": {"rx": 26}, "upperback": {"rx": 8}, "lowerneck": {"rx": 22}, "upperneck": {"rx": 10}})
+LEAN_IN = merge(LEAN_RAIL, {"lowerback": {"rx": 32}, "upperback": {"rx": 10}})
+LEAN_BACK = merge(STAND, {"lowerback": {"rx": 8}, "upperback": {"rx": 2}, "lowerneck": {"rx": 16}, "upperneck": {"rx": 8}})
+YOU_RAIL = Vector((0.6, RAIL_Y - 0.38, 0.0))
+
+
+def baby_at_rail(tag="baby"):
+    """The baby on its feet in the crib, both little hands on the front rail."""
+    b = baby(tuple(BABY_RAIL), tag=tag)
+    pose(b, STAND); floor_feet(b, z=MATTRESS_Z)
+    _update()
+    for side, s in (("Left", -1), ("Right", 1)):
+        sh = b.world(f"{side}Arm")
+        t = empty(f"rail_{b.name}_{side}", (sh.x - s * 0.03, RAIL_Y + 0.045, fam.CRIB_RAIL_Z + 0.005))
+        b.ik(f"{side}ForeArm", t, chain=2)
+        fingers(b, side, [(1, 60, 30)])
+    return b
+
+
+def you_at_rail(n, seq=None):
+    """You leaning over the crib's front rail, hands on it (seq: the lean over the shot)."""
+    y = you(tuple(YOU_RAIL), rot_z=180.0)
+    pose_seq(y, seq or [(1, LEAN_RAIL), (n, LEAN_RAIL)], n)
+    floor_feet(y)
+    _update()
+    F, Rt = fwd_of(y), right_of(y)
+    for side, s in (("Left", -1), ("Right", 1)):
+        sh = y.world(f"{side}Arm")
+        p = Vector((sh.x + Rt.x * s * 0.06, RAIL_Y - 0.035, fam.CRIB_RAIL_Z + 0.02))
+        key_target(y, side, "rail", [(1, p), (n, p)], pole=sh + Rt * (s * 0.4) - F * 0.2 + Vector((0, 0, -0.3)))
+        fingers(y, side, [(1, 40, 20)])
+    return y
+
+
+@shot
+def sh21():
+    """Finally, the baby says its first word. - the nursery, side on: the baby on its feet at the crib rail, looking
+    up; you lean right over it, eager, bobbing - come on, say it."""
+    n = frames_of("sh21")
+    nursery_set(mobile_spin=(n, 30))
+    b = baby_at_rail()
+    seq = [(1, LEAN_RAIL)]
+    for k, f in enumerate(range(12, n + 1, 14)):
+        seq.append((f, LEAN_IN if k % 2 == 0 else LEAN_RAIL))
+    y = you_at_rail(n, seq)
+    face(y, 1, dict(EAGER, mouthSmileLeft=0.7, mouthSmileRight=0.7)); face(y, at("sh21", 40.1), EAGER)
+    face(b, 1, DEADPAN)
+    look_keys(b, y, [(1, 0.8)])
+    look_keys(y, b, [(1, 0.7)])
+    cp0, tg = Vector((1.95, 1.25, 1.12)), Vector((0.55, 1.47, 1.2))
+    cp1 = cp0 + (tg - cp0).normalized() * 0.15
+    cam = Cam(lens=30, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    face_light(cam, energy=10, size=1.2)
+    return n
+
+
+@shot
+def sh22():
+    """Mommy. - your view, close, down over the rail: the baby looks right up at you and says it - "Mommy." - then
+    smiles Dale's smile."""
+    n = frames_of("sh22")
+    nursery_set()
+    b = baby_at_rail()
+    _update()
+    hb = b.world("Head")
+    cp0 = Vector((BABY_RAIL.x + 0.04, RAIL_Y - 0.22, 1.43)); cp1 = cp0 + Vector((0.0, 0.05, -0.03))
+    tg = hb + Vector((0, 0, 0.04))
+    cam = Cam(lens=45, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    look_keys(b, cam_eye(cam), [(1, 0.9)])
+    face(b, 1, DEADPAN)
+    say(b, "sh22", 42.05, 42.62, amp=1.1)
+    fe = at("sh22", 42.62) + 2
+    face(b, fe, dict(CREEPY_SMILE, jawOpen=0.03)); face(b, n, dict(CREEPY_SMILE, eyeWideLeft=0.3, eyeWideRight=0.3, jawOpen=0.03))
+    NO_BLINK.add(("sh22", b.rig.name))
+    face_light(cam, energy=6, size=1.0)
+    return n
+
+
+@shot
+def sh23():
+    """It's looking at you. - from behind the baby's big head: you, over the rail, frozen - the smile drains away,
+    you pull slowly back in horror."""
+    n = frames_of("sh23")
+    nursery_set()
+    mob = bpy.data.objects.get("ns_mobile")
+    if mob:                                                            # (its stars would hang right in the lens)
+        for o in [mob] + list(mob.children_recursive):
+            o.hide_render = True
+    b = baby_at_rail()
+    y = you_at_rail(n, [(1, LEAN_RAIL), (6, LEAN_RAIL), (n, LEAN_BACK)])
+    face(y, 1, dict(EAGER, mouthSmileLeft=0.5, mouthSmileRight=0.5)); face(y, 4, STUNNED); face(y, 12, DREAD)
+    face(y, n, dict(DREAD, eyeWideLeft=0.6, eyeWideRight=0.6))
+    face(b, 1, dict(CREEPY_SMILE, mouthSmileLeft=0.7, mouthSmileRight=0.7))
+    _update()
+    look_keys(b, y, [(1, 0.9)])
+    look_keys(y, b, [(1, 0.8)])
+    hy, hb = y.world("Head") + Vector((0, 0, 0.06)), b.world("Head")
+    cp0 = Vector((0.42, 2.28, 1.15)); cp1 = cp0 + Vector((0.0, -0.06, 0.0))
+    tg = hy * 0.68 + hb * 0.32
+    cam = Cam(lens=30, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    face_light(cam, energy=10, size=1.0)
+    return n
+
+
+YOU_NS = Vector((0.6, 1.0, 0.0))                       # you standing in front of the crib, your back to it
+
+
+def belly_hand(ch, side, f0, f1, n, name="bellyhand"):
+    """A hand from its rest (on the hip) to flat on the front of the belly, between frames f0 and f1."""
+    _update()
+    F, Rt = fwd_of(ch), right_of(ch)
+    s = -1 if side == "Left" else 1
+    rest = ch.world(f"{side}Hand")
+    lb = ch.world("LowerBack")
+    front = skin_front(ch, lb + Vector((0, 0, 0.06)), F, Rt, f=f1)
+    p = front + F * 0.035 + Rt * (s * 0.075)
+    sh = ch.world(f"{side}Arm")
+    key_target(ch, side, name, [(1, rest), (f0, rest), (f1, p), (n, p + Vector((0, 0, 0.005)))],
+               pole=sh + Rt * (s * 0.35) - F * 0.2 + Vector((0, 0, -0.4)))
+    fingers(ch, side, [(1, 12, 8), (f0, 12, 8), (f1, 8, 5)])
+    hand_frame(ch, side, f1, -Rt * s * 0.85 + Vector((0, 0, -0.35)), Vector((0, 0, 1)) + F * 0.2, ch.rig, f"{name}_{ch.name}")
+    c = ch.rig.pose.bones[f"{side}Hand"].constraints[-1]
+    for f, v in ((1, 0.0), (f0, 0.0), (f1, 1.0)):
+        c.influence = v; c.keyframe_insert("influence", frame=max(1, f))
+
+
+@shot
+def sh24():
+    """Then you feel a kick. - side on, you standing by the crib (the baby watching from it): a little bump pops out
+    under your tee... then a big kick; you freeze, look down, a hand to your belly."""
+    n = frames_of("sh24")
+    nursery_set()
+    b = baby_at_rail()
+    face(b, 1, dict(CREEPY_SMILE, mouthSmileLeft=0.6, mouthSmileRight=0.6))
+    y = you(tuple(YOU_NS), rot_z=0.0)
+    fk1, fk2 = at("sh24", 45.15), at("sh24", 45.5)
+    DOWN = merge(STAND, {"lowerneck": {"rx": 30}, "upperneck": {"rx": 16}})
+    pose_seq(y, [(1, STAND), (fk2 + 1, STAND), (fk2 + 6, DOWN), (n, DOWN)], n)
+    floor_feet(y)
+    kick(y, [fk1], name="kick1", center=(0.0, 0.04), size=0.05, d=0.03)
+    kick(y, [fk2], name="kick2", center=(0.0, 0.04), size=0.07, d=0.06)
+    belly_hand(y, "Right", fk2 + 3, fk2 + 9, n)
+    face(y, 1, dict(SMILE, mouthSmileLeft=0.3, mouthSmileRight=0.3)); face(y, fk1 + 1, PUZZLED)
+    face(y, fk2 + 1, SHOCK); face(y, n, dict(SHOCK, jawOpen=0.25))
+    look_keys(b, y, [(1, 0.8)])
+    cp0, tg = Vector((-0.75, 0.95, 1.2)), Vector((0.6, 1.18, 1.1))
+    cp1 = cp0 + (tg - cp0).normalized() * 0.12
+    cam = Cam(lens=24, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    face_light(cam, energy=10, size=1.2)
+    return n
+
+
+@shot
+def sh25():
+    """You're pregnant again. - wider, from the front: FWOOMP - your belly balloons back to full term in a second;
+    arms flung out, you scream."""
+    n = frames_of("sh25")
+    nursery_set()
+    baby_at_rail()
+    y = you(tuple(YOU_NS), rot_z=0.0)
+    fp = at("sh25", 46.46)
+    DOWN = merge(STAND, {"lowerneck": {"rx": 30}, "upperneck": {"rx": 16}})
+    JOLT = merge(STAND, {"lowerback": {"rx": -8}, "lowerneck": {"rx": 12}, "upperneck": {"rx": 6}})
+    pose_seq(y, [(1, DOWN), (fp, DOWN), (fp + 5, JOLT), (n, JOLT)], n)
+    floor_feet(y)
+    belly(y, keys=((1, 0.0), (fp - 1, 0.0), (fp + 4, 0.75), (fp + 7, 1.14), (fp + 10, 0.95), (fp + 13, 1.03), (fp + 16, 1.0)))
+    _update(fp + 6)
+    F, Rt = fwd_of(y), right_of(y)
+    for side, s in (("Left", -1), ("Right", 1)):
+        sh = y.world(f"{side}Arm")
+        rest = sh + Rt * (s * 0.12) + Vector((0, 0, -0.52)) + F * 0.04
+        out = sh + Rt * (s * 0.44) + F * 0.12 + Vector((0, 0, -0.16))
+        key_target(y, side, "fling", [(1, rest), (fp, rest), (fp + 4, out), (n, out + Vector((0, 0, 0.02)))],
+                   pole=sh + Rt * (s * 0.4) - F * 0.3 + Vector((0, 0, -0.35)))
+        fingers(y, side, [(1, 12, 8), (fp, 12, 8), (fp + 4, -8, -12)])
+    face(y, 1, SHOCK); face(y, fp + 2, SCREAM)
+    cp0, tg = Vector((-0.45, -0.6, 1.3)), Vector((0.58, 1.0, 1.12))
+    cp1 = cp0 + (tg - cp0).normalized() * 0.2
+    cam = Cam(lens=28, loc=tuple(cp0), target=tuple(tg))
+    cam.key(1, loc=tuple(cp0), target=tuple(tg)); cam.key(n, loc=tuple(cp1), target=tuple(tg))
+    look_keys(y, cam_eye(cam), [(1, 0.0), (fp + 3, 0.0), (fp + 7, 0.35)])
+    face_light(cam, energy=12, size=1.2)
+    return n
+
+
+@shot
+def sh26():
+    """Twins. - the ultrasound monitor: a grainy grey fan of scan, and in it two babies side by side - two little
+    Dales - both waving at you, with the same creepy smile. (Rendered, then post_fx.py's ultrasound look.)"""
+    n = frames_of("sh26")
+    world_color((0.0, 0.0, 0.0), 0.0)
+    one = os.environ.get("ULTRA_ONE") == "1"                           # (one baby: the still on the clinic's monitor)
+    FETAL = merge(SITF, {"root": {"rx": 0}, "lfemur": {"rx": -108}, "rfemur": {"rx": -108}, "ltibia": {"rx": 115},
+                         "rtibia": {"rx": 115}, "lowerback": {"rx": 22}, "lowerneck": {"rx": 6}})   # (knees up, curled)
+    labels = []
+    heads, babies = [], []
+    for k, (x, z, rz, tilt) in enumerate(((-0.17, 0.0, 16.0, 7.0), (0.18, 0.04, -18.0, -9.0))):
+        if one and k == 1:
+            continue
+        b = baby(tag=f"twin{k}")
+        b.rig.rotation_euler = (math.radians(-24), math.radians(tilt), math.radians(rz))   # (reclined, as in the womb)
+        pose(b, FETAL)
+        _update()
+        hp = b.world("Hips")
+        b.rig.location += Vector((x, 0, z)) - hp
+        _update()
+        F, Rt = fwd_of(b), right_of(b)
+        out_s = -1 if k == 0 else 1                                    # (each waves its outer hand)
+        wave = "Right" if k == 0 else "Left"
+        still = "Left" if k == 0 else "Right"
+        sh = b.world(f"{wave}Arm"); hd = b.world("Head")
+        s = 1 if wave == "Right" else -1
+        base = hd + Rt * (s * 0.13) + F * 0.08 + Vector((0, 0, -0.02))
+        keys = [(1, base)] + [(f, base + Rt * (s * (0.025 if j % 2 else -0.02))) for j, f in enumerate(range(4 + 2 * k, n + 1, 5))]
+        key_target(b, wave, f"wave26_{k}", keys, pole=sh + Rt * (s * 0.2) + Vector((0, 0, -0.15)))
+        fingers(b, wave, [(f, 50 if j % 2 else 0, 10) for j, f in enumerate(range(1, n + 1, 3))])
+        shs = b.world(f"{still}Arm")
+        t = empty(f"tum26_{k}", tuple(b.world("Hips") + F * 0.1 + Vector((0, 0, 0.06)) - Rt * (s * 0.02)))
+        b.ik(f"{still}ForeArm", t, chain=2)
+        fingers(b, still, [(1, 40, 20)])
+        face(b, 1, CREEPY_SMILE); face(b, n, dict(CREEPY_SMILE, eyeWideLeft=0.3, eyeWideRight=0.3))
+        heads.append(b.world("Head")); babies.append(b)
+    c = sum(heads, Vector()) / len(heads) + Vector((0, 0, -0.06))
+    cp0 = c + Vector((0.0, -1.55, 0.12)); cp1 = c + Vector((0.0, -1.45, 0.11))
+    cam = Cam(lens=40, loc=tuple(cp0), target=tuple(c))
+    cam.key(1, loc=tuple(cp0), target=tuple(c)); cam.key(n, loc=tuple(cp1), target=tuple(c))
+    eye_ = cam_eye(cam)
+    for b in babies:
+        look_keys(b, eye_, [(1, 0.8)])
+    from bpy_extras.object_utils import world_to_camera_view
+    _update()
+    for k, hd in enumerate(heads):                                     # (twin A, twin B: just above each head)
+        v = world_to_camera_view(bpy.context.scene, cam.cam, hd + Vector((0, 0, 0.17)))
+        labels.append(["AB"[k], round(v.x, 4), round(1.0 - v.y, 4)])
+    # (no womb wall in 3D: black fluid all round; post_fx.py draws the bright tissue bands)
+    area("ultra_key", tuple(c + Vector((0.0, -0.9, 0.9))), tuple(c), energy=55, size=0.8, color=(1, 1, 1))
+    area("ultra_fill", tuple(c + Vector((0.6, -0.8, -0.2))), tuple(c), energy=20, size=1.0, color=(1, 1, 1))
+    if not one:                                                        # (the still is scanned by post_fx.py --one)
+        POST["sh26"] = {"ultra": {"seed": 27, "labels": labels}}
+    return n
+
