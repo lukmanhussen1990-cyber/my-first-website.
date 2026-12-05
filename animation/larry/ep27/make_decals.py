@@ -211,8 +211,18 @@ def flashloop_screen():
     im.save(os.path.join(OUT, "flashloop_screen.png"))
 
 
+def cta_screens():
+    """The CTA phone's screen for its two renders (shots.ctaphone / ctaphonem): all black (the glass: its sheen
+    only), and the screen's rounded shape in white on black (the mask screen_fx.py draws the app into)."""
+    W, H = 1080, 2340
+    Image.new("RGB", (W, H), (0, 0, 0)).save(os.path.join(OUT, "cta_screen_black.png"))
+    m = Image.new("L", (W * 2, H * 2), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, W * 2 - 1, H * 2 - 1), radius=300, fill=255)
+    m.resize((W, H), Image.LANCZOS).convert("RGB").save(os.path.join(OUT, "cta_screen_white.png"))
+
+
 if __name__ == "__main__":
     nursery_wall(); clinic_poster(); house_number(); sold()
     marker("box_dale.png", "DALE", heart=True); marker("box_kitchen.png", "KITCHEN"); marker("box_baby.png", "BABY")
-    daycare_sign(); abc_banner(); puzzle_mat(); court_seal(); nameplate(); flashloop_screen()
+    daycare_sign(); abc_banner(); puzzle_mat(); court_seal(); nameplate(); flashloop_screen(); cta_screens()
     print("decals ->", OUT, sorted(os.listdir(OUT)))

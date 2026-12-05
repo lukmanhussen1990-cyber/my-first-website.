@@ -24,13 +24,14 @@ LINES = {"sh01": "You're sick of your gay neighbor, Dale.", "sh02": "He ruined y
          "sh19": "The jury is Dale.", "sh20": "Your lawyer is Dale.", "sh21": "Finally, the baby says its first word.",
          "sh22": "\"Mommy.\"", "sh23": "It's looking at you.", "sh24": "Then you feel a kick.",
          "sh25": "You're pregnant again.", "sh26": "Twins.",
-         "sh27": "Make your own animated videos with Flashloop. Code THEODD."}   # (the sponsor CTA, promo version)
-RED_IN = {"dale": {"sh01", "sh07", "sh16", "sh18", "sh19", "sh20"}, "ruined": {"sh02"}, "pregnant": {"sh03"},
+         "sh27": "Now you don't know what to do. So you open Flashloop dot AI, with code THEODD. A: run away. "
+                 "B: marry Dale. Comment A or B."}   # (the sponsor CTA, promo version, after Flashloop's example)
+RED_IN = {"dale": {"sh01", "sh07", "sh16", "sh18", "sh19", "sh20", "sh27"}, "ruined": {"sh02"}, "pregnant": {"sh03"},
           "doctors": {"sh04"}, "how": {"sh05"}, "baby": {"sh06"}, "face": {"sh08"}, "hairline": {"sh09"},
           "creepy": {"sh10"}, "fresh": {"sh11"}, "diaper": {"sh12"}, "babysitter": {"sh13"}, "wig": {"sh14"},
           "daycare": {"sh15"}, "custody": {"sh17"}, "first": {"sh21"}, "mommy": {"sh22"}, "you": {"sh23"},
-          "kick": {"sh24"}, "again": {"sh25"}, "twins": {"sh26"}, "flashloop": {"sh27"}}   # the punchline word of
-# each line (the CTA's: the sponsor's name)
+          "kick": {"sh24"}, "again": {"sh25"}, "twins": {"sh26"}, "flashloop": {"sh27"}, "theodd": {"sh27"}}
+# (the punchline word of each line; the CTA's: the sponsor's name, the code, "marry DALE")
 RED = set(RED_IN)
 VO_SHOTS = [s for s in cuts.SHOT_NAMES if s != getattr(cuts, "CTA_SHOT", None)]   # (the user's voiceover's lines)
 WORDS_CTA = os.path.join(os.path.dirname(WORDS), "words_cta.json")   # the CTA take's own word timings (audio.py)
@@ -109,18 +110,61 @@ def tidy(words):
 
 
 def cta_words():
-    """The CTA line's words (promo version): the take's transcript timings, offset to where audio.py puts it, with
-    the script's spelling (the code as typed: THEODD)."""
+    """The CTA's words (promo version) with the script's spelling (the code as typed: THEODD), timed from the edited
+    take's transcript (words_cta.json), which splits and spells some of them differently ("flashloop" ".ai",
+    "theOD.", "runaway,"): both reduced to letters and matched (difflib), each script word starting at its first
+    letter's matched time (interpolated between matches for the rest). A word after punctuation then starts at the
+    voice's real onset after the pause (the edited take's energy, in/cta_edit.wav from audio.py: whisper put "with"
+    0.46 s early). All offset to where audio.py puts the take."""
+    import difflib
     sh = getattr(cuts, "CTA_SHOT", None)
     if not sh or not os.path.exists(WORDS_CTA):
         return []
     ws, script = json.load(open(WORDS_CTA)), LINES[sh].split()
-    if len(ws) == len(script) + 1:                   # (the code heard as two words: "The Odd")
-        ws = ws[:-2] + [{"w": ws[-2]["w"] + ws[-1]["w"], "s": ws[-2]["s"], "e": ws[-1]["e"]}]
-    if len(ws) != len(script):
-        raise SystemExit(f"CTA words {[w['w'] for w in ws]} do not match the line {script}")
-    return [{"w": a, "s": round(cuts.CTA_START + w["s"], 2), "e": round(cuts.CTA_START + w["e"], 2)}
-            for a, w in zip(script, ws)]
+    letters = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())
+    tl, tt = [], []
+    for w in ws:
+        s = letters(w["w"])
+        for k, ch in enumerate(s):
+            tl.append(ch); tt.append(w["s"] + (w["e"] - w["s"]) * k / max(1, len(s)))
+    sl, owner = [], []
+    for i, tok in enumerate(script):
+        for ch in letters(tok):
+            sl.append(ch); owner.append(i)
+    at = [None] * len(sl)
+    for a, b, k in difflib.SequenceMatcher(None, sl, tl, autojunk=False).get_matching_blocks():
+        for j in range(k):
+            at[a + j] = tt[b + j]
+    known = [i for i, v in enumerate(at) if v is not None]
+    for i, v in enumerate(at):
+        if v is None:
+            lo = max((k for k in known if k < i), default=None); hi = min((k for k in known if k > i), default=None)
+            at[i] = at[hi] if lo is None else at[lo] if hi is None else at[lo] + (at[hi] - at[lo]) * (i - lo) / (hi - lo)
+    st = [at[owner.index(i)] for i in range(len(script))]
+    out = [{"w": tok, "s": st[i], "e": st[i + 1] if i + 1 < len(st) else ws[-1]["e"]} for i, tok in enumerate(script)]
+    wav = os.path.join(os.path.dirname(WORDS), "in", "cta_edit.wav")
+    if os.path.exists(wav):
+        import wave
+        import numpy as np
+        with wave.open(wav) as f:
+            sr = f.getframerate()
+            x = np.frombuffer(f.readframes(f.getnframes()), np.int16).astype(np.float32) / 32768.0
+        hop = sr // 100
+        db = 20 * np.log10(np.sqrt(np.mean(x[:len(x) // hop * hop].reshape(-1, hop) ** 2, axis=1)) + 1e-6)
+        pauses, i = [], 0                          # (silent runs of 70 ms or more)
+        while i < len(db):
+            j = i
+            while j < len(db) and db[j] < -45:
+                j += 1
+            if j - i >= 7:
+                pauses.append((i / 100, j / 100))
+            i = j + 1
+        for p, w in zip(out, out[1:]):
+            near = [q for q in pauses if abs(q[1] - w["s"]) <= 0.6]
+            if re.search(r"[.,!?:]$", p["w"]) and near:
+                q = min(near, key=lambda q: abs(q[1] - w["s"]))
+                w["s"], p["e"] = q[1], min(p["e"], q[0])
+    return [{"w": w["w"], "s": round(cuts.CTA_START + w["s"], 2), "e": round(cuts.CTA_START + w["e"], 2)} for w in out]
 
 
 def shot_at(t):
@@ -224,7 +268,9 @@ if __name__ == "__main__":
         cta = getattr(cuts, "CTA_SHOT", None)
         if cta and k + 1 < len(cs) and shot_at(c[0]["s"]) != cta and shot_at(cs[k + 1][0]["s"]) == cta:
             b = dict(cuts.CUTS)[cta] - 0.04          # (the story's last line holds to the end tag, as without it)
-        anim = r"{\pos(540,1180)\fscx90\fscy90\t(0,70,\fscx104\fscy104)\t(70,130,\fscx100\fscy100)}"
+        low = getattr(cuts, "CTA_CUES", {}).get("phone")   # (once the CTA's phone is up: at the bottom, under the
+        y = 1742 if low is not None and a >= low - 0.05 else 1180   # code card, as in the sponsor's example)
+        anim = r"{\pos(540,%d)\fscx90\fscy90\t(0,70,\fscx104\fscy104)\t(70,130,\fscx100\fscy100)}" % y
         lines.append(f"Dialogue: 0,{ts(a)},{ts(b)},C,,0,0,0,,{anim}{fmt(c)}\n")
     open(OUT, "w").write("".join(lines))
     print(len(cs), "chunks ->", OUT, "(provisional timing)" if not os.path.exists(WORDS) else "")

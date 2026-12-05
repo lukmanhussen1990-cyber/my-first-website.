@@ -10,8 +10,8 @@ from cuts import TOTAL, CTA_START
 SR = 48000
 VO, OUT = sys.argv[1], sys.argv[2]
 CTA = os.path.join(os.path.dirname(os.path.abspath(VO)), "cta.mp3")
-CTA_CUT = ((1.625, 1.775), (2.75, 2.87), (3.40, 3.62))   # (in the take's silences: "videos | with", "Flashloop. |
-CTA_TEMPO = 1.07                                          # code", "code: | The Odd" - each kept short, not removed)
+CTA_CUT = ((1.30, 1.48), (5.22, 5.46), (6.80, 6.90), (7.56, 7.64), (8.66, 8.76))   # (in the take's silences,
+CTA_TEMPO = 1.07   # each pause kept short, not removed: "do. | So", "Odd. | A:", "away. | B:", "B: | marry", "Dale. | Comment")
 
 
 def pcm(path, af=None):

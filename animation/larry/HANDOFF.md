@@ -265,22 +265,40 @@ Never create a new character or a new tool: costumes and props are scene objects
   minimum of 20K accumulated views per cycle. A cycle ends when Flashloop's creator budget runs out, and a video
   stops earning when its cycle ends. So hooks and retention come first, the CTA sits where it costs no watch time,
   and promo videos go out early in a cycle.
-- Provisional promo format (until the examples are reviewed): the story keeps its full length and pacing, then a
-  2.5-3.5 s end tag right after the punchline. The last frame holds, a phone slides up in our style with
-  "Flashloop" and "code THEODD", the narrator says the CTA line (recorded with the episode's VO), and the captions
-  stay in the usual style with FLASHLOOP as the red word.
-- First promo: episode 27 (`twins_promo_*.mp4`; the user asked for the CTA after the delivery, the sponsor wants it
-  at the end of the video). How it's built (copy it for the next promo):
-  - CTA line: "Make your own animated videos with Flashloop. Code: The Odd." (write the code as "The Odd" for the
-    voice: "THE ODD" in capitals was spelled out). The user said: make the voiceover **with Flashloop**
-    (`flashloop_generate_voiceover`, eleven-v3, built-in voice "Caleb"), **not** their cloned "Odd" voice. The
-    episode's ElevenLabs narrator (Jarnathan) can't be reached from the ElevenLabs connector here.
+- **Promo format: copy the sponsor's example.** The user sent Flashloop's CTA_EXAMPLE_1.mp4 and said "CTA should be
+  like the examples one". In it (a 45 s 2D cartoon), the CTA is the story's last beat, ~9 s at the very end:
+  1. a story line sets it up ("Dale didn't know what to fix next.");
+  2. "So he opened Flashloop dot AI with code DALE": a big phone (dark UI) over the dimmed scene shows Flashloop's
+     Faceless Studio: tabs "Generate in Claude | Generate here", "MAKE FACELESS SHORT VIDEOS WITH FLASHLOOP", a
+     prompt card (reference slot, the prompt typing itself, an orange Generate button, chips "+ / 1m / 2 versions /
+     Cartoon"), a progress bar ("Generating 2 versions..." then "Done. Pick one."), two cards with % rings that turn
+     into the two options with yellow labels ("A: GLASSES", "B: EYEBROWS");
+  3. a card: FLASHLOOP.AI / FACELESS STUDIO / CODE: <code> (heavy italic, white and orange, black, orange edge);
+  4. "A: ..., B: ..., comment A or B" with a white COMMENT A OR B label.
+  The captions stay in our style (FLASHLOOP, the code and the punchline word red), at the bottom once the phone is
+  up. The A/B vote asks for a part 2: the next episode follows the winner (the user's call).
+- **Honesty, in this format:** our story stays ours. Never show our renders or characters as Flashloop's output, no
+  reference picture of ours in the prompt card, and never the example's "Flashloop makes every episode here." line.
+  The two option images ARE made with Flashloop (`flashloop_create_image`, nano-banana-2, 400 credits each: bold 2D
+  cartoon objects, no people, no text), so what the phone shows is true.
+- First promo: episode 27 (`twins_promo_*.mp4`, 58.7 s). How it's built (copy it for the next promo):
+  - CTA take (Flashloop voice "Caleb", eleven-v3 - the user said make it **with Flashloop**, **not** their cloned
+    "Odd" voice; the episode's ElevenLabs narrator can't be reached here): "Now you don't know what to do. So you
+    open Flashloop dot AI, with code: The Odd. A: run away. B: marry Dale. Comment A or B." (write the code "The Odd":
+    "THE ODD" in capitals was spelled out; "AI" in capitals is read "A I"). Options: A run away, B marry Dale.
   - Flashloop files download from cdn.flashloop.app (allowed in this environment since ep27).
-  - `audio.py` puts in/cta.mp3 at `cuts.CTA_START` (pauses tightened in silence, 1.07x, loudness-matched to the VO);
-    `captions.py` adds the line from words_cta.json; `cuts.py` adds sh27 (98 frames) after the punchline.
-  - sh27 is a composite, not a render: `shots.tagphone` renders the phone still once (ep26's phone prop, graphite,
-    the screen from `make_decals.flashloop_screen`, transparent film), and `screen_fx.py`'s tag slides it up over the
-    held last frame (dimmed, blurred). The tag's first frame equals the story's last upscaled frame (no visible cut).
+  - `audio.py` puts in/cta.mp3 at `cuts.CTA_START` (pauses tightened in silence: CTA_CUT, 1.07x, loudness-matched to
+    the VO) and writes in/cta_edit.wav; its transcript is words_cta.json (scripts/tools/words.py), which
+    `captions.py`'s cta_words() maps onto the script's words (letters matched with difflib, phrase starts snapped to
+    the take's energy). `cuts.CTA_CUES`: where the phone and the app react, measured on the edited take.
+  - sh27 is a composite, not a render: `shots.ctaphone` / `ctaphonem` render the phone once, straight on (ep26's
+    phone prop, graphite; lit with a black screen, and unlit with a white one: the screen's mask), and
+    `screen_fx.py`'s cta() holds the story's last frame (a slow push-in), raises the phone (clipped to rounded
+    corners) and draws the app (class App) on its screen frame by frame. Its frames are 1080x1920 so the app's small
+    text stays sharp (upscale.py keeps frames that size; assemble.sh's ffmpeg takes the mixed sizes). The first frame
+    equals the story's last frame as the video shows it (no visible cut).
+  - The first version (a phone sliding up with "Flashloop / code THEODD" and "Make your own animated videos with
+    Flashloop. Code: The Odd.") is in git history (commit d63e3d7) if a short tag is ever wanted.
 
 Everything below is the original reference (episodes 1-9); where it disagrees with the sections above, the sections above win. The code is on branch `claude/character-setup-lineup-4cq7u3` (earlier: `ccr-35ca5e9e-l7qz15`), under `animation/larry/`.
 

@@ -1,8 +1,8 @@
 #!/bin/bash
 # After the full render: upscale the MODE=fast frames to 720x1280, then assemble the captioned and the clean videos.
 # Usage: [NAME=twins_promo] ep27/finish.sh [out_dir]     (writes $NAME_final.mp4 and $NAME_clean.mp4; NAME=twins)
-# The promo version (sh27, the sponsor end tag, in cuts.py; mix.wav with the CTA from audio.py) is twins_promo; the
-# plain one (twins_final.mp4 / twins_clean.mp4, no end tag) was assembled before sh27 was added.
+# The promo version (sh27, the sponsor CTA, in cuts.py; mix.wav with the CTA from audio.py) is twins_promo; the
+# plain one (twins_final.mp4 / twins_clean.mp4, no CTA) was assembled before sh27 was added.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 S=${LARRY_WORK:-$HOME/larry_work}/ep27

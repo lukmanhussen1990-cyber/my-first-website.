@@ -13,7 +13,7 @@ def one(p):
         return 0
     os.makedirs(os.path.dirname(q), exist_ok=True)
     im = Image.open(p).convert("RGB")
-    if im.size != (720, 1280):
+    if im.width < 720:                         # (frames written larger - a 1080x1920 composite - stay as they are)
         im = im.resize((720, 1280), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.2, percent=55, threshold=2))
     im.save(q)
     return 1
