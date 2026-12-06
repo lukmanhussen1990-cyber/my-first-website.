@@ -6,8 +6,9 @@ it anymore: you grab a gun and put it to your head - then two pairs of arms wrap
 squeezes you tight. "Don't do it, buddy... who else are we gonna spoon?"
 Same pipeline as before (imports episode 27 -> 26 -> ...). Dave is the recipe variant dale_ref_dave (the same Dale
 with a black moustache, a yellow polo and cream trousers). Costumes and props are scene objects built here: the thief
-masks and beanies are made from each face's own surface (copied out with the face's shape keys, so they follow every
-expression, and pushed out a few millimetres); the pistol is built from boxes."""
+masks and beanies are designed flat with smooth outlines and wrapped onto each character's own face and scalp (draped,
+then skinned from the skin under them, the mask with the face's shape keys, so it moves with the expressions); the
+pistol is built from boxes. The sneak is CMU 120_09 ("Mickey sneaking walk")."""
 import bpy, bmesh, json, math, os, random, re, sys, importlib.util
 from mathutils import Vector, Euler, Matrix
 import lib
@@ -44,6 +45,18 @@ duvet_over, hide_flat_duvet, duvet_z, bounce = ep23.duvet_over, ep23.hide_flat_d
 love, BED_YH, over, head = ep23.love, ep23.BED_YH, ep23.over, ep23.head
 SIDE_PX, SIDE_NX, CURL, LONG, BACK_ROT = ep23.SIDE_PX, ep23.SIDE_NX, ep23.CURL, ep23.LONG, ep23.BACK
 on_bone = ep2.on_bone
+ep9, ep15 = ep23.ep9, ep23.ep15
+SLEEP, closeup, hide = ep23.SLEEP, ep23.closeup, ep23.hide
+your_room, you_in_bed, spoon3, pops, HEART = ep23.your_room, ep23.you_in_bed, ep23.spoon3, ep23.pops, ep23.HEART
+sob, fountain, tears = ep15.sob, ep15.tears, ep24.tears
+loop_move, RUN = ep9.loop_move, ep9.RUN
+SQUAT, CROUCH = ep2.SQUAT, ep25.CROUCH
+WINCE = {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "eyeSquintLeft": 0.8, "eyeSquintRight": 0.8, "browDownLeft": 0.75,
+         "browDownRight": 0.75, "mouthFrownLeft": 0.6, "mouthFrownRight": 0.6, "mouthPressLeft": 0.5,
+         "mouthPressRight": 0.5, "noseSneerLeft": 0.45, "noseSneerRight": 0.45, "cheekSquintLeft": 0.4,
+         "cheekSquintRight": 0.4}
+SQUISH = {"eyeWideLeft": 1.0, "eyeWideRight": 1.0, "cheekPuff": 0.9, "mouthFunnel": 0.35, "mouthPucker": 0.4,
+          "browInnerUp": 0.8, "browOuterUpLeft": 0.6, "browOuterUpRight": 0.6}
 D28 = os.path.join(lib.SCRATCH, "ep28", "decals")
 D23 = ep23.D23
 
@@ -638,3 +651,397 @@ def t_gun():
     cam = Cam(lens=50, loc=(0.05, -0.55, 1.05), target=(0, 0, 1.03))
     cam.key(1, loc=(0.05, -0.55, 1.05), target=(0, 0, 1.03))
     face_light(cam, energy=15, size=1.5)
+
+
+@test(60)
+def t_sneak():
+    """The cartoon sneak (CMU 120_09, 'Mickey sneaking walk') on thief Dale and Dave, from the side."""
+    _lineup_set()
+    n = 60
+    d = dale((-1.2, 0, 0), rot_z=90, thief=True)
+    d.clip("120_09", **ep2.src(n, 120, speed=1.0, in_place=False))
+    v = dave((-1.9, 0.5, 0), rot_z=90, thief=True)
+    v.clip("120_09", **ep2.src(n, 200, speed=1.0, in_place=False))
+    face(d, 1, GRIN); face(v, 1, GRIN)
+    cam = Cam(lens=30, loc=(-0.6, -5.5, 1.1), target=(-0.6, 0, 0.9))
+    cam.key(1, loc=(-0.6, -5.5, 1.1))
+    face_light(cam, energy=20, size=2.0)
+
+
+# ============================================================================ helpers for the shots
+DALE_PORCH = Vector((-0.18, -0.8, 0.0))      # Dale on your porch (front_door: doorway at the origin, outside is -y)
+DAVE_PORCH = Vector((0.42, -0.84, 0.0))      # Dave beside him (on his right: your left as you look out)
+YOU_IN = Vector((0.08, 0.5, 0.0))           # you inside, just behind the doorway (episode 27's YOU_DOOR)
+RELAX = ("137_28", 3700)                    # base frame with the arms hanging (the default 137_41 has hands on hips)
+TL = merge(STAND, {"lowerneck": {"rz": 12}, "upperneck": {"rz": 8}})
+TR = merge(STAND, {"lowerneck": {"rz": -12}, "upperneck": {"rz": -8}})
+SITK = merge(STAND, {"root": {"rx": 6}, "lfemur": {"rx": -122, "ry": -10, "rz": -16}, "rfemur": {"rx": -122, "ry": 10, "rz": 16},
+                     "ltibia": {"rx": 148}, "rtibia": {"rx": 148}, "lowerneck": {"rx": 8}})
+# (sitting on the floor, back to the door, knees drawn up)
+
+
+def door_set(open_keys=None, angle=None):
+    """Your front door (episode 27's): shut, open at a fixed angle, or keyed [(frame, degrees)] (linear)."""
+    info = fam.front_door(D27)
+    hg = info["hinge"]
+    if angle is not None:
+        hg.rotation_euler.z = math.radians(angle)
+    if open_keys:
+        for f, a in open_keys:
+            key_obj(hg, f, rot=(0, 0, a))
+        for fc in hg.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+    return info
+
+
+def door_point(local, deg):
+    """World position of a point on the door (hinge-local) with the door open `deg` degrees."""
+    a = math.radians(deg)
+    hx, hy = -0.96 / 2 + 0.02, 0.16 - 0.03
+    return Vector((hx + local[0] * math.cos(a) - local[1] * math.sin(a),
+                   hy + local[0] * math.sin(a) + local[1] * math.cos(a), local[2]))
+
+
+def deadbolt(hinge, f_turn=None):
+    """A brass thumb-turn on the inside of the door, above the knob; its lever turns a quarter at f_turn."""
+    brass = nb._mat("brass", lambda: mat_flat("nb_brass", (0.8, 0.62, 0.25), metal=1.0, rough=0.25))
+    plate = cylinder("db_plate", 0.03, 0.012, (0.84, 0.006, 1.3), brass, rot=(90, 0, 0), verts=24)
+    plate.parent = hinge
+    piv = empty("db_pivot", (0.84, 0.014, 1.3)); piv.parent = hinge
+    lev = box("db_lever", (0.014, 0.018, 0.052), (0, 0.009, 0), brass, bevel=0.004)
+    lev.parent = piv
+    if f_turn:
+        key_obj(piv, 1, rot=(0, 0, 0)); key_obj(piv, f_turn, rot=(0, 0, 0)); key_obj(piv, f_turn + 3, rot=(0, 90, 0))
+    return piv
+
+
+def hands_on_hips(ch, f=1, name="hips"):
+    _update(f)
+    F, Rt = fwd_of(ch), right_of(ch)
+    hp = ch.world("Hips")
+    for side, s in (("Left", -1), ("Right", 1)):
+        sh = ch.world(f"{side}Arm")
+        key_target(ch, side, f"{name}{side}", [(1, hp + Rt * (s * 0.21) + F * 0.03 + Vector((0, 0, 0.07)))],
+                   pole=sh + Rt * (s * 0.5) - F * 0.3 + Vector((0, 0, -0.2)))
+        fingers(ch, side, [(1, 25, 10)])
+
+
+def wave(ch, side, f0, n, every=3, name="wave"):
+    """A raised hand waving hello, fingers wiggling (episode 27's babysitter wave), up from f0."""
+    _update(f0)
+    F, Rt = fwd_of(ch), right_of(ch)
+    s = 1 if side == "Right" else -1
+    sh = ch.world(f"{side}Arm"); hd = ch.world("Head")
+    low = sh + Rt * (s * 0.1) + Vector((0, 0, -0.52))
+    base = hd + Rt * (s * 0.25) + F * 0.2 + Vector((0, 0, -0.07))
+    keys = [(1, low), (max(2, f0), low)]
+    for k, f in enumerate(range(f0 + 5, n + 1, every * 2)):
+        keys.append((f, base + Rt * (s * (0.035 if k % 2 else -0.02))))
+    key_target(ch, side, name, keys, pole=sh + Rt * (s * 0.45) + Vector((0, 0, -0.35)))
+    fingers(ch, side, [(1, 8, 10)] + [(f, 55 if k % 2 else 8, 10) for k, f in enumerate(range(f0 + 5, n + 1, every))])
+
+
+def porch_light(name, p):
+    point(name, (p.x - 0.1, p.y + 0.6, 1.9), energy=32, color=(1.0, 0.93, 0.82), radius=0.25)
+
+
+def stand_at(ch, xy, f=1):
+    """Feet on the floor, hips over xy (at frame f; call before any location keys)."""
+    _update(f)
+    hp = ch.world("Hips")
+    ch.rig.location.x += xy[0] - hp.x; ch.rig.location.y += xy[1] - hp.y
+    floor_feet(ch, f)
+    return ch.rig.location.copy()
+
+
+def sit_at(ch, xy, f, z=0.0):
+    """The butt on the floor, hips over xy, in the pose at frame f (call before any location keys); if that would put
+    the feet through the floor, up just enough to stand them on it."""
+    _update(f)
+    hp = ch.world("Hips")
+    ch.rig.location.x += xy[0] - hp.x; ch.rig.location.y += xy[1] - hp.y
+    _update(f)
+    ch.rig.location.z += z + 0.004 - _low_z(ch, ch.world("Hips") - Vector((0, 0, 0.08)), 0.2)
+    _update(f)
+    feet = min(ch.world(b, tail=True).z for b in ("LeftToeBase", "RightToeBase", "LeftFoot", "RightFoot"))
+    if feet < z + 0.02:
+        ch.rig.location.z += z + 0.02 - feet
+        _update(f)
+    return ch.rig.location.copy()
+
+
+# ============================================================================ SHOTS: the front door (day)
+@shot
+def sh01():
+    """You're fucking done with Dale. Done. - your hallway, the front door shut behind you: hands on your hips, you
+    glare into the lens, fed up; on the second "Done." a hard nod."""
+    n = frames_of("sh01")
+    door_set(angle=0)
+    y = you((0.02, 0.66, 0.0), rot_z=180.0)
+    nod = at("sh01", 2.1)
+    NOD = merge(STAND, {"lowerneck": {"rx": 16}, "upperneck": {"rx": 10}})
+    pose_seq(y, [(1, STAND), (nod - 2, STAND), (nod + 2, NOD), (nod + 8, STAND), (n, STAND)], n)
+    floor_feet(y)
+    face(y, 1, ANNOYED); face(y, at("sh01", 0.6), dict(ANNOYED, browDownLeft=0.85, browDownRight=0.85))
+    face(y, nod, dict(ANNOYED, browDownLeft=1.0, browDownRight=1.0, mouthPressLeft=0.75, mouthPressRight=0.75))
+    _update()
+    hd = y.world("Head")
+    c0, c1 = Vector((0.3, 2.35, 1.62)), Vector((0.24, 2.0, 1.6))
+    tg = hd + Vector((0.0, 0.0, -0.2))
+    cam = Cam(lens=35, loc=tuple(c0), target=tuple(tg))
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    look_keys(y, cam_eye(cam), [(1, 0.85), (nod - 3, 0.85), (nod, 0.3), (nod + 9, 0.85)])
+    face_light(cam, energy=14, size=1.2, color=(1.0, 0.92, 0.82))
+    return n
+
+
+@shot
+def sh02():
+    """Then he knocks on your door and says, - knock knock, the door rattles; from behind you: you open it - Dale on
+    the porch, a huge grin, waving."""
+    n = frames_of("sh02")
+    k1, k2 = at("sh02", 3.22), at("sh02", 3.52)
+    fo = at("sh02", 3.95)
+    keys = [(1, 0)]
+    for k in (k1, k2):
+        keys += [(k, 0), (k + 1, 1.3), (k + 2, -0.4), (k + 3, 0)]
+    keys += [(fo, 0), (fo + 1, 70), (fo + 2, 90), (fo + 4, 96)]
+    info = door_set(open_keys=keys)
+    y = you(tuple(YOU_IN), rot_z=0.0)
+    pose(y, STAND, base=RELAX); floor_feet(y)
+    knob = door_point((0.84, 0.02, 1.0), 0)
+    grip(y, "Left", knob, keys=[(1, 0.0), (k2 + 3, 0.0), (fo - 2, 1.0), (fo + 1, 1.0), (fo + 5, 0.0)], name="knob2")
+    fingers(y, "Left", [(1, 10, 5), (fo - 3, 10, 5), (fo - 1, 60, 30), (fo + 3, 60, 30), (fo + 7, 15, 5)])
+    face(y, 1, {}); face(y, k1 + 1, dict(UNEASY)); face(y, fo + 3, DREAD)
+    d = dale(tuple(DALE_PORCH), rot_z=180.0)
+    pose(d, STAND); floor_feet(d)
+    wave(d, "Right", fo - 6, n, name="w2")
+    face(d, 1, GRIN_WIDE)
+    _update()
+    hd = d.world("Head")
+    c0, c1 = Vector((0.55, 1.85, 1.66)), Vector((0.5, 1.7, 1.66))
+    tg = Vector((0.0, -0.6, 1.42))
+    cam = Cam(lens=32, loc=tuple(c0), target=tuple(tg))
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    look_keys(d, empty("look_d2", y.world("Head") + Vector((0, 0, 0.08))), [(1, 0.8)])
+    porch_light("porch2", DALE_PORCH)
+    face_light(cam, energy=10, size=1.2, color=(1.0, 0.92, 0.82))
+    return n
+
+
+@shot
+def sh03():
+    """"Meet my twin brother... Dave." - from inside, past your shoulder: Dale on the porch says it, grinning; on "Dave"
+    he sweeps his arm out and Dave pops into the doorway beside him - the same face, a black moustache - same grin."""
+    n = frames_of("sh03")
+    door_set(angle=96)
+    fd = at("sh03", 6.38)
+    d = dale(tuple(DALE_PORCH), rot_z=180.0)
+    pose(d, STAND); floor_feet(d)
+    say(d, "sh03", 4.94, 6.9)
+    face(d, 1, GRIN_WIDE)
+    _update()
+    F, Rt = fwd_of(d), right_of(d)
+    sh = d.world("RightArm")
+    low = sh + Rt * 0.1 + Vector((0, 0, -0.52))
+    out = sh + Rt * 0.3 + F * 0.36 + Vector((0, 0, -0.22))
+    key_target(d, "Right", "tada3", [(1, low), (fd - 5, low), (fd + 1, out), (n, out + Vector((0, 0, 0.01)))],
+               pole=sh + Rt * 0.3 + Vector((0, 0, -0.5)) - F * 0.2)
+    fingers(d, "Right", [(1, 10, 5), (fd - 4, 10, 5), (fd + 1, 2, -10)])
+    v = dave(tuple(DAVE_PORCH), rot_z=180.0)
+    pose(v, STAND)
+    p1 = stand_at(v, DAVE_PORCH.xy)
+    p0 = p1 + Vector((0.85, 0.05, 0.0))
+    key_loc(v.rig, 1, p0); key_loc(v.rig, fd - 4, p0); key_loc(v.rig, fd + 2, p1 - Vector((0.03, 0, 0)))
+    key_loc(v.rig, fd + 5, p1)
+    face(v, 1, GRIN_WIDE); face(v, fd + 6, CREEPY_SMILE)
+    _update()
+    mid = d.world("Head") + (DAVE_PORCH - DALE_PORCH) / 2
+    c0, c1 = Vector((0.1, 1.0, 1.64)), Vector((0.1, 0.8, 1.64))        # your eyes, just inside
+    tg = mid + Vector((0.0, 0.0, -0.12))
+    cam = Cam(lens=27, loc=tuple(c0), target=tuple(tg))
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    look_keys(d, cam_eye(cam), [(1, 0.85)])
+    look_keys(v, cam_eye(cam), [(1, 0.0), (fd, 0.0), (fd + 4, 0.85)])
+    porch_light("porch3", DALE_PORCH); porch_light("porch3b", DAVE_PORCH)
+    face_light(cam, energy=12, size=1.2, color=(1.0, 0.92, 0.82))
+    return n
+
+
+@shot
+def sh04():
+    """Dave looks exactly like Dale. - the two of them on your porch, side by side, close: the same face, the same
+    creepy smile; their heads tilt together, one way, then the other, and they blink at the same moment."""
+    n = frames_of("sh04")
+    door_set(angle=96)
+    t1, t2 = at("sh04", 7.84), at("sh04", 9.08)
+    seq = [(1, STAND), (t1 - 3, STAND), (t1 + 4, TL), (t2 - 4, TL), (t2 + 4, TR), (n, TR)]
+    d = dale(tuple(DALE_PORCH), rot_z=180.0); pose_seq(d, seq, n); floor_feet(d)
+    v = dave(tuple(DAVE_PORCH), rot_z=180.0); pose_seq(v, seq, n); floor_feet(v)
+    for ch in (d, v):
+        face(ch, 1, CREEPY_SMILE)
+        NO_BLINK.add(("sh04", ch.rig.name))
+        blink(ch, [int(n * 0.45)])
+    _update()
+    mid = (d.world("Head") + v.world("Head")) / 2
+    c0, c1 = mid + Vector((-0.02, 1.95, 0.0)), mid + Vector((-0.02, 1.7, 0.0))
+    tg = mid + Vector((0.0, 0.0, -0.12))
+    cam = Cam(lens=26, loc=tuple(c0), target=tuple(tg))
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    look_keys(d, cam_eye(cam), [(1, 0.85)]); look_keys(v, cam_eye(cam), [(1, 0.85)])
+    porch_light("porch4", DALE_PORCH); porch_light("porch4b", DAVE_PORCH)
+    face_light(cam, energy=14, size=1.2, color=(1.0, 0.92, 0.82))
+    return n
+
+
+@shot
+def sh05():
+    """Except with a mustache. - close on Dave: he wiggles his moustache and waggles his eyebrows, twice."""
+    n = frames_of("sh05")
+    door_set(angle=96)
+    v = dave(tuple(DAVE_PORCH), rot_z=180.0); pose(v, STAND); floor_feet(v)
+    d = dale(tuple(DALE_PORCH), rot_z=180.0); pose(d, STAND); floor_feet(d)
+    face(d, 1, CREEPY_SMILE)
+    base = dict(CREEPY_SMILE)
+    face(v, 1, base)
+    t0 = at("sh05", 10.2)
+    for k, f in enumerate(range(t0, n - 3, 3)):
+        w = dict(base, mouthLeft=0.55, noseSneerLeft=0.45, mouthShrugUpper=0.4) if k % 2 == 0 else \
+            dict(base, mouthRight=0.55, noseSneerRight=0.45, mouthShrugUpper=0.4)
+        if k in (1, 2, 5, 6):
+            w.update(browInnerUp=0.95, browOuterUpLeft=0.9, browOuterUpRight=0.9)
+        face(v, f, w)
+    face(v, n - 1, base)
+    _update()
+    hv = v.world("Head")
+    c0, c1 = hv + Vector((0.0, 0.6, 0.07)), hv + Vector((0.0, 0.48, 0.07))
+    tg = hv + Vector((0.0, 0.0, 0.05))
+    cam = Cam(lens=35, loc=tuple(c0), target=tuple(tg))
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    look_keys(v, cam_eye(cam), [(1, 0.9)])
+    look_keys(d, empty("look_d5", hv + Vector((0, 0, 0.05))), [(1, 0.5)])
+    porch_light("porch5", DAVE_PORCH)
+    face_light(cam, energy=14, size=1.0, color=(1.0, 0.92, 0.82))
+    return n
+
+
+@shot
+def sh06():
+    """Now there's two of these motherfuckers. - from behind the two of them on the porch: they wave at you in perfect
+    sync; between their heads, you in the doorway - your face falls, one eye twitches."""
+    n = frames_of("sh06")
+    door_set(angle=96)
+    tm = at("sh06", 12.3)
+    d = dale(tuple(DALE_PORCH), rot_z=180.0); pose(d, STAND); floor_feet(d)
+    v = dave(tuple(DAVE_PORCH), rot_z=180.0); pose(v, STAND); floor_feet(v)
+    wave(d, "Left", 2, n, name="w6"); wave(v, "Right", 2, n, name="w6")         # (the outer hands: mirror twins)
+    face(d, 1, CREEPY_SMILE); face(v, 1, CREEPY_SMILE)
+    y = you(tuple(YOU_IN), rot_z=0.0); pose(y, STAND, base=RELAX); floor_feet(y)
+    face(y, 1, DREAD); face(y, tm, dict(DREAD, mouthFrownLeft=0.9, mouthFrownRight=0.9))
+    for k, f in enumerate(range(tm + 3, n, 3)):
+        face(y, f, dict(DREAD, mouthFrownLeft=0.9, mouthFrownRight=0.9, eyeSquintLeft=0.9 if k % 2 == 0 else 0.1,
+                        cheekSquintLeft=0.6 if k % 2 == 0 else 0.0))
+    _update()
+    hy = y.world("Head")
+    mid = d.world("Head") + (DAVE_PORCH - DALE_PORCH) / 2
+    a0, a1 = Vector((0.1, 0.3, 1.64)), Vector((0.1, 0.2, 1.64))            # your view of them waving
+    ta = mid + Vector((0.0, 0.0, -0.06))
+    b0, b1 = hy + Vector((0.02, -0.72, 0.03)), hy + Vector((0.02, -0.6, 0.03))  # then your face
+    tb = hy + Vector((0.0, 0.0, 0.0))
+    cam = Cam(lens=26, loc=tuple(a0), target=tuple(ta))
+    cam.key(1, loc=tuple(a0), target=tuple(ta)); cam.key(tm - 1, loc=tuple(a1), target=tuple(ta))
+    cut_cam(cam, tm, tuple(b0), tuple(tb), lens=38)
+    cam.key(n, loc=tuple(b1), target=tuple(tb))
+    look_keys(d, cam_eye(cam), [(1, 0.85)]); look_keys(v, cam_eye(cam), [(1, 0.85)])
+    look_keys(y, empty("look_y6", mid + Vector((0, 0, 0.0))), [(1, 0.6)])
+    porch_light("porch6", DALE_PORCH); porch_light("porch6b", DAVE_PORCH)
+    point("hall6", (0.1, 1.0, 1.9), energy=40, color=(1.0, 0.9, 0.78), radius=0.2)
+    face_light(cam, energy=10, size=1.2, color=(1.0, 0.92, 0.82))
+    return n
+
+
+@shot
+def sh07():
+    """You lock the door, - slam: you shove the door shut and snap the deadbolt over."""
+    n = frames_of("sh07")
+    keys = [(1, 28), (3, 18), (4, 6), (5, 0)]
+    info = door_set(open_keys=keys)
+    fl = at("sh07", 13.7)
+    deadbolt(info["hinge"], f_turn=fl + 3)
+    y = you((0.64, 0.44, 0.0), rot_z=-48.0); pose(y, STAND, base=RELAX); floor_feet(y)
+    _update()
+    Rt = right_of(y)
+    sh = y.world("RightArm")
+
+    def on_door(local, a, off=0.055):
+        r = math.radians(a)
+        return door_point(local, a) + Vector((-math.sin(r), math.cos(r), 0.0)) * off
+    push = [(f, on_door((0.86, 0.0, 1.12), a)) for f, a in keys]
+    bolt = on_door((0.84, 0.0, 1.3), 0, off=0.075)
+    low = sh + Rt * 0.08 + Vector((0, 0, -0.52))
+    key_target(y, "Right", "lock7", push + [(fl, bolt), (fl + 7, bolt), (fl + 12, low)],
+               pole=sh + Rt * 0.4 + Vector((0, 0, -0.35)))
+    fingers(y, "Right", [(1, 5, 0), (fl - 1, 5, 0), (fl + 1, 45, 30), (fl + 7, 45, 30), (fl + 10, 10, 5)])
+    face(y, 1, dict(DREAD, browDownLeft=0.6, browDownRight=0.6)); face(y, fl + 6, dict(DREAD))
+    c0, c1 = Vector((0.0, 1.3, 1.52)), Vector((0.02, 1.18, 1.5))
+    tg = Vector((0.4, 0.18, 1.2))
+    cam = Cam(lens=30, loc=tuple(c0), target=tuple(tg))
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    cam.shake(4, 9, amp=0.012, freq=0.8, seed=7)
+    face_light(cam, energy=12, size=1.2, color=(1.0, 0.92, 0.82))
+    return n
+
+
+@shot
+def sh08():
+    """slide down the wall... - your back against the door, you slide slowly down it to the floor."""
+    n = frames_of("sh08")
+    door_set(angle=0)
+    y = you((0.0, 0.3, 0.0), rot_z=180.0)
+    fs = n - 6
+    pose_seq(y, [(1, STAND), (4, STAND), (fs, SITK), (n, SITK)], n, base=RELAX)
+    p1 = stand_at(y, (0.0, 0.27), f=1)
+    p2 = sit_at(y, (0.0, 0.3), fs)
+    key_loc(y.rig, 1, p1); key_loc(y.rig, 4, p1); key_loc(y.rig, fs, p2)
+    face(y, 1, DREAD); face(y, int(n * 0.5), dict(SAD)); face(y, n - 4, dict(CRY, jawOpen=0.1))
+    c0, c1 = Vector((0.28, 2.0, 1.45)), Vector((0.24, 1.6, 0.98))
+    t0, t1 = Vector((0.0, 0.32, 1.3)), Vector((0.0, 0.34, 0.66))
+    cam = Cam(lens=32, loc=tuple(c0), target=tuple(t0))
+    cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(4, loc=tuple(c0), target=tuple(t0))
+    cam.key(n, loc=tuple(c1), target=tuple(t1))
+    face_light(cam, energy=12, size=1.2, color=(1.0, 0.92, 0.82))
+    return n
+
+
+@shot
+def sh09():
+    """and cry your fucking eyes out. - on the floor against the door, arms round your knees: you wail, head thrown
+    back, fountains of tears."""
+    n = frames_of("sh09")
+    door_set(angle=0)
+    y = you((0.0, 0.3, 0.0), rot_z=180.0)
+    wl = at("sh09", 16.72)
+    BACKH = merge(SITK, {"lowerneck": {"rx": -18}, "upperneck": {"rx": -10}})
+    seq = [(1, SITK), (wl - 4, SITK), (wl + 2, BACKH)]
+    for k, f in enumerate(range(wl + 6, n + 1, 6)):
+        seq.append((f, merge(BACKH, {"lowerneck": {"rx": -18 + (5 if k % 2 else -3)}})))
+    pose_seq(y, seq, n, base=RELAX)
+    sit_at(y, (0.0, 0.3), 1)
+    _update()
+    F, Rt = fwd_of(y), right_of(y)
+    for side, s, bone in (("Left", -1, "LeftLeg"), ("Right", 1, "RightLeg")):
+        k = y.world(bone)
+        key_target(y, side, f"knee9{side}", [(1, k + F * 0.1 + Rt * (-s * 0.04) + Vector((0, 0, -0.07)))],
+                   pole=y.world(f"{side}Arm") + Rt * (s * 0.4) + Vector((0, 0, -0.3)))
+        fingers(y, side, [(1, 35, 20)])
+    sob(y, 1, n, every=4)
+    fountain(y, n, drops=5, life=11, seed=3)
+    _update()
+    hd = y.world("Head")
+    c0, c1 = hd + Vector((0.32, 1.05, 0.02)), hd + Vector((0.26, 0.8, 0.02))
+    tg = hd + Vector((0.0, 0.0, -0.12))
+    cam = Cam(lens=32, loc=tuple(c0), target=tuple(tg))
+    cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
+    face_light(cam, energy=12, size=1.2, color=(1.0, 0.92, 0.82))
+    return n
