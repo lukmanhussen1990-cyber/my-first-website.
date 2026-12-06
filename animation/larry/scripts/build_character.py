@@ -265,6 +265,14 @@ SPECS["larry_down"] = dict(SPECS["larry"], post="pants_down", pants="wool_pants"
 SPECS["dale_ref_wig"] = dict(SPECS["dale_ref"], hair="elvs_that_80s_babe_hair.mhclo",
                              tint={"80s_babe": (0.95, 0.78, 0.42)},
                              mat_tweak={"80s_babe": dict(roughness=0.5, specular=0.3)})
+# ---------------------------------------------------------------- episode 28 (Dave): Dale's twin brother Dave, from the
+# user's reference video - the same Dale (body, face, skin, cornrows, shoes) with a black moustache, a yellow polo and
+# cream trousers (Larry's polo and trousers assets, retinted) - nothing else changes
+SPECS["dale_ref_dave"] = dict(SPECS["dale_ref"],
+                              clothes=["namuhekam_male_polo_shirt.mhclo", "toigo_wool_pants.mhclo", "shoes05.mhclo",
+                                       "grinsegold_moustache.mhclo"],
+                              tint={"braided_rows": (0.035, 0.028, 0.022), "polo": (0.96, 0.8, 0.12),
+                                    "wool_pants": (0.86, 0.8, 0.66), "moustache": (0.02, 0.017, 0.014)})
 
 
 def _pick(entry):

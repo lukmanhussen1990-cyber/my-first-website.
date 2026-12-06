@@ -1,0 +1,640 @@
+"""Shot definitions for Episode 28 "Dave": you're done with Dale. He knocks on your door: "Meet my twin brother...
+Dave." Dave looks exactly like Dale, except with a mustache. You lock the door, slide down it and cry. That night your
+window slowly opens: Dale and Dave sneak in like thieves, tiptoeing in black masks, and slide in on each side of you -
+spooning. You call the police; at the sirens they dive out of the window and run. But they'll be back. You can't take
+it anymore: you grab a gun and put it to your head - then two pairs of arms wrap around you. Dale takes the gun, Dave
+squeezes you tight. "Don't do it, buddy... who else are we gonna spoon?"
+Same pipeline as before (imports episode 27 -> 26 -> ...). Dave is the recipe variant dale_ref_dave (the same Dale
+with a black moustache, a yellow polo and cream trousers). Costumes and props are scene objects built here: the thief
+masks and beanies are made from each face's own surface (copied out with the face's shape keys, so they follow every
+expression, and pushed out a few millimetres); the pistol is built from boxes."""
+import bpy, bmesh, json, math, os, random, re, sys, importlib.util
+from mathutils import Vector, Euler, Matrix
+import lib
+from lib import (empty, mat_flat, mat_tex, box, plane, decal, cylinder, world_color, sun, area, point, Cam, key_loc,
+                 key_rot, key_scale)
+import cuts
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_HERE, "..", "world"))
+import neighborhood as nb  # noqa: E402
+import rooms, living, cast, family as fam  # noqa: E402
+
+
+def _load(modname, folder):
+    spec = importlib.util.spec_from_file_location(modname, os.path.join(_HERE, "..", folder, "shots.py"))
+    m = importlib.util.module_from_spec(spec)
+    sys.modules[modname] = m
+    spec.loader.exec_module(m)
+    return m
+
+
+ep27 = _load("ep27shots", "ep27")         # newest episode (its chain: 26, 25, ... 1)
+ep26, ep25, ep24, ep23, ep2, ep1 = ep27.ep26, ep27.ep25, ep27.ep24, ep27.ep23, ep27.ep2, ep27.ep1
+_OWN = {"SHOTS", "FREEZE", "POST", "TWO_D", "shot", "test", "BREATH", "NO_BLINK", "frames_of", "at", "dc", "vo_words",
+        "say", "cuts", "lib", "bpy", "bmesh", "json", "math", "os", "random", "re", "sys", "importlib", "Vector", "Euler",
+        "Matrix", "nb", "rooms", "living", "cast", "fam", "ep27", "ep26", "ep25", "ep24", "ep23", "ep2", "ep1"}
+for _k in dir(ep27):                       # every helper, face and set name of episode 27 (and what it imported)
+    if not _k.startswith("__") and _k not in _OWN and not re.fullmatch(r"sh\d+|t_\w+", _k):
+        globals()[_k] = getattr(ep27, _k)
+_update, _low_z, _body_rest = ep24._update, ep27._low_z, ep27._body_rest
+SLEEPY, BLISS, DEAD_INSIDE = ep23.SLEEPY, ep23.BLISS, ep23.DEAD_INSIDE
+lie, place, lie_side, lie_back, arm_ik = ep23.lie, ep23.place, ep23.lie_side, ep23.lie_back, ep23.arm_ik
+duvet_over, hide_flat_duvet, duvet_z, bounce = ep23.duvet_over, ep23.hide_flat_duvet, ep23.duvet_z, ep23.bounce
+love, BED_YH, over, head = ep23.love, ep23.BED_YH, ep23.over, ep23.head
+SIDE_PX, SIDE_NX, CURL, LONG, BACK_ROT = ep23.SIDE_PX, ep23.SIDE_NX, ep23.CURL, ep23.LONG, ep23.BACK
+on_bone = ep2.on_bone
+D28 = os.path.join(lib.SCRATCH, "ep28", "decals")
+D23 = ep23.D23
+
+SHOTS = {}
+FREEZE = {}                 # shot -> frame held to the end (render_shot.py)
+POST = {}                   # shot -> post effects composited onto the rendered frames (post_fx.py)
+TWO_D = {}
+
+
+def shot(fn):
+    """Register a shot (keyed to and rendered at its real length on the voiceover); every character breathes and
+    blinks."""
+    def run():
+        _current[0] = fn.__name__
+        fn()
+        n = cuts.render_len(fn.__name__)
+        for r in [o for o in bpy.data.objects if o.type == "ARMATURE"]:
+            breathe(r, n, *BREATH.get(r.name, {}).get(fn.__name__, CALM), seed=f"{r.name}{fn.__name__}")
+            if (fn.__name__, r.name) not in NO_BLINK:
+                auto_blink(r, n, seed=f"{r.name}{fn.__name__}")
+        return n
+    run.__name__, run.__doc__ = fn.__name__, fn.__doc__
+    SHOTS[fn.__name__] = run
+    return run
+
+
+def test(n):
+    """A test setup (not in the cut list): rendered like a shot of n frames."""
+    def deco(fn):
+        def run():
+            _current[0] = fn.__name__
+            fn()
+            return n
+        run.__name__ = fn.__name__
+        SHOTS[fn.__name__] = run
+        return run
+    return deco
+
+
+_current = [""]
+CALM, UPSET, PANT = (3.6, 0.5), (2.2, 0.8), (1.1, 1.6)
+BREATH = {}
+NO_BLINK = set()
+
+
+def frames_of(name):
+    return cuts.frames_of(name)
+
+
+def at(name, t):
+    """The shot frame at which voiceover time t (seconds) falls."""
+    return cuts.t_of(name, t)
+
+
+def dc(name):
+    return os.path.join(D28, name)
+
+
+_WORDS = []
+
+
+def vo_words():
+    if not _WORDS:
+        _WORDS.extend(json.load(open(os.path.join(lib.SCRATCH, "ep28", "words.json"))))
+    return _WORDS
+
+
+def say(ch, sh, t0, t1, amp=1.0, rest=0.03):
+    """Mouth the words the voiceover speaks between t0 and t1 (ep27's say, on this episode's transcript)."""
+    keys = {}
+    for w in vo_words():
+        if not (t0 - 0.02 <= w["s"] <= t1):
+            continue
+        txt = re.sub(r"[^a-z]", "", w["w"].lower())
+        vg = re.findall(r"[aeiouy]+", txt) or ["a"]
+        d = max(0.06, (w["e"] - w["s"]) / len(vg))
+        for k, v in enumerate(vg):
+            a = w["s"] + k * d
+            fo, fc = at(sh, a + d * 0.4), at(sh, a + d * 0.95)
+            op = amp * (0.38 if v[0] in "ao" else 0.28)
+            fun = 0.5 if v[0] in "ou" else 0.0
+            keys[fo] = max(keys.get(fo, (0.0, 0.0)), (op, fun))
+            keys.setdefault(fc, (rest, 0.0))
+    if not keys:
+        return
+    f0 = min(keys) - 2
+    ch.expr(max(1, f0), {"jawOpen": rest, "mouthFunnel": 0.0})
+    for f in sorted(keys):
+        op, fun = keys[f]
+        ch.expr(f, {"jawOpen": op, "mouthFunnel": fun})
+    ch.expr(max(keys) + 2, {"jawOpen": rest, "mouthFunnel": 0.0})
+
+
+# ============================================================================ cast
+def you(loc=(0, 0, 0), rot_z=0.0):
+    """The main guy by day (white tee, jeans, sneakers)."""
+    return cast.you(loc, rot_z=rot_z)
+
+
+def you_pj(loc=(0, 0, 0), rot_z=0.0):
+    """The main guy at night (white tee, pale-blue pyjama trousers, barefoot)."""
+    return cast.you_pj(loc, rot_z=rot_z)
+
+
+def dale(loc=(0, 0, 0), rot_z=0.0, thief=False):
+    """Dale (dark jacket, jeans, cornrows); thief: a black mask and a black beanie."""
+    ch = cast.dale(loc, rot_z=rot_z)
+    if thief:
+        thief_kit(ch)
+    return ch
+
+
+def dave(loc=(0, 0, 0), rot_z=0.0, thief=False):
+    """Dave, Dale's twin brother: the same Dale with a black moustache, a yellow polo and cream trousers."""
+    ch = cast.load("dale_ref_dave", loc, rot_z=rot_z, tag="dave")
+    if thief:
+        thief_kit(ch)
+    return ch
+
+
+# ---------------------------------------------------------------------------- the thief kit (mask + beanie)
+FACE_KEYS = ("mouth", "jaw", "eye", "brow", "cheek", "nose", "tongue")
+
+
+def _head_verts(ch):
+    """Boolean array: body vertices whose strongest bone is the head."""
+    import numpy as np
+    body = ch.body
+    names = {g.index: g.name for g in body.vertex_groups}
+    hd = np.zeros(len(body.data.vertices), bool)
+    for v in body.data.vertices:
+        bg = [g for g in v.groups if names[g.group] in ch.rig.data.bones]
+        if bg and names[max(bg, key=lambda g: g.weight).group] == "Head":
+            hd[v.index] = True
+    return hd
+
+
+def _eyes_rest(ch):
+    """The two eyeball centres on the rest shape (left = +x side of the rig, which faces -Y), from the eyes mesh."""
+    import numpy as np
+    eo = next(o for o in ch.meshes if any(k in o.name.lower() for k in ("high-poly", "low-poly", ".eyes")))
+    co = _body_rest(eo)
+    return [Vector(co[co[:, 0] < 0].mean(axis=0)), Vector(co[co[:, 0] > 0].mean(axis=0))]
+
+
+def _knit_mat(key, rgb):
+    def mk():
+        m = bpy.data.materials.new(f"ep28_{key}"); m.use_nodes = True
+        nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (*rgb, 1.0)
+        b.inputs["Roughness"].default_value = 0.92
+        tc = nt.nodes.new("ShaderNodeTexCoord"); wv = nt.nodes.new("ShaderNodeTexWave")
+        wv.wave_type = "BANDS"; wv.bands_direction = "X"; wv.inputs["Scale"].default_value = 70.0
+        nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+        bm_ = nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value = 0.25
+        nt.links.new(wv.outputs["Fac"], bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"], b.inputs["Normal"])
+        return m
+    return nb._mat(key, mk)
+
+
+class _Skin:
+    """The body's rest surface (phenotype mixed in) for fitting costume pieces: ray casts and nearest points, with
+    the bone weights and face shape-key offsets of the triangle under any point (so a piece built on the skin
+    can follow the body exactly like the skin does)."""
+
+    def __init__(self, ch):
+        import numpy as np
+        from mathutils.bvhtree import BVHTree
+        body = ch.body
+        self.ch, self.co = ch, _body_rest(body)
+        self.tris = []
+        for p in body.data.polygons:
+            vs = list(p.vertices)
+            for k in range(1, len(vs) - 1):
+                self.tris.append((vs[0], vs[k], vs[k + 1]))
+        self.bvh = BVHTree.FromPolygons([tuple(v) for v in self.co], self.tris)
+        pts, polys = [tuple(v) for v in self.co], [tuple(t) for t in self.tris]
+        for o in ch.meshes:
+            if any(k in o.name.lower() for k in ("high-poly", "low-poly", ".eyes")):
+                c2 = _body_rest(o); base = len(pts)
+                pts += [tuple(v) for v in c2]
+                polys += [tuple(base + i for i in p.vertices) for p in o.data.polygons]
+        self.bvh_ray = BVHTree.FromPolygons(pts, polys)
+        names = {g.index: g.name for g in body.vertex_groups}
+        bones = {b.name for b in ch.rig.data.bones}
+        self.w = [{names[g.group]: g.weight for g in v.groups if names[g.group] in bones and g.weight > 0}
+                  for v in body.data.vertices]
+        self.keys = {}
+        skd = body.data.shape_keys
+        if skd:
+            nv = len(body.data.vertices)
+            ref = np.empty(nv * 3, np.float32); skd.reference_key.data.foreach_get("co", ref); ref = ref.reshape(-1, 3)
+            for kb in skd.key_blocks:
+                if kb != skd.reference_key and kb.name.startswith(FACE_KEYS):
+                    kc = np.empty(nv * 3, np.float32); kb.data.foreach_get("co", kc)
+                    d = kc.reshape(-1, 3) - ref
+                    if np.abs(d).max() > 1e-6:
+                        self.keys[kb.name] = d
+
+    def ray(self, origin, direction):
+        loc, nrm, i, _ = self.bvh_ray.ray_cast(Vector(origin), Vector(direction).normalized(), 2.0)
+        return (loc, nrm) if loc is not None else (None, None)
+
+    def bary(self, p):
+        from mathutils.geometry import barycentric_transform
+        loc, nrm, i, _ = self.bvh.find_nearest(Vector(p))
+        tri = self.tris[i]
+        a, b, c = (Vector(self.co[j]) for j in tri)
+        w = barycentric_transform(loc, a, b, c, Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+        return tri, (w.x, w.y, w.z)
+
+    def build(self, name, verts, faces, mat, thick=0.002, subsurf=1, keys=None):
+        """A skinned object from verts (rig-local rest coordinates, already set off the skin) and faces: each vertex
+        takes the weights and face shape keys of the nearest skin triangle (barycentric)."""
+        import numpy as np
+        ch = self.ch
+        me = bpy.data.meshes.new(name)
+        me.from_pydata([tuple(v) for v in verts], [], faces)
+        me.update()
+        ob = bpy.data.objects.new(name, me)
+        for c in ch.body.users_collection:
+            c.objects.link(ob)
+        ob.parent = ch.rig
+        ob.matrix_parent_inverse = ch.body.matrix_parent_inverse.copy()
+        bw = [self.bary(v) for v in verts]
+        groups = {}
+        for k, (tri, w) in enumerate(bw):
+            acc = {}
+            for j, wj in zip(tri, w):
+                for g, gw in self.w[j].items():
+                    acc[g] = acc.get(g, 0.0) + wj * gw
+            for g, gw in acc.items():
+                if gw > 1e-4:
+                    if g not in groups:
+                        groups[g] = ob.vertex_groups.new(name=g)
+                    groups[g].add([k], gw, "REPLACE")
+        use = {k: d for k, d in self.keys.items() if keys is None or k.startswith(tuple(keys))}
+        if use:
+            ob.shape_key_add(name="Basis", from_mix=False)
+            V = np.array([tuple(v) for v in verts], np.float32)
+            T = np.array([t for t, _ in bw]); W = np.array([w for _, w in bw], np.float32)
+            for kn, d in use.items():
+                dv = (d[T] * W[:, :, None]).sum(axis=1)
+                if np.abs(dv).max() < 1e-6:
+                    continue
+                nk = ob.shape_key_add(name=kn, from_mix=False)
+                nk.data.foreach_set("co", (V + dv).astype(np.float32).ravel())
+        for p in me.polygons:
+            p.use_smooth = True
+        am = ob.modifiers.new("Armature", "ARMATURE"); am.object = ch.rig
+        if thick:
+            so = ob.modifiers.new("thick", "SOLIDIFY"); so.thickness = thick; so.offset = 1.0
+        if subsurf:
+            ob.modifiers.new("smooth", "SUBSURF").levels = subsurf
+        ob.data.materials.append(mat)
+        ch.objs.append(ob); ch.meshes.append(ob)
+        return ob
+
+
+def _close_blur(G, win=5, sigma=1.5, wrap_x=False):
+    """Drape a 2-D radius field (rows x cols): a morphological closing (max then min over win x win cells) bridges
+    hollows narrower than the window without lifting slopes, then a Gaussian blur smooths it."""
+    import numpy as np
+    from numpy.lib.stride_tricks import sliding_window_view as swv
+    pad = win // 2
+
+    def filt(A, fn):
+        A2 = np.pad(A, ((pad, pad), (0, 0)), mode="edge")
+        A2 = np.pad(A2, ((0, 0), (pad, pad)), mode="wrap" if wrap_x else "edge")
+        return fn(swv(A2, (win, win)), axis=(2, 3))
+    C = filt(filt(G, np.max), np.min)
+    rr = int(math.ceil(3 * sigma))
+    k = np.exp(-0.5 * (np.arange(-rr, rr + 1) / sigma) ** 2); k /= k.sum()
+    C = np.pad(C, ((0, 0), (rr, rr)), mode="wrap" if wrap_x else "edge")
+    C = np.apply_along_axis(lambda v: np.convolve(v, k, mode="valid"), 1, C)
+    C = np.pad(C, ((rr, rr), (0, 0)), mode="edge")
+    C = np.apply_along_axis(lambda v: np.convolve(v, k, mode="valid"), 0, C)
+    return C
+
+
+def _bilinear(G, x0, z0, st, x, z):
+    import numpy as np
+    fx = min(max((x - x0) / st, 0.0), G.shape[1] - 1.001); fz = min(max((z - z0) / st, 0.0), G.shape[0] - 1.001)
+    i, j = int(fx), int(fz); tx, tz = fx - i, fz - j
+    return float(G[j, i] * (1 - tx) * (1 - tz) + G[j, i + 1] * tx * (1 - tz) + G[j + 1, i] * (1 - tx) * tz
+                 + G[j + 1, i + 1] * tx * tz)
+
+
+def _smooth_r(r, nbrs, floor, it=10, lam=0.5, cap=None):
+    """Laplacian-smooth a radius field over a mesh graph, never letting it sink under `floor` (the skin) nor rise
+    more than `cap` above it, so a piece drapes over hollows like cloth instead of following every crease."""
+    import numpy as np
+    r = r.copy()
+    ceil = np.where(floor > 0, floor + (cap if cap is not None else 1e9), 1e9)
+    for _ in range(it):
+        avg = np.array([r[n].mean() if len(n) else r[i] for i, n in enumerate(nbrs)])
+        r = np.minimum(np.maximum(r + lam * (avg - r), floor), ceil)
+    return r
+
+
+def _nbrs(nv, faces):
+    import numpy as np
+    nb_ = [set() for _ in range(nv)]
+    for f in faces:
+        for k in range(len(f)):
+            a_, b_ = f[k], f[(k + 1) % len(f)]
+            nb_[a_].add(b_); nb_[b_].add(a_)
+    return [np.array(sorted(n), int) for n in nb_]
+
+
+def _smoothstep(e0, e1, x):
+    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def _mask_mesh(sk, ez, ey, ex, cy_axis):
+    """A domino mask: designed flat in (u, z) - u = arc length round the head at eye level - with a smooth
+    outline (a band over the eyes, a notch over the nose, wings sweeping up to rounded tips at the temples) and two
+    oval eye holes, triangulated (constrained Delaunay, ~1.5 mm), then wrapped onto the face by horizontal rays
+    toward the head's vertical axis and draped (smoothed, never under the skin), 3.5 mm off it."""
+    import numpy as np
+    from mathutils.geometry import delaunay_2d_cdt
+    from mathutils.kdtree import KDTree
+    R = cy_axis - ey
+    ue = R * math.atan2(ex, R)
+    W = 0.066
+
+    def z_hi(u):
+        return ez + 0.023 + 0.012 * min(1.0, max(0.0, (abs(u) - 0.02) / (W - 0.02))) ** 1.6
+
+    def z_lo(u):
+        a_ = abs(u)
+        notch = 0.017 * (1 - _smoothstep(0.008, 0.026, a_))
+        wing = 0.040 * min(1.0, max(0.0, (a_ - 0.045) / (W - 0.045))) ** 2
+        return ez - 0.022 + notch + wing
+    c_w, h_w = (z_hi(W) + z_lo(W)) / 2, (z_hi(W) - z_lo(W)) / 2
+    st = 0.0015
+    outline = []
+    n_e = int(2 * W / st)
+    outline += [(-W + 2 * W * i / n_e, z_lo(-W + 2 * W * i / n_e)) for i in range(n_e)]
+    n_c = max(8, int(math.pi * h_w / st))
+    outline += [(W + h_w * math.cos(a_), c_w + h_w * math.sin(a_))
+                for a_ in [-math.pi / 2 + math.pi * k / n_c for k in range(n_c)]]
+    outline += [(W - 2 * W * i / n_e, z_hi(W - 2 * W * i / n_e)) for i in range(n_e)]
+    outline += [(-W + h_w * math.cos(a_), c_w + h_w * math.sin(a_))
+                for a_ in [math.pi / 2 + math.pi * k / n_c for k in range(n_c)]]
+    HA, HB, HZ = 0.019, 0.0132, ez + 0.001
+    n_h = 72
+    holes = [[(sx * ue + HA * math.cos(2 * math.pi * k / n_h), HZ + HB * math.sin(2 * math.pi * k / n_h))
+              for k in range(n_h)] for sx in (-1, 1)]
+
+    def inside(u, z):
+        if abs(u) <= W:
+            ok = z_lo(u) < z < z_hi(u)
+        else:
+            ok = (abs(u) - W) ** 2 + (z - c_w) ** 2 < h_w ** 2
+        return ok and all(((u - sx * ue) / HA) ** 2 + ((z - HZ) / HB) ** 2 > 1 for sx in (-1, 1))
+    bnd = outline + holes[0] + holes[1]
+    kd = KDTree(len(bnd))
+    for k, (u, z) in enumerate(bnd):
+        kd.insert((u, z, 0.0), k)
+    kd.balance()
+    pts = []
+    zs = np.arange(ez - 0.03, ez + 0.05, st)
+    for u in np.arange(-W - h_w, W + h_w, st):
+        for z in zs:
+            if inside(u, z) and kd.find((u, z, 0.0))[2] > 0.8 * st:
+                pts.append((float(u), float(z)))
+    verts2 = [Vector(p) for p in bnd + pts]
+    no, nh = len(outline), n_h
+    loops = [list(range(no)), list(range(no, no + nh)), list(range(no + nh, no + 2 * nh))]
+    edges = [(lp[k], lp[(k + 1) % len(lp)]) for lp in loops for k in range(len(lp))]
+    vo, eo, fo = delaunay_2d_cdt(verts2, edges, loops, 2, 1e-7)[:3]
+    used = sorted({v for f in fo for v in f}); rm = {v: k for k, v in enumerate(used)}
+    uv = [vo[v] for v in used]; faces = [tuple(rm[v] for v in f) for f in fo]
+    # wrap: a radius grid from horizontal rays toward the axis (0, cy_axis), draped, then sampled per vertex
+    u0, z0 = -W - h_w - 0.012, ez - 0.04
+    us = np.arange(u0, W + h_w + 0.012, st); zg = np.arange(z0, ez + 0.06, st)
+    G = np.full((len(zg), len(us)), np.nan)
+    for jz, z in enumerate(zg):
+        for iu, u in enumerate(us):
+            th = u / R
+            d = Vector((math.sin(th), -math.cos(th), 0.0)); axis = Vector((0.0, cy_axis, float(z)))
+            p, n = sk.ray(axis + d * 0.3, -d)
+            if p is not None:
+                G[jz, iu] = (p - axis).dot(d)
+    G = np.where(np.isnan(G), np.nanmedian(G), G)
+    G = _close_blur(G, win=5, sigma=1.5)
+    dirs, verts = [], []
+    for q in uv:
+        th = q.x / R
+        d = Vector((math.sin(th), -math.cos(th), 0.0)); dirs.append(d)
+        verts.append(tuple(Vector((0.0, cy_axis, q.y)) + d * (_bilinear(G, u0, z0, st, q.x, q.y) + 0.003)))
+    # (wind the triangles to face out)
+    out = []
+    for f in faces:
+        a_, b_, c_ = (Vector(verts[i]) for i in f)
+        nrm = (b_ - a_).cross(c_ - a_)
+        out.append(f if nrm.dot(dirs[f[0]]) > 0 else tuple(reversed(f)))
+    return verts, out
+
+
+def _beanie_mesh(sk, ez, cen):
+    """A knit beanie pulled down to just above the mask: rings of rays from the head centre, the bottom ring on a
+    smooth edge line (low on the forehead, up over the ears, down at the nape), draped over the scalp, with a
+    turned-up cuff (a slightly thicker band with a soft fold) and the rim tucked in against the skin."""
+    import numpy as np
+    NU, NV = 72, 28
+
+    def zedge(th):
+        return ez + 0.0135 + 0.041 * math.cos(th) - 0.0145 * math.cos(2 * th)
+
+    def dirv(th, al):
+        return Vector((math.cos(al) * math.sin(th), -math.cos(al) * math.cos(th), math.sin(al)))
+
+    def hit(th, al):
+        d = dirv(th, al)
+        p, n = sk.ray(cen + d * 0.35, -d)
+        return d, p
+    al_e = []
+    for i in range(NU):
+        th = 2 * math.pi * i / NU
+        lo, hi = -0.6, 1.45
+        for _ in range(28):
+            mid = (lo + hi) / 2
+            d, p = hit(th, mid)
+            if p is None or p.z > zedge(th):
+                hi = mid
+            else:
+                lo = mid
+        al_e.append((lo + hi) / 2)
+    grid = []                                            # (i, j) -> (direction, hit radius)
+    for j in range(NV):
+        for i in range(NU):
+            th = 2 * math.pi * i / NU
+            al = al_e[i] + (math.pi / 2 - al_e[i]) * j / NV
+            d, p = hit(th, al)
+            grid.append((d, (p - cen).dot(d) if p is not None else np.nan))
+    d, p = hit(0.0, math.pi / 2)
+    grid.append((Vector((0, 0, 1)), (p - cen).z if p is not None else np.nan))
+    nv = len(grid); pole = nv - 1
+    faces = []
+    for j in range(NV - 1):
+        for i in range(NU):
+            i2 = (i + 1) % NU
+            faces.append((i + j * NU, i + (j + 1) * NU, i2 + (j + 1) * NU, i2 + j * NU))
+    for i in range(NU):
+        faces.append(((NV - 1) * NU + i, pole, (NV - 1) * NU + (i + 1) % NU))
+    rh = np.array([g[1] for g in grid], float)
+    rh = np.where(np.isnan(rh), np.nanmedian(rh), rh)
+    Gr = _close_blur(rh[:-1].reshape(NV, NU), win=5, sigma=1.5, wrap_x=True)
+    r = np.concatenate([Gr.ravel(), [max(rh[-1], float(Gr[-1].mean()))]])
+    # arc length up each column from the edge -> offsets (rim tucked in, cuff, crown)
+    offs = np.zeros(nv)
+    for i in range(NU):
+        s_acc, prev = 0.0, None
+        for j in range(NV):
+            k = i + j * NU
+            q = cen + grid[k][0] * r[k]
+            if prev is not None:
+                s_acc += (q - prev).length
+            prev = q
+            rim = _smoothstep(0.0, 0.006, s_acc)
+            cuff = 0.0035 * (1 - _smoothstep(0.03, 0.036, s_acc))
+            dome = 0.012 * _smoothstep(0.4, 1.0, j / NV)
+            offs[k] = 0.0015 + (0.007 - 0.0015 + cuff) * rim + dome
+    offs[pole] = 0.019
+    verts = [tuple(cen + g[0] * (rk + ok)) for g, rk, ok in zip(grid, r, offs)]
+    return verts, faces
+
+
+def thief_kit(ch, mask=True, beanie=True):
+    """A burglar's black domino mask and a black knit beanie (the cornrows hidden under it): smooth-edged pieces
+    designed flat and wrapped onto this character's own face and scalp, then skinned from the skin under them -
+    the mask also takes the brow, cheek, nose, mouth and squint shape keys (not blinks or eye looks), so it moves
+    with the expressions; the beanie rides the head rigidly."""
+    import numpy as np
+    sk = _Skin(ch)
+    co = sk.co
+    el, er = _eyes_rest(ch)
+    ez = (el.z + er.z) / 2; ey = (el.y + er.y) / 2; ex = abs(er.x - el.x) / 2
+    hd = _head_verts(ch)
+    band = hd & (np.abs(co[:, 2] - ez) < 0.02)
+    cy_axis = float((co[band, 1].min() + co[band, 1].max()) / 2)
+    out = {}
+    if mask:
+        v, f = _mask_mesh(sk, ez, ey, ex, cy_axis)
+        out["mask"] = sk.build(f"{ch.name}.mask", v, f,
+                               nb._mat("thiefmask", lambda: mat_flat("ep28_mask", (0.012, 0.012, 0.014), rough=0.55)),
+                               thick=0.0018, subsurf=0, keys=("brow", "cheek", "nose", "mouth", "jaw", "eyeSquint"))
+    if beanie:
+        for o in ch.meshes:                                          # (the cornrows under the hat)
+            if "braided" in o.name.lower():
+                o.hide_render = True; o.hide_viewport = True
+        Y = co[:, 1]
+        y_f, y_b = float(Y[hd].min()), float(Y[hd].max())
+        cen = Vector((0.0, (y_f + y_b) / 2 + 0.01, ez - 0.01))
+        v, f = _beanie_mesh(sk, ez, cen)
+        out["beanie"] = sk.build(f"{ch.name}.beanie", v, f, _knit_mat("beanie", (0.028, 0.028, 0.032)),
+                                 thick=0.002, subsurf=1, keys=())
+    return out
+
+
+# ---------------------------------------------------------------------------- props
+def pistol(name="pistol"):
+    """A black semi-automatic pistol built from boxes: barrel along +Y, slide on top (+Z); the origin is in the
+    middle of the grip (where the hand's hollow goes)."""
+    root = empty(name)
+    gun = nb._mat("gunmetal", lambda: mat_flat("ep28_gunmetal", (0.03, 0.03, 0.034), metal=0.75, rough=0.3))
+    blk = nb._mat("gungrip", lambda: mat_flat("ep28_gungrip", (0.016, 0.016, 0.018), rough=0.75))
+    hole = nb._mat("gunhole", lambda: mat_flat("ep28_gunhole", (0.0, 0.0, 0.0), rough=1.0))
+    parts = [box(f"{name}_slide", (0.027, 0.182, 0.033), (0, 0.052, 0.074), gun, bevel=0.004),
+             box(f"{name}_frame", (0.025, 0.125, 0.02), (0, 0.078, 0.048), gun, bevel=0.003),
+             box(f"{name}_grip", (0.029, 0.047, 0.115), (0, -0.006, 0.004), blk, rot=(-16, 0, 0), bevel=0.005),
+             box(f"{name}_guard_b", (0.009, 0.052, 0.006), (0, 0.054, 0.012), gun, bevel=0.002),
+             box(f"{name}_guard_f", (0.009, 0.006, 0.036), (0, 0.079, 0.028), gun, bevel=0.002),
+             box(f"{name}_trigger", (0.006, 0.006, 0.02), (0, 0.047, 0.029), gun, rot=(12, 0, 0)),
+             box(f"{name}_sight_f", (0.004, 0.006, 0.006), (0, 0.135, 0.093), gun),
+             box(f"{name}_sight_r", (0.016, 0.008, 0.007), (0, -0.032, 0.093), gun),
+             cylinder(f"{name}_muzzle", 0.0052, 0.004, (0, 0.1435, 0.075), hole, rot=(90, 0, 0), verts=16)]
+    for p in parts:
+        p.parent = root
+    return root
+
+
+def hold_gun(ch, gun, side, f, barrel, up, name=None):
+    """Put the gun in the hand as the hand is posed at frame f (curled round a grip), the barrel along `barrel`
+    and the slide toward `up` (world directions), and glue it to the hand from then on (Child Of on the hand bone,
+    set at frame f)."""
+    _update(f)
+    p = hollow(ch, side, f)
+    b = Vector(barrel).normalized(); u = (Vector(up) - b * Vector(up).dot(b)).normalized()
+    r = b.cross(u)
+    gun.matrix_world = Matrix.Translation(p) @ Matrix((r, b, u)).transposed().to_4x4()
+    _update(f)
+    c = gun.constraints.new("CHILD_OF"); c.target = ch.rig; c.subtarget = f"{side}Hand"
+    c.inverse_matrix = (ch.rig.matrix_world @ ch.rig.pose.bones[f"{side}Hand"].matrix).inverted()
+    return c
+
+
+# ============================================================================ tests
+def _lineup_set():
+    world_color((0.6, 0.62, 0.66), 0.9)
+    sun(energy=3.0, rot=(55, 0, -30))
+    plane("floor", (20, 20), (0, 0, 0), mat_flat("tfloor", (0.5, 0.5, 0.5), rough=0.9))
+
+
+@test(3)
+def t_cast():
+    """Lineup: you, Dale, Dave, and both in the thief kit."""
+    _lineup_set()
+    y = you((-1.4, 0, 0)); pose(y, STAND); floor_feet(y)
+    d = dale((-0.55, 0, 0)); pose(d, STAND); floor_feet(d); face(d, 1, CREEPY_SMILE)
+    v = dave((0.3, 0, 0)); pose(v, STAND); floor_feet(v); face(v, 1, CREEPY_SMILE)
+    dt = dale((1.15, 0, 0), thief=True); pose(dt, STAND); floor_feet(dt); face(dt, 1, GRIN)
+    vt = dave((2.0, 0, 0), thief=True); pose(vt, STAND); floor_feet(vt); face(vt, 1, GRIN)
+    cam = Cam(lens=30, loc=(0.3, -6.6, 1.2), target=(0.3, 0, 0.95))
+    face_light(cam, energy=20, size=2.0)
+
+
+@test(6)
+def t_faces():
+    """The thief kit close up: Dale front (grin), Dave front (creepy smile), Dave three-quarter (shock), Dale
+    three-quarter (bliss, eyes shut), both from behind, both from low down."""
+    _lineup_set()
+    dt = dale((-0.3, 0, 0), thief=True); pose(dt, STAND); floor_feet(dt)
+    vt = dave((0.3, 0, 0), thief=True); pose(vt, STAND); floor_feet(vt)
+    for ch in (dt, vt):
+        face(ch, 1, GRIN); face(ch, 2, CREEPY_SMILE); face(ch, 3, dict(SHOCK)); face(ch, 4, BLISS)
+        face(ch, 5, CREEPY_SMILE); face(ch, 6, GRIN)
+    _update()
+    hd, hv = dt.world("Head"), vt.world("Head")
+    views = {1: (hd + Vector((0, -0.62, 0.03)), hd + Vector((0, 0, 0.0))),
+             2: (hv + Vector((0, -0.62, 0.03)), hv + Vector((0, 0, 0.0))),
+             3: (hv + Vector((0.5, -0.4, 0.04)), hv + Vector((0, 0, 0.0))),
+             4: (hd + Vector((-0.5, -0.4, 0.04)), hd + Vector((0, 0, 0.0))),
+             5: ((hd + hv) / 2 + Vector((0.35, 1.3, 0.2)), (hd + hv) / 2 + Vector((0, 0, -0.02))),
+             6: ((hd + hv) / 2 + Vector((0.1, -1.0, -0.45)), (hd + hv) / 2 + Vector((0, 0, 0.0)))}
+    cam = Cam(lens=50, loc=tuple(views[1][0]), target=tuple(views[1][1]))
+    cam.key(1, loc=tuple(views[1][0]), target=tuple(views[1][1]))
+    for f in range(2, 7):
+        cut_cam(cam, f, tuple(views[f][0]), tuple(views[f][1]))
+    face_light(cam, energy=15, size=1.5)
+
+
+@test(2)
+def t_gun():
+    """The pistol: alone (frame 1), and held to the temple (frame 2)."""
+    _lineup_set()
+    g = pistol()
+    g.location = (0, 0, 1.0); g.rotation_euler = (0, 0, math.radians(90))
+    cam = Cam(lens=50, loc=(0.05, -0.55, 1.05), target=(0, 0, 1.03))
+    cam.key(1, loc=(0.05, -0.55, 1.05), target=(0, 0, 1.03))
+    face_light(cam, energy=15, size=1.5)
