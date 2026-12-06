@@ -628,7 +628,7 @@ def temple_dirs(ch, f):
     F, Rt = fwd_of(ch), right_of(ch)
     hd = ch.world("Head")
     temple = hd + Vector((0, 0, 0.08)) + F * 0.04 + Rt * 0.083
-    barrel = (-Rt + F * 0.12).normalized()
+    barrel = (-Rt * 0.82 - F * 0.57).normalized()                     # (the gun angled in from the front)
     return temple, barrel, Vector((0, 0, 1))
 
 
@@ -654,45 +654,55 @@ def temple_grip(ch, f, side="Right", name="temple"):
 
 
 YOU_HUG = Vector((0.5, -0.55, 0.0))           # you standing in front of the foot of your bed, facing the room
-HUG_D = Vector((-0.27, 0.17, 0.0))            # Dale's spot from you: your right (the gun side), a little behind
-HUG_V = Vector((0.27, 0.17, 0.0))             # Dave's: your left, a little behind
-LEAN_D = merge(STAND, {"lowerneck": {"rz": -17, "rx": 14}, "upperneck": {"rz": -13, "rx": 10}})
-LEAN_V = merge(STAND, {"lowerneck": {"rz": 17, "rx": 14}, "upperneck": {"rz": 13, "rx": 10}})
-# (heads bowed and tipped in onto yours: they are a head taller than you)
+HUG_D, ROT_D = Vector((-0.08, 0.32, 0.0)), 8.0      # Dale pressed up behind you, a little to your right (the gun side)
+HUG_V, ROT_V = Vector((0.34, 0.06, 0.0)), -90.0     # Dave pressed against your left side, turned in to you
+LEAN_D = merge(STAND, {"lowerback": {"rx": 10}, "lowerneck": {"rx": 18}, "upperneck": {"rx": 12}})
+LEAN_V = merge(STAND, {"lowerback": {"rx": 8}, "lowerneck": {"rx": 14}, "upperneck": {"rx": 8, "ry": 40}})
+# (they are a head and more taller than you: Dale leans over you from behind, chin on your head; Dave leans in from
+# your left, his face turned out to the camera - upperneck ry + turns this rig's head to its left)
 
 
 def hug_cast(lean=True):
-    """You (standing, arms hanging) and the masked twins at your sides, turned in toward you."""
+    """You (standing, arms hanging) and the masked twins wrapped round you: Dale behind, Dave at your left."""
     y = you_pj(tuple(YOU_HUG), rot_z=0.0); pose(y, STAND, base=RELAX); floor_feet(y)
-    d = dale(tuple(YOU_HUG + HUG_D), rot_z=50.0, thief=True); pose(d, LEAN_D if lean else STAND, base=RELAX); floor_feet(d)
-    v = dave(tuple(YOU_HUG + HUG_V), rot_z=-50.0, thief=True); pose(v, LEAN_V if lean else STAND, base=RELAX); floor_feet(v)
+    d = dale(tuple(YOU_HUG + HUG_D), rot_z=ROT_D, thief=True); pose(d, LEAN_D if lean else STAND, base=RELAX); floor_feet(d)
+    v = dave(tuple(YOU_HUG + HUG_V), rot_z=ROT_V, thief=True); pose(v, LEAN_V if lean else STAND, base=RELAX); floor_feet(v)
     return y, d, v
 
 
 def hug_points(y):
-    """Where the twins' hands go round you (world, frame 1): Dale's left round your back to your left side (his
-    right stays free: it takes the gun), his right on your belly once the gun is gone; Dave's left across your
-    chest, his right round your upper back."""
+    """Where the twins' hands go (world, frame 1), with the poles that steer their elbows: Dale's left over your
+    left shoulder onto your right chest, his right (free until the gun is gone) over your right shoulder onto your
+    left chest; Dave's left across you, under your arm, to your right side, his right on your left shoulder blade."""
     _update()
     sp = y.world("Spine1")
     F, L = fwd_of(y), -right_of(y)
-    return {("d", "Right"): sp + F * 0.18 + L * 0.12 + Vector((0, 0, -0.21)),
-            ("d", "Left"): sp - F * 0.04 + L * 0.19 + Vector((0, 0, -0.14)),
-            ("v", "Left"): sp + F * 0.17 - L * 0.1 + Vector((0, 0, -0.02)),
-            ("v", "Right"): sp - F * 0.16 - L * 0.08 + Vector((0, 0, 0.1))}
+    shl, shr = y.world("LeftArm"), y.world("RightArm")
+    up = Vector((0, 0, 1))
+    return {("d", "Left"): (sp + F * 0.13 - L * 0.12 + up * 0.15, shl + up * 0.35 + L * 0.12),
+            ("d", "Right"): (sp + F * 0.17 + L * 0.06 + up * 0.06, shr + up * 0.35 - L * 0.12),
+            ("v", "Left"): (sp + F * 0.18 - L * 0.13 - up * 0.03, sp + F * 0.4 + L * 0.35 - up * 0.2),
+            ("v", "Right"): (shl - F * 0.08 + L * 0.03 - up * 0.04, shl - F * 0.4 + L * 0.3 + up * 0.05)}
+
+
+def dale_side(y):
+    """While the gun is up, Dale's right hand on your right side, under your raised arm: (target, pole)."""
+    _update()
+    sp = y.world("Spine1")
+    F, L = fwd_of(y), -right_of(y)
+    up = Vector((0, 0, 1))
+    return sp - L * 0.17 + F * 0.02 - up * 0.08, y.world("RightArm") - F * 0.3 - L * 0.25 - up * 0.2
 
 
 def hug_arms(y, d, v, keys=None, only=None, name="hug"):
     """The twins' arms round you (IK, influence keyed by keys = [(frame, influence)])."""
     pts = hug_points(y)
     out = {}
-    for (who, side), p in pts.items():
+    for (who, side), (p, pole) in pts.items():
         if only and (who, side) not in only:
             continue
         ch = d if who == "d" else v
-        sh = ch.world(f"{side}Arm")
-        down = Vector((0, 0, -0.35))
-        t, c = key_target(ch, side, f"{name}_{who}", [(1, p)], pole=sh + (p - sh) * 0.5 + down)
+        t, c = key_target(ch, side, f"{name}_{who}", [(1, p)], pole=pole)
         for f, val in (keys or []):
             c.influence = val; c.keyframe_insert("influence", frame=max(1, f))
         fingers(ch, side, [(1, 28, 12)])
@@ -769,19 +779,33 @@ def t_gun():
 
 @test(4)
 def t_hug():
-    """The standing group hug: front, three-quarter left, three-quarter right, from above; you with the gun up."""
+    """The standing group hug: with the gun up (front, three-quarter right), then the full hug once the gun is gone
+    (front, close)."""
     room(window_open=(1, 2)); window_wide()
     y, d, v = hug_cast()
     t, ik, rc, barrel, up, gp = temple_grip(y, 1)
     g = pistol(); hold_gun(y, g, "Right", 1, barrel, up, at=gp)
-    hug_arms(y, d, v, only=[("d", "Left"), ("v", "Left"), ("v", "Right")])
-    face(y, 1, WINCE); face(d, 1, BLISS); face(v, 1, BLISS)
+    hide_keys(g, [(1, False), (3, True)])
+    for o in g.children:
+        hide_keys(o, [(1, False), (3, True)])
+    for cc in (ik, rc):
+        cc.influence = 1.0; cc.keyframe_insert("influence", frame=2)
+        cc.influence = 0.0; cc.keyframe_insert("influence", frame=3)
+    arms = hug_arms(y, d, v)
+    c = arms[("d", "Right")][1]
+    c.influence = 0.0; c.keyframe_insert("influence", frame=2)
+    c.influence = 1.0; c.keyframe_insert("influence", frame=3)
+    p, pole = dale_side(y)
+    t2, c2 = key_target(d, "Right", "side", [(1, p)], pole=pole)
+    c2.influence = 1.0; c2.keyframe_insert("influence", frame=2)
+    c2.influence = 0.0; c2.keyframe_insert("influence", frame=3)
+    face(y, 1, WINCE); face(y, 3, DEAD_INSIDE); face(d, 1, BLISS); face(v, 1, BLISS)
     _update()
     hd = y.world("Head")
-    views = {1: (hd + Vector((0.0, -1.6, -0.1)), hd + Vector((0, 0, -0.3))),
-             2: (hd + Vector((1.0, -1.3, 0.0)), hd + Vector((0, 0, -0.25))),
-             3: (hd + Vector((-1.0, -1.3, 0.0)), hd + Vector((0, 0, -0.25))),
-             4: (hd + Vector((0.0, -0.5, 1.2)), hd + Vector((0, 0.05, -0.2)))}
+    views = {1: (hd + Vector((0.0, -1.6, -0.12)), hd + Vector((0, 0, -0.2))),
+             2: (hd + Vector((-0.8, -1.2, 0.0)), hd + Vector((0, 0, -0.15))),
+             3: (hd + Vector((0.0, -1.6, -0.12)), hd + Vector((0, 0, -0.2))),
+             4: (hd + Vector((0.05, -0.85, 0.08)), hd + Vector((0, 0, 0.06)))}
     cam = Cam(lens=30, loc=tuple(views[1][0]), target=tuple(views[1][1]))
     cam.key(1, loc=tuple(views[1][0]), target=tuple(views[1][1]))
     for f in range(2, 5):
@@ -1330,7 +1354,7 @@ def sh12():
     look_keys(y, empty("look_win12", tuple(WIN_C)), [(1, 0.0), (fo, 0.0), (fo + 3, 0.85)])
     fr = at("sh12", 23.85)
     heads = []
-    for mk, dy, f_up, nm in ((dale, -0.2, fr, "d"), (dave, 0.2, fr + 5, "v")):
+    for mk, dy, f_up, nm in ((dale, -0.52, fr, "d"), (dave, -0.13, fr + 5, "v")):   # (both inside the opening as seen from the room)
         ch = mk((WIN_C.x + 0.8, WIN_C.y + dy, 0.0), rot_z=-90.0, thief=True)       # (squat knees clear the wall)
         pose(ch, SQ, base=RELAX); floor_feet(ch)
         p = ch.rig.location.copy()
@@ -1507,7 +1531,7 @@ def phone_911(name, f_digits, f_call):
     gr = mat_flat("ep28_callgreen", (0.1, 0.8, 0.25), emit=(0.1, 0.9, 0.3), emit_strength=2.0)
     for k, body in enumerate(("9", "91", "911")):
         t = text_obj(f"{name}_d{k}", body, 0.026, (0, 0.03, 0.0092), wt, parent=root)
-        f_on = f_digits[k]; f_off = f_digits[k + 1] if k < 2 else None
+        f_on = f_digits[k]; f_off = f_digits[k + 1] if k < 2 else f_call
         hide_keys(t, [(1, True), (f_on, False)] + ([(f_off, True)] if f_off else []))
     t = text_obj(f"{name}_call", "CALLING\n911", 0.012, (0, 0.035, 0.0092), wt, parent=root)
     hide_keys(t, [(1, True), (f_call, False)])
@@ -1516,32 +1540,46 @@ def phone_911(name, f_digits, f_call):
     return root
 
 
+def surface_z(x, y, z_from=3.0, skip=()):
+    """Height of the first surface straight below (x, y) (ray cast down the evaluated scene; objects whose names
+    start with any of `skip` are looked through)."""
+    _update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    o = Vector((x, y, z_from))
+    for _ in range(12):
+        hit, loc, nrm, idx, obj, mw = bpy.context.scene.ray_cast(dg, o, Vector((0, 0, -1)))
+        if not hit:
+            return 0.0
+        if not any(obj.name.startswith(k) for k in skip):
+            print("SURFACE", obj.name, round(loc.z, 3))
+            return loc.z
+        o = loc - Vector((0, 0, 0.001))
+    return o.z
+
+
 @shot
 def sh18():
-    """You call the police, - still squashed between them: your phone on the pillow in front of your face, screen
-    lit; 9... 1... 1... CALLING. Your terrified eyes over it."""
+    """You call the police, - close on your phone, sneaked out onto the pillow above your head in the dark: the
+    screen lights up; 9... 1... 1... CALLING. (An insert: the three of you are squashed together just below.)"""
     n = frames_of("sh18")
     info = room(window_open=(1, 2))
     window_wide()
     d, y, v = spoon_trio(info)
     hd = head(y)
-    lh = bpy.data.objects[f"ik_{y.name}_Left"].location.copy()          # spoon3's bottom hand (forward, on the bed)
     fc = at("sh18", 34.4)
     ph = phone_911("phone18", (3, 7, 11), fc)
-    ph.location = lh + Vector((0.02, 0.05, 0.035))
-    ph.rotation_euler = (math.radians(-12), 0, math.radians(8))
-    point("screenglow18", tuple(ph.location + Vector((0, 0.02, 0.06))), energy=2.5, color=(0.6, 0.72, 1.0), radius=0.04)
-    face(y, 1, dict(WIDE, browInnerUp=0.9))
-    for k, f in enumerate(range(fc, n - 1, 3)):                       # whispering to the operator
-        face(y, f, dict(WIDE, browInnerUp=0.9, jawOpen=0.14 if k % 2 == 0 else 0.03))
-    face(d, 1, BLISS); face(v, 1, BLISS)
-    look_keys(y, empty("look18", tuple(ph.location)), [(1, 0.7)])
-    p = ph.location
-    c0, c1 = p + Vector((0.0, -0.3, 0.42)), p + Vector((0.0, -0.25, 0.36))
-    tg = p + Vector((0.0, 0.07, 0.0))
+    px, py = hd.x, hd.y + 0.19
+    ph.location = (px, py, surface_z(px, py, skip=("phone18",)) + 0.004)
+    ph.rotation_euler = (math.radians(-5), 0, math.radians(7))
+    point("screenglow18", tuple(Vector(ph.location) + Vector((0, 0, 0.05))), energy=1.5, color=(0.6, 0.72, 1.0),
+          radius=0.04)
+    face(y, 1, dict(WIDE, browInnerUp=0.9)); face(d, 1, BLISS); face(v, 1, BLISS)
+    p = Vector(ph.location)
+    c0, c1 = p + Vector((0.0, -0.09, 0.3)), p + Vector((0.0, -0.075, 0.25))
+    tg = p + Vector((0.0, 0.005, 0.0))
     cam = Cam(lens=32, loc=tuple(c0), target=tuple(tg))
     cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
-    face_light(cam, energy=6, size=1.2, color=(1.0, 0.9, 0.8))
+    face_light(cam, energy=2, size=1.0, color=(1.0, 0.9, 0.8))
     return n
 
 
@@ -1714,20 +1752,21 @@ def sh23():
     hd = y.world("Head")
     hup = (y.world("Head", tail=True) - hd).normalized()
     hfw = (F - hup * F.dot(hup)).normalized()
-    for side, s in (("Left", -1), ("Right", 1)):                       # hands over your ears, clutching your head
-        e = bone_empty(y, "Head", hd + hup * 0.05 + Rt * (s * 0.105) + hfw * 0.01, f"headhand23_{side}")
-        pe = empty(f"headhand23_{side}_pole", tuple(y.world(f"{side}Arm") + Rt * (s * 0.3) + F * 0.35
-                                                     - Vector((0, 0, 0.45))))
+    ey = eye(y)
+    for side, s in (("Left", -1), ("Right", 1)):                       # your face buried in your hands
+        e = bone_empty(y, "Head", ey + hfw * 0.045 - hup * 0.085 + Rt * (s * 0.035), f"headhand23_{side}")
+        pe = empty(f"headhand23_{side}_pole", tuple(y.world(f"{side}Arm") + Rt * (s * 0.12) + F * 0.35
+                                                     - Vector((0, 0, 0.6))))
         y.ik(f"{side}ForeArm", e, chain=2, pole=pe)
-        fingers(y, side, [(1, 30, 15)])
-        hand_frame(y, side, 1, hup - hfw * 0.15, hfw, e, f"headhand23_{side}_rot")
+        fingers(y, side, [(1, 18, 10)])
+        hand_frame(y, side, 1, hup, Rt * s + hfw * 0.2, e, f"headhand23_{side}_rot")
     sob(y, 1, n, every=5)
     tears(y, n, drops=3, life=12, seed=23)
     _update()
     hd = y.world("Head")
-    c0 = hd + F * 0.95 + Rt * 0.14 + Vector((0, 0, -0.3))
-    c1 = hd + F * 0.8 + Rt * 0.12 + Vector((0, 0, -0.28))
-    tg = hd + F * 0.06 + Vector((0, 0, -0.06))
+    c0 = hd + F * 0.73 + Rt * 0.61 + Vector((0, 0, -0.22))             # (three-quarter, from your right: clear
+    c1 = hd + F * 0.64 + Rt * 0.53 + Vector((0, 0, -0.2))              # of the window and its curtains)
+    tg = hd + F * 0.04 + Vector((0, 0, -0.1))
     cam = Cam(lens=30, loc=tuple(c0), target=tuple(tg))
     cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
     moonlight("moon23")
@@ -1814,7 +1853,7 @@ def sh24():
     cam.key(n, loc=tuple(eyes + Vector((0, 0, -0.01))), target=tuple(tg + Rt * 0.04))
     cam.shake(fg + 6, n, amp=0.005, freq=0.6, seed=24)
     moonlight("moon24")
-    face_light(cam, energy=8, size=1.2, color=(1.0, 0.9, 0.8))
+    face_light(cam, energy=4, size=1.2, color=(1.0, 0.9, 0.8))
     return n
 
 
@@ -1845,9 +1884,9 @@ def sh25():
     cam.key(fh, loc=tuple(eyes), target=tuple(tg + Rt * 0.06 + Vector((0, 0, 0.05))))
     cam.key(n, loc=tuple(eyes), target=tuple(tg + Rt * 0.04 + Vector((0, 0, 0.02))))
     cam.shake(fh - 2, n, amp=0.012, freq=0.7, seed=25)
-    eye_mask(cam, [(1, 0.0), (fh - 3, 0.0), (fh + 5, 0.72), (fh + 11, 0.6), (n, 0.82)])
+    eye_mask(cam, [(1, 0.0), (fh - 3, 0.0), (fh + 5, 0.75), (fh + 11, 0.65), (n, 0.9)])
     moonlight("moon25")
-    face_light(cam, energy=8, size=1.2, color=(1.0, 0.9, 0.8))
+    face_light(cam, energy=4, size=1.2, color=(1.0, 0.9, 0.8))
     return n
 
 
@@ -1864,18 +1903,28 @@ def gun_up(y, n, name="temple"):
 @shot
 def sh26():
     """Then two pairs of arms wrap around you. - you stand there, eyes squeezed shut, the gun to your temple,
-    shaking; the masked twins swoop in from either side and wrap their arms round you. Your eyes pop open."""
+    shaking; the masked twins swoop in, Dale behind you and Dave at your side, and wrap their arms round you. Your
+    eyes pop open."""
     n = frames_of("sh26")
     room(window_open=(1, 2))
     window_wide()
     y, d, v = hug_cast()
     gun_up(y, n, name="t26")
     fw = at("sh26", 46.78)
-    for ch, s, f_in in ((d, -1, at("sh26", 45.4)), (v, 1, at("sh26", 45.75))):
+    for ch, off, f_in in ((d, Vector((-1.25, 0.45, 0.0)), at("sh26", 45.4)), (v, Vector((1.1, 0.0, 0.0)), at("sh26", 45.75))):
         p = ch.rig.location.copy()
-        out = p + Vector((s * 0.75, 0.25, 0.0))
-        key_loc(ch.rig, 1, out); key_loc(ch.rig, f_in, out); key_loc(ch.rig, f_in + 12, p)
-    hug_arms(y, d, v, keys=[(1, 0.0), (fw - 6, 0.0), (fw + 6, 1.0)], only=[("d", "Left"), ("v", "Left"), ("v", "Right")])
+        key_loc(ch.rig, 1, p + off); key_loc(ch.rig, f_in, p + off); key_loc(ch.rig, f_in + 12, p)
+    keys = [(1, 0.0), (fw - 6, 0.0), (fw + 6, 1.0)]
+    arms = hug_arms(y, d, v, keys=keys, only=[("d", "Left"), ("v", "Left"), ("v", "Right")])
+    t, c = arms[("d", "Left")]                                         # (Dale's left comes over your shoulder)
+    p_chest = t.location.copy()
+    lift = y.world("LeftArm") + Vector((0, 0, 0.28))
+    key_obj(t, 1, tuple(lift)); key_obj(t, fw - 6, tuple(lift)); key_obj(t, fw + 5, tuple(p_chest))
+    sp, pole = dale_side(y)
+    t2, c2 = key_target(d, "Right", "side26", [(1, sp)], pole=pole)
+    for f, val in keys:
+        c2.influence = val; c2.keyframe_insert("influence", frame=max(1, f))
+    fingers(d, "Right", [(1, 28, 12)])
     face(y, 1, WINCE); face(y, fw + 4, dict(WINCE, eyeBlinkLeft=0.5, eyeBlinkRight=0.5))
     face(y, fw + 10, dict(WIDE, browInnerUp=0.9))
     face(y, n - 10, dict(WIDE, browInnerUp=0.6, mouthFrownLeft=0.3, mouthFrownRight=0.3))
@@ -1883,8 +1932,8 @@ def sh26():
     face(d, 1, GRIN); face(d, fw + 4, BLISS); face(v, 1, GRIN); face(v, fw + 6, BLISS)
     _update()
     hd = y.world("Head")
-    c0, c1 = hd + Vector((0.0, -1.55, -0.12)), hd + Vector((0.0, -1.3, -0.1))
-    tg = hd + Vector((0.0, 0.0, -0.22))
+    c0, c1 = hd + Vector((0.0, -1.6, -0.12)), hd + Vector((0.0, -1.35, -0.1))
+    tg = hd + Vector((0.0, 0.0, -0.2))
     cam = Cam(lens=30, loc=tuple(c0), target=tuple(tg))
     cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
     cam.shake(1, fw, amp=0.003, freq=0.6, seed=26)
@@ -1895,8 +1944,8 @@ def sh26():
 
 @shot
 def sh27():
-    """Dale takes the gun. - closer, from your right: Dale's free hand comes up, closes round the pistol and eases it
-    away from your head and down; your arm drops."""
+    """Dale takes the gun. - closer, from your right: Dale's free hand comes up from your side, closes over the
+    pistol, eases it away from your head and turns it down out of sight; your arm drops."""
     n = frames_of("sh27")
     room(window_open=(1, 2))
     window_wide()
@@ -1906,17 +1955,28 @@ def sh27():
     fg = at("sh27", 48.8)                                               # Dale's hand closes on the gun
     _update(fg)
     gm = g.matrix_world.copy()
-    Fd, Rd = fwd_of(d), right_of(d)
+    gr, gb, gu = (gm.to_3x3().col[i].normalized() for i in range(3))   # the gun's right, barrel, up (world)
+    F, L = fwd_of(y), -right_of(y)
+    up = Vector((0, 0, 1))
+    side_p, _pole = dale_side(y)
     sh = d.world("RightArm")
-    rest = d.world("RightHand")
-    grab = gm @ Vector((0.0, -0.02, 0.0)) + (sh - gm.translation).normalized() * 0.07 + Vector((0, 0, 0.02))
-    away = sh + Fd * 0.3 + Rd * 0.12 + Vector((0, 0, -0.5))
-    t, c = key_target(d, "Right", "take27", [(1, rest), (3, rest), (fg, grab), (fg + 3, grab + Vector((0, 0, -0.005))),
+    grab = gm @ Vector((-0.055, 0.03, 0.1))                             # (wrist on the far side of the gun, just over
+                                                                        # the slide: his fingers curl over toward us)
+    away = sh - F * 0.05 - L * 0.12 + up * -0.55
+    t, c = key_target(d, "Right", "take27", [(1, side_p), (3, side_p), (fg, grab), (fg + 3, grab - up * 0.01),
                                             (fg + 17, away)],
-                      pole=sh + Rd * 0.45 + Vector((0, 0, -0.35)))
-    for f, val in ((1, 0.0), (4, 1.0)):
-        c.influence = val; c.keyframe_insert("influence", frame=f)
-    fingers(d, "Right", [(1, 15, 10), (fg - 3, 10, 5), (fg, 70, 40)])
+                      pole=sh - F * 0.25 - L * 0.3 - up * 0.3)
+    fingers(d, "Right", [(1, 28, 12), (fg - 4, 8, 4), (fg, 70, 40)])
+    o = hand_frame(d, "Right", fg, gr - gu * 0.4, gb, d.rig, "take27_rot")    # palm over the slide, fingers round it
+    hc = d.rig.pose.bones["RightHand"].constraints[-1]
+    for f, val in ((1, 0.0), (fg - 6, 0.0), (fg - 1, 1.0)):
+        hc.influence = val; hc.keyframe_insert("influence", frame=f)
+    q0 = o.rotation_quaternion.copy()                                   # then the hand turns the muzzle to the floor
+    R = gb.rotation_difference(Vector((0, 0, -1)))
+    P = o.parent.matrix_world.to_quaternion()
+    q1 = P.inverted() @ R @ P @ q0
+    for f, q in ((fg + 3, q0), (fg + 15, q1)):
+        o.rotation_quaternion = q; o.keyframe_insert("rotation_quaternion", frame=f)
     _update(fg)
     d_hand = d.rig.matrix_world @ d.rig.pose.bones["RightHand"].matrix
     c2 = g.constraints.new("CHILD_OF"); c2.target = d.rig; c2.subtarget = "RightHand"
@@ -1934,8 +1994,8 @@ def sh27():
     face(d, 1, BLISS); face(d, fg - 6, dict(GRIN, eyeBlinkLeft=0.6, eyeBlinkRight=0.6)); face(v, 1, BLISS)
     _update()
     hd = y.world("Head")
-    c0, c1 = hd + Vector((-0.45, -1.0, 0.02)), hd + Vector((-0.38, -0.88, 0.0))
-    tg = hd + Vector((-0.1, 0.0, -0.08))
+    c0, c1 = hd + Vector((-0.5, -1.05, 0.05)), hd + Vector((-0.42, -0.92, 0.03))
+    tg = hd + Vector((-0.08, 0.0, -0.02))
     cam = Cam(lens=32, loc=tuple(c0), target=tuple(tg))
     cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
     moonlight("moon27")
