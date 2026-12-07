@@ -682,7 +682,9 @@ def hug_points(y):
     return {("d", "Left"): (sp + F * 0.13 - L * 0.12 + up * 0.15, shl + up * 0.35 + L * 0.12),
             ("d", "Right"): (sp + F * 0.17 + L * 0.06 + up * 0.06, shr + up * 0.35 - L * 0.12),
             ("v", "Left"): (sp + F * 0.18 - L * 0.13 - up * 0.03, sp + F * 0.4 + L * 0.35 - up * 0.2),
-            ("v", "Right"): (shl - F * 0.08 + L * 0.03 - up * 0.04, shl - F * 0.4 + L * 0.3 + up * 0.05)}
+            ("v", "Right"): (shl - F * 0.14 + L * 0.03 - up * 0.08, shl - F * 0.4 + L * 0.3 + up * 0.05)}
+    # (Dave's right hand lies ON your back: 8 cm behind the shoulder it sat inside you and his fingertips came out
+    # through the front of your T-shirt as brown dots)
 
 
 def dale_side(y):
