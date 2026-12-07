@@ -582,6 +582,10 @@ def bedroom(lamp_on=False, door_keys=None):
     hb = bpy.data.objects["bbed_head"]                 # a lower, thicker padded headboard (like the reference's low bed):
     hb.scale.y *= HB_T / 0.1; hb.scale.z *= HB_TOP / 1.1   # the man on the chair behind it shows from the chest up
     hb.location = (0, 2.05 / 2 + HB_T / 2, HB_TOP / 2)
+    for k in range(2):                                 # flatter pillows (the heads rest on them, not perched high)
+        pl = bpy.data.objects.get(f"bbed_pillow{k}")
+        if pl is not None:
+            pl.scale.z = 0.7; pl.location.z = top + 0.056
     for s in (-1, 1):
         lib.model("ClassicNightstand_01", (BED_C.x + s * 1.16, BED_C.y + 0.82, 0), rot_z=180, name=f"bed_ns{s}")
         rooms.lamp((BED_C.x + s * 1.16, BED_C.y + 0.82, 0.7), on=lamp_on, name=f"bed_lamp{s}")

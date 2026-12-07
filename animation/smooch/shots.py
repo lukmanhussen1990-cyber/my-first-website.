@@ -406,13 +406,13 @@ def gray(name):
 # ============================================================================ SHOTS: the cinema
 @shot
 def sh01():
-    """If a couple starts - wide from the front-right corner, low, looking up the dark stadium of red seats in the
-    film's light: you (bald) in the middle; right behind you a couple leans in to each other. Slow push."""
+    """If a couple starts - from the front-right, over the rows in front: the dark cinema of red seats in the film's
+    light, the audience; you (bald) in the middle; right behind you a couple leans in to each other. Slow push."""
     n = frames_of("sh01")
     S = cinema_set(n)
-    c0, c1 = Vector((3.3, -2.4, 1.4)), Vector((3.0, -1.7, 1.5))                # the front-right corner, low
-    tg0, tg1 = Vector((-0.4, 4.7, 2.15)), Vector((-0.35, 4.7, 2.2))             # up the rows: you, the couple behind
-    cam = Cam(lens=24, loc=tuple(c0), target=tuple(tg0))
+    c0, c1 = Vector((2.4, -0.1, 2.8)), Vector((2.15, 0.45, 2.78))              # front-right, over the rows in front
+    tg0, tg1 = Vector((-0.2, 4.7, 2.7)), Vector((-0.2, 4.7, 2.72))              # you, the couple just behind you
+    cam = Cam(lens=35, loc=tuple(c0), target=tuple(tg0))
     cam.key(1, loc=tuple(c0), target=tuple(tg0)); cam.key(n, loc=tuple(c1), target=tuple(tg1))
     return n
 
@@ -470,7 +470,10 @@ def sh04():
     n = frames_of("sh04")
     gray("sh04")
     S = cinema_set(n, you_seat=(0, 7), you_look=False)
-    you = S["you"]
+    you, tg = S["you"], S["you_tg"]
+    for side in ("Left", "Right"):                  # (hands a little further back on the armrests, gripping them)
+        tg[side].location.y += 0.08
+        fingers(you, side, [(1, 42, 22)])
     def up_z():
         bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
         M = you.rig.matrix_world @ you.rig.pose.bones["Head"].matrix
@@ -643,10 +646,10 @@ def sh11():
     look_keys(gf, bf, [(1, 0.6)])
     look_keys(you, gf, [(1, 0.7)])                                              # (his head follows them)
     area("lot_couplefill", (-3.2, -1.5, 4.0), (-4.0, 1.0, 1.0), energy=60, size=3.0, color=(1.0, 0.7, 0.45))
-    # over your right shoulder: you at the boot (lower right), the car's flank running off right, the couple centre
-    c0, c1 = Vector((0.15, -7.1, 1.5)), Vector((0.08, -6.95, 1.48))
-    t0, t1 = Vector((-3.9, 1.0, 0.95)), Vector((-2.9, 1.0, 0.95))
-    cam = Cam(lens=32, loc=tuple(c0), target=tuple(t0))
+    # high over your right shoulder: your hands on the boot lid, the car's flank running off right, the couple beyond
+    c0, c1 = Vector((0.35, -7.15, 2.35)), Vector((0.28, -7.0, 2.32))           # high: down over you onto the boot lid
+    t0, t1 = Vector((-3.7, 1.0, 0.75)), Vector((-2.8, 1.0, 0.75))
+    cam = Cam(lens=28, loc=tuple(c0), target=tuple(t0))
     cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(n, loc=tuple(c1), target=tuple(t1))
     face_light(cam, energy=2, size=1.0, color=(1.0, 0.75, 0.5))
     return n
@@ -733,9 +736,8 @@ hand_frame = _find("hand_frame")
 
 
 # legs for lying on the back: every leg dof set (the base mocap frame is mid-step, so only rx left them splayed and
-# one leg raised); straight, a little apart, knees soft, feet relaxed (toes tipped toward the foot of the bed); the
-# thighs extended ~9 deg (the base frame's pelvis tilt held the legs ~10 cm off the duvet: they floated in sh19)
-BED_LEGS = {"lfemur": {"rx": 9, "ry": 0, "rz": -15}, "rfemur": {"rx": 9, "ry": 0, "rz": 15},
+# one leg raised); straight, a little apart, knees soft, feet relaxed (toes tipped toward the foot of the bed)
+BED_LEGS = {"lfemur": {"rx": 3, "ry": 0, "rz": -15}, "rfemur": {"rx": 3, "ry": 0, "rz": 15},
             "ltibia": {"rx": 4, "ry": 0, "rz": 0}, "rtibia": {"rx": 4, "ry": 0, "rz": 0},
             "lfoot": {"rx": 26, "ry": 0, "rz": 0}, "rfoot": {"rx": 26, "ry": 0, "rz": 0}}
 
@@ -745,13 +747,25 @@ def couple_in_bed(info, awake=None):
     face) when they lie there wide awake instead."""
     bf, gf = person("sm_bf", tag="bf"), person("sm_gf", tag="gf")
     c, top = info["bed"], info["top"] + 0.1
+    verts = _find("_verts")
     for ch, x in ((bf, c.x - 0.38), (gf, c.x + 0.38)):
         lie_back(ch, x, c.y + 0.72, top, legs=BED_LEGS)
         _update()
         hp = ch.world("Hips")
+        tgs = []
         for side, k in (("Left", 1), ("Right", -1)):                       # hands down along the thighs
             t = empty(f"side_{ch.name}_{side}", hp + Vector((k * 0.27, -0.14, 0.03)))
-            ch.ik(f"{side}ForeArm", t, chain=2)
+            ch.ik(f"{side}ForeArm", t, chain=2); tgs.append(t)
+        # settle the hips onto the duvet: resting on its lowest points (heels, the head on the pillow, a swung-back arm
+        # of the base frame) the body hung straight above it like a plank, ~8 cm up (it floated in the wide shots)
+        V = verts([ch]); hy = ch.world("Head", frame=1).y
+        butt = V[(V[:, 1] > hy - 0.85) & (V[:, 1] < hy - 0.4)][:, 2].min()
+        heel = V[(V[:, 1] > hy - 1.8) & (V[:, 1] < hy - 1.15)][:, 2].min()
+        dz = min(0.0, max(top - 0.012 - butt, top - 0.03 - heel))
+        ch.rig.location.z += dz
+        for t in tgs:
+            t.location.z += dz
+        _update()
         face(ch, 1, ASLEEP)
         NO_BLINK.add((_current[0], ch.rig.name))
         if awake:
@@ -800,8 +814,8 @@ def hand_kiss(you, kisses, f_up, n, side="Right", name="hk"):
     sR = 1 if side == "Right" else -1
     lips = vpos(you, lip_index(you), 1)
     up = Vector((0, 0, 1))
-    D = (-R * sR - up * 0.38).normalized()                         # the fingers: across the mouth, tipped ~20 deg down
-    at_lips = lips - D * 0.085 + F * 0.025                         # the wrist: the back of the knuckles then on the lips
+    D = (-R * sR - up * 0.15).normalized()                         # the fingers: across the mouth, tipped ~9 deg down
+    at_lips = lips - D * 0.085 + F * 0.025 - up * 0.022            # the wrist: the hand's upper edge on the lips, nose clear
     away = at_lips + F * 0.05 - up * 0.01
     low = you.world(f"{side}Arm") + R * (sR * 0.1) + F * 0.28 - up * 0.4
     keys = [(1, low), (max(2, f_up - 8), low), (f_up, away)] if f_up > 1 else [(1, away)]
