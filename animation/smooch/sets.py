@@ -372,7 +372,7 @@ def ticket(name="ticket", loc=(0, 0, 0), rot=(0, 0, 0), img=None, w=0.15, h=0.06
     """The ticket stub (an image card, slightly bent). img: the printed face."""
     m = lib.mat_image(f"{name}_m", img, rough=0.55) if img else mat_flat(f"{name}_m", (0.95, 0.9, 0.8))
     o = plane(name, (w, h), loc, m, rot=rot)
-    o.data.uv_layers.active  # (plane() gives 0..1 UVs)
+    uv01(o)                                          # (plane() gives world-size UVs: the print showed as a blank card)
     sd = o.modifiers.new("bend", "SIMPLE_DEFORM"); sd.deform_method = "BEND"; sd.angle = math.radians(12); sd.deform_axis = "Y"
     return o
 

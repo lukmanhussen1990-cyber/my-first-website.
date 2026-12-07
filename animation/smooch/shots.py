@@ -352,12 +352,13 @@ EXTRAS = (("sm_ex1", 3, 2, "arms"), ("sm_ex2", 2, 9, "arms"), ("sm_ex3", 2, 10, 
 CIN_FACE = (0.72, 0.8, 1.0)       # the screen's light on faces (face_light colour in the cinema)
 
 
-def cinema_set(n, couple=True, extras=True, you_hands="arms", you_look=True, house=0.0, skip=(), kiss_kw=None):
-    """The cinema with you in row 4, the couple making out right behind you (row 5) and the audience around."""
+def cinema_set(n, couple=True, extras=True, you_hands="arms", you_look=True, house=0.0, skip=(), kiss_kw=None,
+               you_seat=YOU_SEAT):
+    """The cinema with you in row 4 (or you_seat), the couple making out in row 5 and the audience around."""
     st = cin.cinema(house_lights=house)
     cin.flicker(st["screen_light"], n + 2, st["screen_light"].data.energy, amp=0.1, seed=len(_current[0]))
     you = person("sm_guy", tag="you")
-    tg = in_seat(you, *YOU_SEAT, hands=you_hands, look=SCREEN_PT if you_look else None)
+    tg = in_seat(you, *you_seat, hands=you_hands, look=SCREEN_PT if you_look else None)
     face(you, 1, ANNOY)
     out = dict(st=st, you=you, you_tg=tg)
     if couple:
@@ -405,13 +406,13 @@ def gray(name):
 # ============================================================================ SHOTS: the cinema
 @shot
 def sh01():
-    """If a couple starts - the cinema from low in the aisle (the LED-lit steps leading in): the dark stadium of red
-    seats in the film's light, you (bald) in the middle; right behind you a couple leans in to each other. Slow push."""
+    """If a couple starts - wide from the front-right corner, low, looking up the dark stadium of red seats in the
+    film's light: you (bald) in the middle; right behind you a couple leans in to each other. Slow push."""
     n = frames_of("sh01")
     S = cinema_set(n)
-    c0, c1 = Vector((4.55, 1.2, 1.25)), Vector((4.35, 1.75, 1.45))              # low in the aisle, by the LED steps
-    tg0, tg1 = Vector((0.2, 5.0, 2.25)), Vector((0.2, 5.0, 2.3))
-    cam = Cam(lens=22, loc=tuple(c0), target=tuple(tg0))
+    c0, c1 = Vector((3.3, -2.4, 1.4)), Vector((3.0, -1.7, 1.5))                # the front-right corner, low
+    tg0, tg1 = Vector((-0.4, 4.7, 2.15)), Vector((-0.35, 4.7, 2.2))             # up the rows: you, the couple behind
+    cam = Cam(lens=24, loc=tuple(c0), target=tuple(tg0))
     cam.key(1, loc=tuple(c0), target=tuple(tg0)); cam.key(n, loc=tuple(c1), target=tuple(tg1))
     return n
 
@@ -464,24 +465,28 @@ def sh03():
 
 @shot
 def sh04():
-    """or move seats. - (black and white) you shuffle across the front of the cinema below the bright screen, a
-    silhouette, looking for somewhere else to sit."""
+    """or move seats. - (black and white) the other option: you, moved down to the front row, alone, neck craned
+    right back at the giant screen, squinting; far behind, the couple is still at it."""
     n = frames_of("sh04")
     gray("sh04")
-    S = cinema_set(n, couple=True)
+    S = cinema_set(n, you_seat=(0, 7), you_look=False)
     you = S["you"]
-    for c in list(you.rig.constraints):
-        you.rig.constraints.remove(c)
-    for pb in you.rig.pose.bones:                   # (the seat set-up: arm IK, look-at - walking needs none of it)
-        for c in list(pb.constraints):
-            if c.type in ("IK", "DAMPED_TRACK"):
-                pb.constraints.remove(c)
-    you.rig.location = (-2.3, -3.6, 0.0); you.rig.rotation_euler = (0, 0, math.radians(90))
-    walk(you, n, speed=0.8, start=60)
-    floor_feet(you)
-    face(you, 1, FEDUP)
-    cam = Cam(lens=32, loc=(0.2, -0.9, 1.55), target=(-1.9, -3.6, 1.0))
-    cam.key(1, loc=(0.2, -0.9, 1.55), target=(-1.9, -3.6, 1.0)); cam.key(n, loc=(0.1, -1.0, 1.55), target=(-1.3, -3.6, 1.0))
+    def up_z():
+        bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
+        M = you.rig.matrix_world @ you.rig.pose.bones["Head"].matrix
+        return (M.to_3x3() @ Vector((0, 0, 1))).normalized().z
+    for b, a0, a1 in (("Spine1", 4, 6), ("Neck", 14, 17), ("Neck1", 12, 15), ("Head", 12, 15)):   # (a slow strain)
+        e = add_rot(you, b, [(1, (0, 0, 0))], name=f"crane_{b}")
+        sg = _sign(you, e, 0, up_z)
+        for f, a in ((1, a0), (n, a1)):
+            e.rotation_euler = (math.radians(sg * a), 0, 0); e.keyframe_insert("rotation_euler", frame=f)
+    face(you, 1, dict(FEDUP, eyeSquintLeft=0.6, eyeSquintRight=0.6, cheekSquintLeft=0.3, cheekSquintRight=0.3))
+    hd = you.world("Head", frame=1)
+    c0, c1 = hd + Vector((0.75, -1.5, -0.55)), hd + Vector((0.66, -1.32, -0.5))     # low, in front: you and the rows
+    tgt = hd + Vector((-0.05, 1.2, 0.35))
+    cam = Cam(lens=26, loc=tuple(c0), target=tuple(tgt))
+    cam.key(1, loc=tuple(c0), target=tuple(tgt)); cam.key(n, loc=tuple(c1), target=tuple(tgt))
+    face_light(cam, energy=8, size=1.2, color=CIN_FACE)
     return n
 
 
@@ -490,10 +495,9 @@ def sh05():
     """But you paid 15 bucks for that seat, - close on your ticket stub, standing in the cup holder of your armrest:
     $15.00; behind it, out of focus, you glare ahead."""
     n = frames_of("sh05")
-    S = cinema_set(n)
-    you, tg = S["you"], S["you_tg"]
+    S = cinema_set(n, you_hands="lap")             # (the cup holder free: no hand on the armrest)
+    you = S["you"]
     p = cin.seat_xyz(*YOU_SEAT)
-    tg["Right"].location.y += 0.12                 # (your right hand rests further back: the cup holder is free)
     cup = Vector((p.x - cin.SEAT_W / 2, p.y - 0.31, p.z + 0.68))
     tk = cin.ticket("ticket", (cup.x, cup.y - 0.005, cup.z + 0.02), rot=(59, 0, -9), img=os.path.join(DEC, "ticket.png"))
     face(you, 1, FEDUP)
@@ -575,9 +579,9 @@ def sh09():
     n = frames_of("sh09")
     S = cinema_set(n, extras=False, kiss_kw=dict(seed=3))
     mid = S["mid"]
-    c0, c1 = mid + Vector((0.08, -1.0, 0.02)), mid + Vector((0.06, -0.85, 0.02))
-    tgt = mid + Vector((0.0, 0.0, -0.06))
-    cam = Cam(lens=45, loc=tuple(c0), target=tuple(tgt))
+    c0, c1 = mid + Vector((0.06, -1.0, -0.16)), mid + Vector((0.05, -0.86, -0.14))   # a little below the lips
+    tgt = mid + Vector((0.0, 0.0, 0.03))
+    cam = Cam(lens=55, loc=tuple(c0), target=tuple(tgt))
     cam.key(1, loc=tuple(c0), target=tuple(tgt)); cam.key(n, loc=tuple(c1), target=tuple(tgt))
     face_light(cam, energy=5, size=1.0, color=CIN_FACE)
     return n
@@ -607,42 +611,44 @@ def sh10():
 
 # ============================================================================ SHOTS: the car park, the drive, their house
 def lot_car(name, color, x, y, nose=90.0, kind="family"):
-    car = ep6.Car(name, kind, color, interior=True, windows_down=True)
+    car = ep6.Car(name, kind, color, interior=True, windows_down=False)      # (parked: windows up, tinted glass)
     car.root.location = (x, y, 0); car.root.rotation_euler = (0, 0, math.radians(nose))
     return car
 
 
 @shot
 def sh11():
-    """you follow them to the parking lot - night, the cinema's car park: the couple strolls to their car, arm in
-    arm; in the foreground you crouch behind a parked car, peeking over its boot."""
+    """you follow them to the parking lot - night, the cinema's car park, over your shoulder: you crouch behind a
+    parked car, peeking over the corner of its boot; beyond it the couple strolls across the lot, arm in arm, under
+    the lit CINEMA sign."""
     n = frames_of("sh11")
     cin.parking_lot()
     lot_car("lot_c1", (0.55, 0.56, 0.58), 0.4, -2.6, nose=90, kind="sedan")      # the car you hide behind (its boot to you)
-    lot_car("lot_c2", (0.08, 0.1, 0.2), -2.4, -2.5, nose=90)
+    lot_car("lot_c2", (0.08, 0.1, 0.2), -5.6, -2.5, nose=90)
     lot_car("lot_red", (0.55, 0.03, 0.03), 3.4, 7.4, nose=-90)                   # their car
     lot_car("lot_c3", (0.85, 0.85, 0.82), 6.1, 7.5, nose=-90, kind="sedan")
     lot_car("lot_c4", (0.2, 0.22, 0.24), -5.3, 7.5, nose=-90)
     you = person("sm_guy", tag="you")
-    you.rig.location = (0.2, -5.6, 0); you.rig.rotation_euler = (0, 0, math.radians(180))   # (facing +Y: the lot)
+    you.rig.location = (-0.3, -5.62, 0); you.rig.rotation_euler = (0, 0, math.radians(190))   # (facing +Y, a bit left)
     pose(you, merge(CROUCH, {"lowerneck": {"rx": -6}, "upperneck": {"rx": -4}}))
     floor_feet(you)
-    bt = Vector((0.4, -2.6 - 2.45, 1.02))                                       # the boot lid's top edge
-    for side, dx in (("Left", 0.22), ("Right", -0.22)):
-        grip(you, side, bt + Vector((dx, 0.02, 0.0)), name=f"boot_{side}")
+    for side, x in (("Left", -0.52), ("Right", -0.08)):                         # on the boot lid's top edge
+        grip(you, side, Vector((x, -5.03, 1.02)), name=f"boot_{side}")
     face(you, 1, SNEAKY)
     bf = person("sm_bf", tag="bf"); gf = person("sm_gf", tag="gf")
-    bf.rig.location = (-3.9, 3.0, 0); bf.rig.rotation_euler = (0, 0, math.radians(90))
-    gf.rig.location = (-3.9, 3.55, 0); gf.rig.rotation_euler = (0, 0, math.radians(90))
+    bf.rig.location = (-4.7, 0.75, 0); bf.rig.rotation_euler = (0, 0, math.radians(90))
+    gf.rig.location = (-4.7, 1.3, 0); gf.rig.rotation_euler = (0, 0, math.radians(90))
     walk(bf, n, speed=0.85, start=60); walk(gf, n, speed=0.85, start=72)
     face(bf, 1, {"mouthSmileLeft": 0.6, "mouthSmileRight": 0.6}); face(gf, 1, {"mouthSmileLeft": 0.7, "mouthSmileRight": 0.7})
     look_keys(gf, bf, [(1, 0.6)])
-    hd = you.world("Head", frame=1)
-    c0, c1 = hd + Vector((0.55, -0.85, 0.12)), hd + Vector((0.5, -0.72, 0.1))
-    tgt = Vector((-1.6, 4.0, 1.0))
-    cam = Cam(lens=28, loc=tuple(c0), target=tuple(tgt))
-    cam.key(1, loc=tuple(c0), target=tuple(tgt)); cam.key(n, loc=tuple(c1), target=tuple(tgt + Vector((0.6, 0, 0))))
-    face_light(cam, energy=3, size=1.0, color=(1.0, 0.75, 0.5))
+    look_keys(you, gf, [(1, 0.7)])                                              # (his head follows them)
+    area("lot_couplefill", (-3.2, -1.5, 4.0), (-4.0, 1.0, 1.0), energy=60, size=3.0, color=(1.0, 0.7, 0.45))
+    # over your right shoulder: you at the boot (lower right), the car's flank running off right, the couple centre
+    c0, c1 = Vector((0.15, -7.1, 1.5)), Vector((0.08, -6.95, 1.48))
+    t0, t1 = Vector((-3.9, 1.0, 0.95)), Vector((-2.9, 1.0, 0.95))
+    cam = Cam(lens=32, loc=tuple(c0), target=tuple(t0))
+    cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(n, loc=tuple(c1), target=tuple(t1))
+    face_light(cam, energy=2, size=1.0, color=(1.0, 0.75, 0.5))
     return n
 
 
@@ -654,8 +660,7 @@ def street_night(sky=0.1):
 @shot
 def sh12():
     """and tail their car all the way home. - night, a quiet street: their red car rolls along; right behind it,
-    your car, lights off; the camera rides off your car's rear corner: you hunched over the wheel, their tail lights
-    ahead."""
+    your car, lights off; over your shoulder: you hunched over the wheel, their tail lights through the windshield."""
     n = frames_of("sh12")
     street_night()
     red = ep6.Car("theirs", "family", (0.55, 0.03, 0.03), interior=True, windows_down=True)
@@ -673,12 +678,19 @@ def sh12():
     x0 = -8.0
     red.drive([(1, (x0 + 8.5, y_lane), 0), (n, (x0 + 8.5 + d, y_lane), 0)], n=n)
     mine.drive([(1, (x0, y_lane), 0), (n, (x0 + d, y_lane), 0)], n=n)
-    cin.car_lights(red, beams=True); cin.car_lights(mine, beams=False)
-    # tailing view: the camera rides off your car's left rear (the driver's side), looking up the road past your open
-    # window to their tail lights ahead; it creeps in a little
-    c0, t0 = Vector((x0 - 3.4, y_lane + 1.3, 1.6)), Vector((x0 + 11.0, y_lane - 0.35, 0.95))
-    c1, t1 = Vector((x0 + d - 2.9, y_lane + 1.2, 1.57)), Vector((x0 + d + 11.0, y_lane - 0.35, 0.95))
-    cam = Cam(lens=30, loc=tuple(c0), target=tuple(t0))
+    cin.car_lights(red, beams=True)                    # (yours: lights off)
+    matte = mat_flat("mine_matte", (0.035, 0.035, 0.04), rough=0.95)
+    for o in bpy.data.objects:                         # from inside: no mirror glare, a matte dashboard
+        if o.name.startswith("mine_rvm"):
+            o.hide_render = True
+        elif o.name.startswith("mine_dash") and o.type == "MESH":
+            o.data.materials.clear(); o.data.materials.append(matte)
+    # over your shoulder from the back seat: your bald head and hands on the wheel, the dashboard, and through the
+    # windshield their red car's tail lights just ahead; the camera creeps in a little
+    sx, sy, sz = mine.seats[0]
+    c0, t0 = Vector((x0 + sx - 1.0, y_lane + sy - 0.3, sz + 0.85)), Vector((x0 + sx + 12.0, y_lane - 0.05, 0.35))
+    c1, t1 = Vector((x0 + d + sx - 0.9, y_lane + sy - 0.29, sz + 0.84)), Vector((x0 + d + sx + 12.0, y_lane - 0.05, 0.35))
+    cam = Cam(lens=24, loc=tuple(c0), target=tuple(t0))
     cam.key(1, loc=tuple(c0), target=tuple(t0), interp="LINEAR")
     cam.key(n, loc=tuple(c1), target=tuple(t1), interp="LINEAR")
     face_light(cam, energy=4, size=1.0, color=(0.6, 0.7, 1.0))
@@ -721,8 +733,9 @@ hand_frame = _find("hand_frame")
 
 
 # legs for lying on the back: every leg dof set (the base mocap frame is mid-step, so only rx left them splayed and
-# one leg raised); straight, a little apart, knees soft, feet relaxed (toes tipped toward the foot of the bed)
-BED_LEGS = {"lfemur": {"rx": 1, "ry": 0, "rz": -15}, "rfemur": {"rx": 1, "ry": 0, "rz": 15},
+# one leg raised); straight, a little apart, knees soft, feet relaxed (toes tipped toward the foot of the bed); the
+# thighs extended ~9 deg (the base frame's pelvis tilt held the legs ~10 cm off the duvet: they floated in sh19)
+BED_LEGS = {"lfemur": {"rx": 9, "ry": 0, "rz": -15}, "rfemur": {"rx": 9, "ry": 0, "rz": 15},
             "ltibia": {"rx": 4, "ry": 0, "rz": 0}, "rtibia": {"rx": 4, "ry": 0, "rz": 0},
             "lfoot": {"rx": 26, "ry": 0, "rz": 0}, "rfoot": {"rx": 26, "ry": 0, "rz": 0}}
 
@@ -772,6 +785,7 @@ def you_in_chair(info, look=None, lid=False):
     b = bucket_spot(p)
     pop, lid_o = cin.popcorn("pop", tuple(b), lid=lid, **POP)
     grip(you, "Left", b + Vector((0.12, 0.03, 0.11)), name="popL")          # the palm on its outer side
+    area("you_moonkey", (p.x - 0.35, p.y - 1.15, 1.8), (p.x, p.y, 1.25), energy=5, size=0.8, color=(0.6, 0.7, 1.0))
     if look is not None:
         look_at(you, look if hasattr(look, "location") else empty("look_you", look), 0.7)
     return you, pop, lid_o
@@ -786,8 +800,8 @@ def hand_kiss(you, kisses, f_up, n, side="Right", name="hk"):
     sR = 1 if side == "Right" else -1
     lips = vpos(you, lip_index(you), 1)
     up = Vector((0, 0, 1))
-    K = (-R * sR - up * 0.1).normalized()                          # the knuckles: across the mouth, a touch down
-    at_lips = lips - K * 0.06 + F * 0.025                          # the wrist: the back of the hand then lies on the lips
+    D = (-R * sR - up * 0.38).normalized()                         # the fingers: across the mouth, tipped ~20 deg down
+    at_lips = lips - D * 0.085 + F * 0.025                         # the wrist: the back of the knuckles then on the lips
     away = at_lips + F * 0.05 - up * 0.01
     low = you.world(f"{side}Arm") + R * (sR * 0.1) + F * 0.28 - up * 0.4
     keys = [(1, low), (max(2, f_up - 8), low), (f_up, away)] if f_up > 1 else [(1, away)]
@@ -796,8 +810,8 @@ def hand_kiss(you, kisses, f_up, n, side="Right", name="hk"):
     keys = [(f, p) for f, p in keys if f <= n + 6]
     pole = lips + R * (sR * 0.4) + F * 0.15 - up * 0.5
     key_target(you, side, name, keys, pole=pole)
-    fingers(you, side, [(1, 8, 4)])
-    hand_frame(you, side, max(1, f_up), K, -up + F * 0.3, you.rig, f"{name}_turn")
+    fingers(you, side, [(1, 14, 10)])
+    hand_frame(you, side, max(1, f_up), D, -up, you.rig, f"{name}_turn")   # (thumb down: palm out, back to the lips)
     if f_up > 1:                                                    # (the hand turns as it comes up)
         c = you.rig.pose.bones[f"{side}Hand"].constraints[-1]
         for f, v in ((1, 0.0), (max(2, f_up - 8), 0.0), (f_up, 1.0)):
@@ -918,9 +932,9 @@ def sh17():
     ks = [at("sh17", t) for t in (24.70, 26.12)]
     hand_kiss(you, ks, f_up=ks[0] - 2, n=n)
     c = info["bed"]; p = chair_spot(info)
-    c0, c1 = Vector((c.x + 0.12, c.y - 0.8, 1.55)), Vector((c.x + 0.1, c.y - 0.6, 1.52))
-    tgt = Vector((p.x, p.y - 0.5, 1.02))
-    cam = Cam(lens=35, loc=tuple(c0), target=tuple(tgt))
+    c0, c1 = Vector((c.x + 0.12, c.y - 0.95, 1.95)), Vector((c.x + 0.1, c.y - 0.75, 1.9))
+    tgt = Vector((p.x, p.y - 0.6, 0.98))
+    cam = Cam(lens=36, loc=tuple(c0), target=tuple(tgt))
     cam.key(1, loc=tuple(c0), target=tuple(tgt)); cam.key(n, loc=tuple(c1), target=tuple(tgt))
     face_light(cam, energy=3, size=1.0, color=(0.55, 0.65, 1.0))
     return n
@@ -938,7 +952,7 @@ def sh18():
     hand_kiss(you, ks, f_up=1, n=n)
     _update()
     hd = you.world("Head") + Vector((0, 0, -0.03))
-    c0, c1 = hd + Vector((0.32, -0.95, -0.02)), hd + Vector((0.28, -0.8, -0.02))
+    c0, c1 = hd + Vector((0.2, -0.95, 0.04)), hd + Vector((0.17, -0.8, 0.035))
     cam = Cam(lens=50, loc=tuple(c0), target=tuple(hd))
     cam.key(1, loc=tuple(c0)); cam.key(n, loc=tuple(c1))
     face_light(cam, energy=3, size=0.8, color=(0.55, 0.65, 1.0))
