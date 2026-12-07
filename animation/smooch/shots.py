@@ -616,6 +616,14 @@ def sh10():
 def lot_car(name, color, x, y, nose=90.0, kind="family"):
     car = ep6.Car(name, kind, color, interior=True, windows_down=False)      # (parked: windows up, tinted glass)
     car.root.location = (x, y, 0); car.root.rotation_euler = (0, 0, math.radians(nose))
+    for o in car.root.children_recursive:                                      # parked: lamps off (they always glow)
+        for sl in getattr(o, "material_slots", []):
+            m = sl.material
+            if m and m.name.startswith(("headlight", "taillight")) and m.use_nodes:
+                m = m.copy(); sl.material = m
+                b = m.node_tree.nodes.get("Principled BSDF")
+                if b is not None:
+                    b.inputs["Emission Strength"].default_value = 0.0
     return car
 
 
@@ -632,11 +640,14 @@ def sh11():
     lot_car("lot_c3", (0.85, 0.85, 0.82), 6.1, 7.5, nose=-90, kind="sedan")
     lot_car("lot_c4", (0.2, 0.22, 0.24), -5.3, 7.5, nose=-90)
     you = person("sm_guy", tag="you")
-    you.rig.location = (-0.3, -5.62, 0); you.rig.rotation_euler = (0, 0, math.radians(190))   # (facing +Y, a bit left)
-    pose(you, merge(CROUCH, {"lowerneck": {"rx": -6}, "upperneck": {"rx": -4}}))
+    you.rig.location = (-0.1, -5.6, 0); you.rig.rotation_euler = (0, 0, math.radians(190))    # (facing +Y, a bit left)
+    # a half crouch (between ep24's HOVER and ep25's CROUCH): eyes just over the boot lid, shoulders at its height,
+    # so the hands rest on it (the deep crouch held them up by his head: it read as hands up)
+    pose(you, merge(CROUCH, {"root": {"rx": 27}, "lfemur": {"rx": -96}, "rfemur": {"rx": -96}, "ltibia": {"rx": 106},
+                             "rtibia": {"rx": 106}, "lowerneck": {"rx": -6}, "upperneck": {"rx": -4}}))
     floor_feet(you)
-    for side, x in (("Left", -0.52), ("Right", -0.08)):                         # on the boot lid's top edge
-        grip(you, side, Vector((x, -5.03, 1.02)), name=f"boot_{side}")
+    for side, x in (("Left", -0.3), ("Right", 0.13)):                           # flat on the boot lid, inside its edges
+        grip(you, side, Vector((x, -4.97, 1.0)), name=f"boot_{side}")
     face(you, 1, SNEAKY)
     bf = person("sm_bf", tag="bf"); gf = person("sm_gf", tag="gf")
     bf.rig.location = (-4.7, 0.75, 0); bf.rig.rotation_euler = (0, 0, math.radians(90))
@@ -647,7 +658,7 @@ def sh11():
     look_keys(you, gf, [(1, 0.7)])                                              # (his head follows them)
     area("lot_couplefill", (-3.2, -1.5, 4.0), (-4.0, 1.0, 1.0), energy=60, size=3.0, color=(1.0, 0.7, 0.45))
     # high over your right shoulder: your hands on the boot lid, the car's flank running off right, the couple beyond
-    c0, c1 = Vector((0.35, -7.15, 2.35)), Vector((0.28, -7.0, 2.32))           # high: down over you onto the boot lid
+    c0, c1 = Vector((0.5, -7.2, 2.3)), Vector((0.43, -7.05, 2.27))             # high: down over you onto the boot lid
     t0, t1 = Vector((-3.7, 1.0, 0.75)), Vector((-2.8, 1.0, 0.75))
     cam = Cam(lens=28, loc=tuple(c0), target=tuple(t0))
     cam.key(1, loc=tuple(c0), target=tuple(t0)); cam.key(n, loc=tuple(c1), target=tuple(t1))
@@ -690,10 +701,11 @@ def sh12():
             o.data.materials.clear(); o.data.materials.append(matte)
     # over your shoulder from the back seat: your bald head and hands on the wheel, the dashboard, and through the
     # windshield their red car's tail lights just ahead; the camera creeps in a little
-    sx, sy, sz = mine.seats[0]
-    c0, t0 = Vector((x0 + sx - 1.0, y_lane + sy - 0.3, sz + 0.85)), Vector((x0 + sx + 12.0, y_lane - 0.05, 0.35))
-    c1, t1 = Vector((x0 + d + sx - 0.9, y_lane + sy - 0.29, sz + 0.84)), Vector((x0 + d + sx + 12.0, y_lane - 0.05, 0.35))
-    cam = Cam(lens=24, loc=tuple(c0), target=tuple(t0))
+    # (closer over your shoulder and tipped down: less of the dark roof lining, your head and hand bigger)
+    hd = you.world("Head", frame=1)
+    c0, t0 = hd + Vector((-0.62, -0.2, 0.18)), hd + Vector((12.0, -0.25, -1.9))
+    c1, t1 = hd + Vector((d - 0.55, -0.2, 0.17)), hd + Vector((d + 12.0, -0.25, -1.9))
+    cam = Cam(lens=26, loc=tuple(c0), target=tuple(t0))
     cam.key(1, loc=tuple(c0), target=tuple(t0), interp="LINEAR")
     cam.key(n, loc=tuple(c1), target=tuple(t1), interp="LINEAR")
     face_light(cam, energy=4, size=1.0, color=(0.6, 0.7, 1.0))
@@ -722,8 +734,8 @@ def sh13():
     mine.root.location = (1.5, -9.0, 0)
     look_keys(you, empty("look_house", (0.0, 4.0, 5.0)), [(1, 0.9)])
     face(you, 1, SNEAKY)
-    c0, c1 = Vector((3.6, -12.6, 1.55)), Vector((3.3, -12.0, 1.6))
-    tgt = Vector((0.4, 2.0, 2.8))
+    c0, c1 = Vector((3.6, -12.6, 2.3)), Vector((3.35, -12.1, 2.32))            # higher: over your car's roof (its
+    tgt = Vector((0.4, 2.0, 3.1))                                               # wheel out of frame), you inside
     cam = Cam(lens=26, loc=tuple(c0), target=tuple(tgt))
     cam.key(1, loc=tuple(c0), target=tuple(tgt)); cam.key(n, loc=tuple(c1), target=tuple(tgt))
     return n
