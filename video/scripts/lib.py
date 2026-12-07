@@ -1,4 +1,4 @@
-"""Shared helpers for building the 'Crying Baby' shots in Blender 4.5 (Eevee Next).
+"""Shared helpers for building the 'Crying Baby' shots in Blender 4.5 (Cycles CPU).
 
 Characters come from chars.py (MakeHuman/MPFB), motion from retarget.py (CMU
 mocap), props from Poly Haven / Objaverse GLBs.
@@ -36,28 +36,43 @@ def clip(name):
 
 
 # ---------------------------------------------------------------- scene
-def setup_render(sc=None, samples=32, mblur=False, res=(W, H), pct=100):
+def setup_render(sc=None, samples=int(os.environ.get('SPP', 16)), mblur=False, res=(W, H), pct=75, engine='CYCLES'):
+    """Cycles CPU + OpenImageDenoise (Eevee is far too slow on this software-GL machine).
+    Frames render at 75% (540x960) and are upscaled to 720x1280 in the edit."""
     sc = sc or bpy.context.scene
-    sc.render.engine = 'BLENDER_EEVEE_NEXT'
+    sc.render.engine = engine
     sc.render.fps, sc.render.fps_base = FPS, 1.0
     sc.render.resolution_x, sc.render.resolution_y = res
     sc.render.resolution_percentage = pct
-    ee = sc.eevee
-    ee.taa_render_samples = samples
-    ee.use_shadows = True
-    ee.shadow_ray_count = 2
-    ee.shadow_step_count = 6
-    ee.use_raytracing = True
-    ee.ray_tracing_method = 'SCREEN'
-    ee.use_fast_gi = True
-    ee.fast_gi_method = 'GLOBAL_ILLUMINATION'
-    ee.use_overscan = True
-    ee.overscan_size = 0.06
-    ee.clamp_surface_indirect = 10.0
-    sc.render.use_motion_blur = mblur
-    sc.render.motion_blur_shutter = 0.5
+    if engine == 'CYCLES':
+        cy = sc.cycles
+        cy.device = 'CPU'
+        cy.samples = samples
+        cy.use_adaptive_sampling = True
+        cy.adaptive_threshold = 0.03
+        cy.use_denoising = True
+        cy.denoiser = 'OPENIMAGEDENOISE'
+        cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+        cy.max_bounces = 4
+        cy.diffuse_bounces = 2
+        cy.glossy_bounces = 2
+        cy.transmission_bounces = 4
+        cy.transparent_max_bounces = 10
+        cy.volume_bounces = 0
+        cy.caustics_reflective = False
+        cy.caustics_refractive = False
+        cy.blur_glossy = 1.0
+        cy.sample_clamp_indirect = 5.0
+        cy.use_light_tree = True
+        sc.render.use_persistent_data = True
+        sc.render.use_motion_blur = mblur
+        sc.render.motion_blur_shutter = 0.5
+    else:
+        ee = sc.eevee
+        ee.taa_render_samples = samples
+        sc.render.use_motion_blur = mblur
     sc.render.film_transparent = False
-    sc.render.filter_size = 1.4
+    sc.render.filter_size = 1.5
     sc.view_settings.view_transform = 'AgX'
     try:
         sc.view_settings.look = 'AgX - Medium High Contrast'
@@ -498,6 +513,13 @@ class Char:
         M = self.bone_world('head', frame)
         return M @ Vector((0, up / max(1e-6, self.arm.scale.x), 0)) + (self.arm.matrix_world.to_3x3() @ Vector((0, -fwd, 0)))
 
+    def eyes_point(self, frame=None):
+        """World midpoint between the eyeballs (the real focus point for close-ups)."""
+        if frame is not None:
+            bpy.context.scene.frame_set(frame)
+        pb = self.arm.pose.bones
+        return (self.arm.matrix_world @ ((pb['eye.L'].head + pb['eye.R'].head) / 2))
+
     # --- face (ARKit shape keys on body and child meshes)
     def face(self, frame, interp='BEZIER', **vals):
         for o in self.meshes:
@@ -576,11 +598,15 @@ def child_of(obj, arm, bone, frames_on=None):
 
 # ---------------------------------------------------------------- output
 def render_frames(sc, out_dir, frames, skip_existing=True):
+    """Render frames to out_dir/####.png. Each frame is written to a temp name and renamed when
+    complete, so an interrupted render never leaves a broken frame (safe to resume)."""
     os.makedirs(out_dir, exist_ok=True)
     for f in frames:
         p = f'{out_dir}/{f:04d}.png'
         if skip_existing and os.path.exists(p) and os.path.getsize(p) > 0:
             continue
+        tmp = f'{out_dir}/_tmp_{f:04d}.png'
         sc.frame_set(f)
-        sc.render.filepath = p
+        sc.render.filepath = tmp
         bpy.ops.render.render(write_still=True)
+        os.replace(tmp, p)

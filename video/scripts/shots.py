@@ -52,8 +52,29 @@ def ray(origin, direction, dist=5.0):
     return (loc, ob) if hit else (None, None)
 
 
+_SEAT_CACHE = {}
+
+
 def seat_back(seat):
-    """Front surface y of a seat's backrest (low and high) and its top z."""
+    """Front surface y of a seat's backrest (low and high), its top z and rear y (characters ignored)."""
+    if seat in _SEAT_CACHE:
+        return _SEAT_CACHE[seat]
+    hidden = []
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.parent and o.parent.type == 'ARMATURE' and not o.hide_viewport:
+            o.hide_viewport = True
+            hidden.append(o)
+    bpy.context.view_layer.update()
+    try:
+        _SEAT_CACHE[seat] = _seat_back(seat)
+    finally:
+        for o in hidden:
+            o.hide_viewport = False
+        bpy.context.view_layer.update()
+    return _SEAT_CACHE[seat]
+
+
+def _seat_back(seat):
     x, y = sets.SEATS[seat]
     lowy, _ = ray((x, y + 0.2, sets.SEAT_TOP + 0.18), (0, -1, 0), 1.0)
     hiy, _ = ray((x, y + 0.2, sets.SEAT_TOP + 0.45), (0, -1, 0), 1.0)
@@ -245,19 +266,67 @@ def screen_mat():
     return m
 
 
-def seated(ch, seat, frames, base='114_05', base_frame=380, upper=None, upper_start=0, upper_speed=1.0,
+TORSO = ('spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'neck02', 'neck03', 'head',
+         'clavicle.L', 'clavicle.R', 'shoulder01.L', 'shoulder01.R')
+
+
+def combine(*fns):
+    fns = [f for f in fns if f]
+    if not fns:
+        return None
+    def g(fr):
+        q = Quaternion()
+        for f in fns:
+            q = f(fr) @ q
+        return q
+    return g
+
+
+def posture_extra(fwd=12.0, head_up=16.0, extra=None):
+    """Tip the whole torso forward about the lumbar (to sit against a bus backrest), lift the head."""
+    ex = dict(extra or {})
+    rf = (lambda f: Quaternion((1, 0, 0), math.radians(fwd))) if fwd else None
+    out = {}
+    for b in TORSO:
+        out[b] = combine(rf, ex.pop(b, None)) if b != 'head' else combine(
+            rf, lambda f: Quaternion((1, 0, 0), math.radians(-head_up)), ex.pop(b, None))
+    out.update(ex)
+    return {k: v for k, v in out.items() if v}
+
+
+def seated(ch, seat, frames, base='114_05', base_frame=16, upper=None, upper_start=0, upper_speed=1.0,
            upper_bones=None, facing=180, extra=None, fingers='relaxed', live_base=False, feet=True,
-           yaw_add=0.0):
+           yaw_add=0.0, fwd=12.0, head_up=0.0, level=-4.0, posture=False):
     """Seat a character: legs/hips from a real seated mocap frame, optional upper body from another take."""
     ch.place((sets.SEATS[seat][0], sets.SEATS[seat][1], sets.BUS_FLOOR), facing)
-    layers = [rt.Layer(clip(base), start=base_frame, hold=not live_base)]
+    if not upper or posture:
+        extra = posture_extra(fwd, head_up, extra)
+    layers = [rt.Layer(clip(base), start=base_frame, hold=not live_base, lock_xy=True)]
     if upper:
         layers.append(rt.Layer(clip(upper), start=upper_start, speed=upper_speed,
                                bones=upper_bones or rt.UPPER, root=False, yaw_add=yaw_add))
     ch.motion(frames, layers, extra=extra, fingers=fingers)
+    if level is not None:
+        th = gaze_pitch(ch, frames[0]) - level
+        corr = lambda w: (lambda f: Quaternion((1, 0, 0), math.radians(th * w)))
+        extra = dict(extra or {})          # level first (inner), so a later twist turns a level head
+        extra['head'] = combine(corr(1.0), extra.get('head'))
+        for nb in ('neck01', 'neck02', 'neck03'):
+            extra[nb] = combine(corr(0.4), extra.get(nb))
+        ch.motion(frames, layers, extra=extra, fingers=fingers)
     seat_fit(ch, seat, frame=frames[0], facing=1 if facing == 180 else -1)
     if feet:
         plant_feet(ch, sets.BUS_FLOOR, frame=frames[0])
+
+
+def gaze_pitch(ch, frame):
+    """Pitch (deg) of the face's forward direction at frame (negative = looking down)."""
+    bpy.context.scene.frame_set(frame)
+    pb = ch.arm.pose.bones['head']
+    rest = ch.arm.data.bones['head'].matrix_local.to_3x3()
+    f_local = rest.inverted() @ Vector((0, -1, 0))
+    fw = (ch.arm.matrix_world.to_3x3() @ pb.matrix.to_3x3() @ f_local).normalized()
+    return math.degrees(math.asin(max(-1, min(1, fw.z))))
 
 
 def axis_rot(axis, deg_fn):
@@ -299,6 +368,17 @@ def scream_keys(ch, f0, f1, seed=3, period=(20, 34)):
         f += ln + 3
 
 
+def dim_bus(sc, light_scale=0.4, world_scale=0.5):
+    for o in bpy.data.objects:
+        if o.name.startswith('ceil_') and o.type == 'LIGHT':
+            o.data.energy *= light_scale
+    w = sc.world
+    if w and w.use_nodes:
+        for nd in w.node_tree.nodes:
+            if nd.type == 'BACKGROUND':
+                nd.inputs['Strength'].default_value *= world_scale
+
+
 def bus_lights_key(sc, energy_scale=1.0):
     for o in bpy.data.objects:
         if o.name.startswith('ceil_') and o.type == 'LIGHT':
@@ -316,26 +396,346 @@ def extras_on_bus(specs, frames):
     return out
 
 
+def clear_near_camera(cam, max_dist=0.8, names=('ferros', 'int1'), grid=(36, 64), radius=0.07, frame=1, only=None):
+    """Remove the parts of grab poles (etc.) that would sit right in front of the lens."""
+    import bmesh
+    sc = bpy.context.scene
+    sc.frame_set(frame)
+    dg = bpy.context.evaluated_depsgraph_get()
+    mw = cam.matrix_world
+    origin = mw.translation
+    cd = cam.data
+    th = cd.sensor_height / 2 / cd.lens
+    tw = th * sc.render.resolution_x / sc.render.resolution_y
+    hits = {}
+    for i in range(grid[0] + 1):
+        for j in range(grid[1] + 1):
+            x = (i / grid[0] * 2 - 1) * tw * 1.05
+            y = (j / grid[1] * 2 - 1) * th * 1.05
+            d = (mw.to_3x3() @ Vector((x, y, -1))).normalized()
+            hit, loc, nor, idx, ob, _ = sc.ray_cast(dg, origin, d, distance=max_dist)
+            if hit and any(n in ob.name for n in names) and (only is None or only(loc)):
+                hits.setdefault(ob.name, []).append(loc.copy())
+    for name, pts in hits.items():
+        o = bpy.data.objects[name]
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        omw = o.matrix_world
+        kill = [f for f in bm.faces if min(((omw @ f.calc_center_median()) - p).length for p in pts) < radius]
+        if kill:
+            bmesh.ops.delete(bm, geom=kill, context='FACES')
+            bm.to_mesh(o.data)
+        bm.free()
+        print('cleared', name, len(kill), 'faces near camera')
+
+
+WINCE = dict(eyeSquintLeft=0.55, eyeSquintRight=0.75, browDownLeft=0.45, browDownRight=0.55,
+             mouthStretchLeft=0.4, mouthStretchRight=0.55, cheekSquintRight=0.45, noseSneerRight=0.35,
+             mouthFrownLeft=0.3, mouthFrownRight=0.35, mouthPressLeft=0.3, mouthPressRight=0.3,
+             eyeBlinkRight=0.25, browInnerUp=0.0)
+ANNOYED = dict(browDownLeft=0.5, browDownRight=0.5, eyeSquintLeft=0.35, eyeSquintRight=0.35,
+               mouthPressLeft=0.4, mouthPressRight=0.4, mouthFrownLeft=0.25, mouthFrownRight=0.25, noseSneerLeft=0.15)
+
+
+def look_yaw(ch, target, frame=1, limit=70.0):
+    """Yaw (deg, about the armature's up axis) that turns a character's face toward a world point."""
+    bpy.context.scene.frame_set(frame)
+    h = ch.arm.matrix_world @ ch.arm.pose.bones['head'].head
+    d = ch.arm.matrix_world.to_3x3().inverted() @ (Vector(target) - h)
+    th = math.degrees(math.atan2(d.x, -d.y))
+    return max(-limit, min(limit, th))
+
+
+def turn_head(yaw, f0=1, f1=8, start=0.0, w_head=0.6, w_neck=0.4, extra=None):
+    """extra rotations that turn head+neck by yaw degrees (eased between f0 and f1)."""
+    ex = dict(extra or {})
+    ang = lambda f: ramp(f, f0, f1, start, yaw)
+    ex['head'] = combine(ex.get('head'), axis_rot((0, 0, 1), lambda f: ang(f) * w_head))
+    ex['neck02'] = combine(ex.get('neck02'), axis_rot((0, 0, 1), lambda f: ang(f) * w_neck))
+    return ex
+
+
+def hero_on_bus(F, lean=9.0, face=None, sub=1, extra=None, **kw):
+    """The hero in his aisle seat (L1), leaning away from the noise behind him."""
+    hero = Char('hero', subdiv=sub)
+    ex = {'head': axis_rot((0, 1, 0), lambda f: lean), 'neck02': axis_rot((0, 1, 0), lambda f: lean * 0.5)}
+    for k, v in (extra or {}).items():
+        ex[k] = combine(ex.get(k), v)
+    seated(hero, 'L1', F, base_frame=16, live_base=True, extra=ex, **kw)
+    if face:
+        hero.face(1, **face)
+    return hero
+
+
+def baby_on_lap(F, seed=3, sub=1, clip_start=60):
+    """Toddler standing on mom's lap, hands on the hero's seatback, screaming."""
+    back_low, back_hi, top, rear = seat_back('L1')
+    baby = Char('baby', subdiv=sub)
+    BX = -0.50
+    baby.place((BX, rear - 0.10, sets.SEAT_TOP + 0.16), 180)
+    fwd = lambda f: 34 + 4 * math.sin(f * 0.5)
+    baby.motion(F, [rt.Layer(clip('80_45'), start=clip_start, lock_xy=True)],
+                extra={'spine03': axis_rot((1, 0, 0), lambda f: fwd(f) * 0.5),
+                       'spine01': axis_rot((1, 0, 0), lambda f: fwd(f) * 0.5),
+                       'head': axis_rot((1, 0, 0), lambda f: -26 + 6 * math.sin(f * 0.9))},
+                fingers='soft')
+    for s, dx in (('L', 0.10), ('R', -0.10)):
+        ik_hand(baby, s, (BX + dx, rear + 0.02, top + 0.02), hand_dir=(0, 1, -0.3), palm=(0, 0, -1))
+    scream_keys(baby, 1, F[1], seed=seed)
+    return baby
+
+
+def parents_on_bus(F, sub=1, mom_start=230, dad_start=110, mom_hold=None):
+    """Mom (aisle) and dad (window) behind the hero, both on their phones."""
+    mom = Char('mom', subdiv=sub)
+    seated(mom, 'L2', F, upper='79_37', upper_start=mom_start, upper_bones=rt.UPPER - rt.ARM_R)
+    if mom_hold is not None:       # right hand steadies the baby
+        ik_hand(mom, 'R', mom_hold, hand_dir=(0.3, 0.6, 0.4), palm=(1, 0, 0))
+    phone_for(mom, 'L', frame=1)
+    dad = Char('dad', subdiv=sub)
+    seated(dad, 'L2w', F, upper='79_37', upper_start=dad_start, upper_speed=0.6)
+    phone_for(dad, 'L', frame=1)
+    for c, sd in ((mom, 11), (dad, 12)):
+        c.blinks(F[0], F[1], seed=sd)
+    return mom, dad
+
+
+_HP_LOCAL = {}
+
+
+def headphones_for(ch, F, t_on=None, blend=7, size=0.205):
+    """Headphones held in both hands, carried onto the head (t_on = frame they sit on the ears)."""
+    root, objs = lib.objv(HEADPHONE_UID, f'{ch.name}_headphones', size=size, size_axis=0)
+    dims = Vector(root['dims'])
+    sc = bpy.context.scene
+    pb = ch.arm.pose.bones
+    A = ch.arm.matrix_world
+    # head top above the ear centre, from the mesh (hair included), measured once at frame 1
+    sc.frame_set(F[0])
+    pts = [p for p in eval_points(ch, parts=('body', 'hair', 'ponytail', 'short', 'braid', 'afro'))]
+    def head_frame():
+        el = A @ pb['eye.L'].head
+        er = A @ pb['eye.R'].head
+        hm = A @ pb['head'].matrix
+        up = (hm.to_3x3() @ Vector((0, 1, 0))).normalized()
+        left = (el - er).normalized()
+        fwd = up.cross(left).normalized()
+        left = fwd.cross(up).normalized()
+        ear = (el + er) / 2 - fwd * 0.085 - up * 0.025
+        return ear, left, up, fwd
+    ear, left, up, fwd = head_frame()
+    near = [p for p in pts if (p - ear).length < 0.22]
+    top = max((p - ear).dot(up) for p in near) if near else 0.12
+    def basis(x, z, o):
+        y = z.cross(x).normalized()
+        z = x.cross(y).normalized()
+        M = Matrix((x, y, z)).transposed().to_4x4()
+        M.translation = o
+        return M
+    keys = []
+    for f in range(F[0], F[1] + 1):
+        sc.frame_set(f)
+        ear, left, up, fwd = head_frame()
+        on_head = basis(left, up, ear + up * (top + 0.010 - dims.z))
+        cl, dl, nl = hand_frame(ch, 'L')
+        cr, dr, nr = hand_frame(ch, 'R')
+        x = (cl - cr).normalized()
+        zz = Vector((0, 0, 1)) - x * x.dot(Vector((0, 0, 1)))
+        in_hands = basis(x, zz.normalized(), (cl + cr) / 2 - zz.normalized() * dims.z * 0.30)
+        if t_on is None or f <= t_on - blend:
+            M = in_hands
+        elif f >= t_on:
+            M = on_head
+        else:
+            w = ramp(f, t_on - blend, t_on, 0.0, 1.0)
+            l1, r1, _ = in_hands.decompose()
+            l2, r2, _ = on_head.decompose()
+            M = Matrix.Translation(l1.lerp(l2, w)) @ r1.slerp(r2, w).to_matrix().to_4x4()
+        keys.append((f, M))
+    root.rotation_mode = 'QUATERNION'
+    s = root.scale.copy()
+    prev = None
+    for f, M in keys:
+        l, r, _ = M.decompose()
+        if prev is not None and prev.dot(r) < 0:
+            r = -r
+        prev = r
+        root.location = l
+        root.rotation_quaternion = r
+        root.scale = s
+        root.keyframe_insert('location', frame=f)
+        root.keyframe_insert('rotation_quaternion', frame=f)
+    for fc in lib.fcurves_of(root):
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'LINEAR'
+    return root
+
+
+def passenger(name, seat, F, sub=0, face=None, look=None, look_from=1, look_to=8, seed=0, **kw):
+    c = Char(name, subdiv=sub)
+    ex = kw.pop('extra', None)
+    if look is not None:
+        c.place((sets.SEATS[seat][0], sets.SEATS[seat][1], sets.BUS_FLOOR), 180)
+        bpy.context.view_layer.update()
+        ex = turn_head(look_yaw(c, look) if not isinstance(look, (int, float)) else look,
+                       look_from, look_to, extra=ex)
+    seated(c, seat, F, extra=ex, live_base=kw.pop('live_base', True), base_frame=kw.pop('base_frame', 16 + seed * 7), **kw)
+    if face:
+        c.face(1, **face)
+    c.blinks(F[0], F[1], seed=seed + 20)
+    return c
+
+
+SPINE_TWIST = (('spine01', 0.06), ('spine02', 0.13), ('spine03', 0.2), ('spine04', 0.27), ('spine05', 0.35),
+               ('neck01', 0.5), ('neck02', 0.65), ('neck03', 0.8), ('head', 1.0))
+ARM_BONES = lambda s: [b for b in rt.ARM_L.union(rt.ARM_R) if b.endswith('.' + s)]
+
+
+def twist_extra(total, f0, f1, arm_r=0.6, arm_l=0.3, extra=None, head_pitch=0.0):
+    """Turn the upper body around in the seat by `total` degrees (negative = to the character's right).
+    The twist accumulates up the spine; the arms swing with the chest so the hands follow."""
+    ex = dict(extra or {})
+    ang = lambda f: ramp(f, f0, f1, 0.0, total)
+    for b, w in SPINE_TWIST:
+        ex[b] = combine(ex.get(b), axis_rot((0, 0, 1), lambda f, w=w: ang(f) * w))
+    if head_pitch:
+        ex['head'] = combine(ex.get('head'), axis_rot((1, 0, 0), lambda f: ramp(f, f0, f1, 0.0, head_pitch)))
+    for side, w in (('R', arm_r), ('L', arm_l)):
+        for b in ARM_BONES(side):
+            ex[b] = combine(ex.get(b), axis_rot((0, 0, 1), lambda f, w=w: ang(f) * w))
+    return ex
+
+
+SMILE_STIFF = dict(mouthSmileLeft=0.85, mouthSmileRight=0.85, cheekSquintLeft=0.35, cheekSquintRight=0.35,
+                   mouthStretchLeft=0.3, mouthStretchRight=0.3, eyeWideLeft=0.45, eyeWideRight=0.45,
+                   browInnerUp=0.45, browOuterUpLeft=0.35, browOuterUpRight=0.35, mouthDimpleLeft=0.3,
+                   mouthDimpleRight=0.3, jawOpen=0.04, eyeSquintLeft=0.0, eyeSquintRight=0.0, browDownLeft=0.0,
+                   browDownRight=0.0, noseSneerRight=0.0, mouthFrownLeft=0.0, mouthFrownRight=0.0,
+                   mouthPressLeft=0.0, mouthPressRight=0.0, eyeBlinkRight=0.0, eyeBlinkLeft=0.0)
+GLARE = dict(eyeSquintLeft=0.7, eyeSquintRight=0.7, browDownLeft=0.75, browDownRight=0.75, eyeBlinkLeft=0.25,
+             eyeBlinkRight=0.25, mouthPressLeft=0.45, mouthPressRight=0.45, mouthFrownLeft=0.3, mouthFrownRight=0.3,
+             noseSneerLeft=0.25, noseSneerRight=0.25, mouthSmileLeft=0.0, mouthSmileRight=0.0, eyeWideLeft=0.0,
+             eyeWideRight=0.0, browInnerUp=0.0, browOuterUpLeft=0.0, browOuterUpRight=0.0, cheekSquintLeft=0.0,
+             cheekSquintRight=0.0, mouthStretchLeft=0.0, mouthStretchRight=0.0, mouthDimpleLeft=0.0, mouthDimpleRight=0.0)
+
+
+def hero_closeup_lights(sc, eye, key=16, rim=30, fill=10):
+    dim_bus(sc, 0.35, 0.45)
+    light('AREA', 'key', eye + Vector((-0.45, 0.75, 0.45)), key, kelvin(3800), size=0.5, target=eye)
+    light('AREA', 'rim', eye + Vector((0.55, -0.7, 0.55)), rim, kelvin(5600), size=0.35, target=eye)
+    light('AREA', 'window_fill', (-1.15, -3.9, 2.25), fill, (0.5, 0.65, 1.0), size=0.8, target=eye)
+
+
+# ---------------------------------------------------------------- street helpers
+STROLLER_UID = 'b8bc996da0834f19a7e8c001bbe60bb8'   # "Stroller" by mikkoh, CC-BY (handle at local +Y)
+
+
+def append_collections(blend, names):
+    with bpy.data.libraries.load(blend, link=False) as (src, dst):
+        dst.collections = [c for c in src.collections if c in names]
+    for c in dst.collections:
+        bpy.context.scene.collection.children.link(c)
+    return dst.collections
+
+
+def append_bus():
+    """Bring the bus (with its interior lights) into the current scene; returns its root (move it to drive)."""
+    append_collections(f'{lib.SETS}/bus.blend', ('BUS', 'BUS_lights'))
+    sets.fix_bus_materials([o for o in bpy.data.objects if o.name.startswith('bus_')])
+    root = bpy.data.objects['BUS_root']
+    bpy.context.view_layer.update()
+    for o in bpy.data.collections['BUS_lights'].objects:
+        mw = o.matrix_world.copy()
+        o.parent = root
+        o.matrix_parent_inverse = root.matrix_world.inverted()
+    return root
+
+
+def open_street(sky=0.35):
+    sc = open_set('street')
+    return sc
+
+
+def ground_motion(ch, F, layers, end_at=None, start_at=None, rot_z=180.0, z=0.0, **kw):
+    """Apply (root-moving) mocap and slide the character so it starts or ends at a given xy."""
+    ch.place((0, 0, z), rot_z)
+    ch.motion(F, layers, **kw)
+    sc = bpy.context.scene
+    fr = F[1] if end_at is not None else F[0]
+    sc.frame_set(fr)
+    r = ch.arm.matrix_world @ ch.arm.pose.bones['root'].head
+    want = end_at if end_at is not None else start_at
+    if want is not None:
+        ch.arm.location += Vector((want[0] - r.x, want[1] - r.y, 0))
+    bpy.context.view_layer.update()
+
+
+def stroller_for(ch, F, ahead=0.80, z=0.0, smooth=12, hands=True, still=False):
+    """A stroller that rolls in front of a walking character; his hands stay on the handle (IK)."""
+    sc = bpy.context.scene
+    r, objs = lib.objv(STROLLER_UID, f'{ch.name}_stroller', size=1.04, size_axis=2)
+    frames = list(range(F[0], F[1] + 1))
+    pos, fwd = [], []
+    for f in frames:
+        sc.frame_set(f)
+        hip = ch.arm.matrix_world @ ch.arm.pose.bones['root'].head
+        fw = ch.arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+        fw.z = 0
+        pos.append(hip.copy())
+        fwd.append(fw.normalized())
+    def avg(seq, i):
+        a, b = max(0, i - smooth), min(len(seq), i + smooth + 1)
+        v = Vector((0, 0, 0))
+        for x in seq[a:b]:
+            v += x
+        return v / (b - a)
+    r.rotation_mode = 'XYZ'
+    for i, f in enumerate(frames):
+        p = avg(pos, i) if not still else pos[0]
+        fw = avg(fwd, i).normalized() if not still else fwd[0]
+        th = math.atan2(fw.x, -fw.y)
+        r.location = (p.x + fw.x * ahead, p.y + fw.y * ahead, z)
+        r.rotation_euler = (0, 0, th)
+        r.keyframe_insert('location', frame=f)
+        r.keyframe_insert('rotation_euler', frame=f)
+    sc.frame_set(F[0])
+    bpy.context.view_layer.update()
+    if hands:
+        for side, dx in (('L', 0.17), ('R', -0.17)):
+            e = empty(f'{ch.name}_handle_{side}', r.matrix_world @ (Vector((dx, 0.43, 1.0)) / r.scale.x))
+            lib.parent_keep(e, r)
+            pb = ch.arm.pose.bones[f'lowerarm02.{side}']
+            c = pb.constraints.new('IK')
+            c.target = e
+            c.chain_count = 4
+            c.use_tail = True
+            c.use_stretch = False
+    return r
+
+
 # ---------------------------------------------------------------- shots
 def shot01():
     """'If a baby keeps crying' - hero CU on the bus, baby screams over the seatback by his ear."""
     sc = open_set('bus')
     n = SHOTS['01'][1]
     F = (1, n + 10)
-    sets.cut_seat('L0')
-    sets.cut_seat('L0w')
+    for st in ('L0', 'L0w'):
+        sets.cut_seat(st, back=0.62, front=0.40, half_w=0.30, z1=2.6)
     back_low, back_hi, top, rear = seat_back('L1')
     print('L1 backrest', back_low, back_hi, 'top', top, 'rear', rear)
     # hero: seated, winces and leans away from the noise
     hero = Char('hero', subdiv=1)
     lean = lambda f: ramp(f, 6, 16, 0, 9)
-    seated(hero, 'L1', F, base_frame=372, live_base=True,
-           extra={'head': axis_rot((0, 1, 0), lean), 'neck02': axis_rot((0, 1, 0), lambda f: lean(f) * 0.5)})
+    seated(hero, 'L1', F, base_frame=16, live_base=True,
+           extra={'head': axis_rot((0, 1, 0), lean), 'neck02': axis_rot((0, 1, 0), lambda g: lean(g) * 0.5)})
     hero.face_seq([(1, dict(browInnerUp=0.15)), (7, dict(eyeSquintLeft=0, eyeSquintRight=0, browDownLeft=0, browDownRight=0)),
                    (12, dict(eyeSquintLeft=0.55, eyeSquintRight=0.75, browDownLeft=0.45, browDownRight=0.55,
-                             mouthStretchLeft=0.25, mouthStretchRight=0.35, cheekSquintRight=0.4, noseSneerRight=0.25,
+                             mouthStretchLeft=0.4, mouthStretchRight=0.55, cheekSquintRight=0.45, noseSneerRight=0.35,
+                             mouthFrownLeft=0.3, mouthFrownRight=0.35, mouthPressLeft=0.3, mouthPressRight=0.3,
                              eyeBlinkRight=0.25, browInnerUp=0.0))])
     hero.blinks(1, 7, seed=4)
+    look = empty('hero_look', hero.head_point(frame=1, up=0.045) + Vector((0.0, 1.0, 0.0)))
+    hero.eyes_at(look)
     # mom behind with the baby standing on her lap
     mom = Char('mom', subdiv=1)
     seated(mom, 'L2', F, upper='79_37', upper_start=230, upper_bones=rt.UPPER - rt.ARM_R)
@@ -346,33 +746,372 @@ def shot01():
     baby = Char('baby', subdiv=1)
     by = back_low  # placeholder until baby staging below
     BX = -0.50
-    baby.place((BX, rear - 0.17, sets.SEAT_TOP + 0.14), 180)
-    fwd = lambda f: 26 + 4 * math.sin(f * 0.5)
-    baby.motion(F, [rt.Layer(clip('80_45'), start=60)],
+    baby.place((BX, rear - 0.10, sets.SEAT_TOP + 0.16), 180)
+    fwd = lambda f: 34 + 4 * math.sin(f * 0.5)
+    baby.motion(F, [rt.Layer(clip('80_45'), start=60, lock_xy=True)],
                 extra={'spine03': axis_rot((1, 0, 0), lambda f: fwd(f) * 0.5),
                        'spine01': axis_rot((1, 0, 0), lambda f: fwd(f) * 0.5),
-                       'head': axis_rot((1, 0, 0), lambda f: -18 + 6 * math.sin(f * 0.9))},
+                       'head': axis_rot((1, 0, 0), lambda f: -26 + 6 * math.sin(f * 0.9))},
                 fingers='soft')
     for s, dx in (('L', 0.10), ('R', -0.10)):
         ik_hand(baby, s, (BX + dx, rear + 0.02, top + 0.02), hand_dir=(0, 1, -0.3), palm=(0, 0, -1))
     scream_keys(baby, 1, F[1])
     # camera: frontal, wide lens close, push-in from soft focus
     eye = hero.head_point(frame=1, up=0.045)
-    cam = camera(eye + Vector((0, 0.95, 0.02)), eye, lens=22, fstop=2.0, focus=0.95)
-    cam_keys(cam, [(1, eye + Vector((0.0, 0.98, 0.03)), eye + Vector((0, 0, -0.02)), None),
-                   (n, eye + Vector((0.0, 0.80, 0.02)), eye + Vector((0, 0, -0.02)), None)])
-    cam.data.dof.focus_distance = 0.35
+    tgt = eye + Vector((0.03, 0, -0.05))
+    cam = camera(eye + Vector((0, 0.56, 0.0)), tgt, lens=24, fstop=2.2, focus=0.56)
+    cam_keys(cam, [(1, eye + Vector((0.0, 0.56, 0.01)), tgt, None),
+                   (n, eye + Vector((0.0, 0.42, 0.0)), tgt, None)])
+    cam.data.dof.focus_distance = 0.22
     cam.data.dof.keyframe_insert('focus_distance', frame=1)
-    cam.data.dof.focus_distance = 0.92
+    cam.data.dof.focus_distance = 0.52
     cam.data.dof.keyframe_insert('focus_distance', frame=9)
-    cam.data.dof.focus_distance = 0.80
+    cam.data.dof.focus_distance = 0.42
     cam.data.dof.keyframe_insert('focus_distance', frame=n)
     lib.handheld(cam, seed=1)
     # face light: soft warm key above-left of camera, cool window fill, rim from behind
-    light('AREA', 'key', eye + Vector((-0.35, 0.9, 0.55)), 22, kelvin(4200), size=0.6, target=eye)
-    light('AREA', 'rim', eye + Vector((0.45, -0.9, 0.6)), 28, kelvin(5200), size=0.4, target=eye)
-    light('AREA', 'window_fill', (-1.15, -4.0, 2.2), 18, (0.55, 0.7, 1.0), size=0.8, target=eye)
+    dim_bus(sc, 0.35, 0.45)
+    light('AREA', 'key', eye + Vector((-0.45, 0.75, 0.45)), 16, kelvin(3800), size=0.5, target=eye)
+    light('AREA', 'rim', eye + Vector((0.55, -0.7, 0.55)), 30, kelvin(5600), size=0.35, target=eye)
+    light('AREA', 'window_fill', (-1.15, -3.9, 2.25), 10, (0.5, 0.65, 1.0), size=0.8, target=eye)
     lib.compositor_bloom(sc)
+    sc.view_settings.exposure = -0.45
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot02():
+    """'on the bus' - high wide down the aisle: the family behind the hero, the baby wailing, passengers glaring."""
+    sc = open_set('bus')
+    n = SHOTS['02'][1]
+    F = (1, n + 6)
+    hero = hero_on_bus(F, face=WINCE, sub=0)
+    hero.blinks(1, n, seed=5)
+    baby = baby_on_lap(F, seed=4, sub=0, clip_start=95)
+    babyhead = empty('baby_head', baby.head_point(frame=1, up=0.05))
+    mom, dad = parents_on_bus(F, sub=0, mom_start=200, dad_start=131)
+    passenger('p4', 'Lback', F, face=ANNOYED, look=babyhead.location, look_from=1, look_to=10, seed=5)
+    cam = camera((0.30, -3.45, 2.45), (-0.66, -4.62, 1.78), lens=21, fstop=4.0, focus=1.45)
+    cam_keys(cam, [(1, Vector((0.32, -3.42, 2.47)), Vector((-0.66, -4.62, 1.78)), None),
+                   (n, Vector((0.26, -3.50, 2.43)), Vector((-0.68, -4.64, 1.77)), None)])
+    lib.handheld(cam, seed=2, strength=0.003)
+    dim_bus(sc, 0.55, 0.5)
+    light('AREA', 'fill', (0.3, -3.2, 2.7), 18, kelvin(4200), size=1.0, target=(-0.6, -4.5, 1.9))
+    lib.compositor_bloom(sc)
+    sc.view_settings.exposure = -0.45
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot03():
+    """'most people just put their headphones on' - three passengers pull headphones on in unison."""
+    sc = open_set('bus')
+    n = SHOTS['03'][1]
+    F = (1, n + 6)
+    on = round(lf('03', 3.38))           # 'headphones'
+    for name, seat, off, sd in (('p5', 'R6', 0, 1), ('p2', 'R5', 2, 2), ('p3', 'R4', 1, 3)):
+        c = Char(name, subdiv=1)
+        seated(c, seat, F, upper='80_35', upper_start=195 - on - off, upper_bones=rt.UPPER, fingers='hold',
+               live_base=True, base_frame=16 + sd * 7)
+        c.face_seq([(1, ANNOYED), (on + off + 4, dict(ANNOYED, browDownLeft=0.2, browDownRight=0.2, eyeSquintLeft=0.1,
+                                                         eyeSquintRight=0.1, mouthPressLeft=0.2, mouthPressRight=0.2)),
+                    (on + off + 12, dict(eyeBlinkLeft=0.55, eyeBlinkRight=0.55))])
+        headphones_for(c, F, t_on=on + off)
+    cam = camera((0.0, 0.35, 2.2), (0.69, -1.2, 1.98), lens=22, fstop=4.0, focus=1.45)
+    cam_keys(cam, [(1, Vector((-0.01, 0.38, 2.21)), Vector((0.69, -1.2, 1.98)), None),
+                   (n, Vector((0.06, 0.24, 2.18)), Vector((0.69, -1.22, 1.98)), None)])
+    for fr in (1, n):     # grab poles in the aisle between the lens and the passengers
+        clear_near_camera(cam, frame=fr, max_dist=1.5, only=lambda p: abs(p.x) < 0.6)
+    lib.handheld(cam, seed=3, strength=0.003)
+    dim_bus(sc, 0.55, 0.5)
+    light('AREA', 'fill', (0.0, 0.2, 2.6), 14, kelvin(4200), size=0.8, target=(0.7, -1.2, 1.95))
+    lib.compositor_bloom(sc)
+    sc.view_settings.exposure = -0.45
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot04():
+    """'But you're way too nice' (B&W) - hero CU, a stiff polite smile spreads; the baby screams behind."""
+    sc = open_set('bus')
+    n = SHOTS['04'][1]
+    F = (1, n + 6)
+    for st in ('L0', 'L0w'):
+        sets.cut_seat(st, back=0.62, front=0.40, half_w=0.30, z1=2.6)
+    hero = hero_on_bus(F, lean=2.0, sub=1)
+    t_nice = lf('04', 5.66)
+    hero.face_seq([(1, dict(WINCE, eyeSquintLeft=0.3, eyeSquintRight=0.4, browDownLeft=0.25, browDownRight=0.3)),
+                   (8, dict(WINCE, eyeSquintLeft=0.1, eyeSquintRight=0.15, browDownLeft=0.05, browDownRight=0.1,
+                            mouthStretchLeft=0.2, mouthStretchRight=0.25, eyeBlinkRight=0.0)),
+                   (round(t_nice) - 6, dict(SMILE_STIFF, mouthSmileLeft=0.45, mouthSmileRight=0.4)),
+                   (round(t_nice) + 4, SMILE_STIFF),
+                   (n + 6, dict(SMILE_STIFF, mouthSmileLeft=0.9, mouthSmileRight=0.9))])
+    hero.blinks(1, 12, seed=7)
+    look = empty('hero_look', hero.head_point(frame=1, up=0.045) + Vector((0.05, 1.0, 0.02)))
+    hero.eyes_at(look)
+    baby_on_lap(F, seed=6, sub=1, clip_start=196)
+    parents_on_bus(F, sub=1, mom_start=150, dad_start=60)
+    eye = hero.head_point(frame=1, up=0.045)
+    eyes = hero.eyes_point(frame=1)
+    tgt = eye + Vector((0.0, 0, -0.04))
+    c0, c1 = eye + Vector((0.03, 0.52, -0.02)), eye + Vector((0.02, 0.43, -0.02))
+    cam = camera(c0, tgt, lens=28, fstop=2.2, focus=(eyes - c0).length)
+    cam_keys(cam, [(1, c0, tgt, None), (n, c1, tgt, None)])
+    cam.data.dof.focus_distance = (eyes - c0).length
+    cam.data.dof.keyframe_insert('focus_distance', frame=1)
+    cam.data.dof.focus_distance = (eyes - c1).length
+    cam.data.dof.keyframe_insert('focus_distance', frame=n)
+    lib.handheld(cam, seed=4, strength=0.002)
+    hero_closeup_lights(sc, eye)
+    lib.compositor_bloom(sc)
+    sc.view_settings.exposure = -0.3
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot05():
+    """'so you smile at it' (B&W) - he twists round in his seat, grins and waves at the screaming baby."""
+    sc = open_set('bus')
+    n = SHOTS['05'][1]
+    F = (1, n + 6)
+    t_smile = lf('05', 6.64)
+    ex = twist_extra(-135.0, 1, round(t_smile) + 2, arm_r=0.45)
+    hero = Char('hero', subdiv=1)
+    seated(hero, 'L1', F, base_frame=16, live_base=True, upper='141_16', upper_start=8, upper_bones=rt.ARM_R,
+           extra=ex, posture=True, fingers='open', level=2.0)
+    hero.face_seq([(1, dict(SMILE_STIFF, mouthSmileLeft=0.6, mouthSmileRight=0.6)),
+                   (round(t_smile), dict(SMILE_STIFF, mouthSmileLeft=1.0, mouthSmileRight=1.0, jawOpen=0.12,
+                                         eyeWideLeft=0.55, eyeWideRight=0.55))])
+    baby = baby_on_lap(F, seed=8, sub=1, clip_start=236)
+    babyface = empty('baby_face', baby.head_point(frame=1, up=0.05))
+    hero.eyes_at(babyface)
+    for f in range(round(t_smile), F[1], 6):        # screams even harder at the grin
+        baby.face(f, jawOpen=1.0, mouthStretchLeft=0.7, mouthStretchRight=0.7, eyeBlinkLeft=0.95, eyeBlinkRight=0.95)
+    parents_on_bus(F, sub=1, mom_start=190, dad_start=84)
+    hp = hero.head_point(frame=n, up=0.03)
+    cam = camera((0.35, -4.05, 2.12), hp + Vector((0.05, -0.18, -0.05)), lens=24, fstop=2.8, focus=1.0)
+    cam_keys(cam, [(1, Vector((0.36, -4.00, 2.12)), hp + Vector((0.05, -0.20, -0.05)), None),
+                   (n, Vector((0.30, -4.10, 2.10)), hp + Vector((0.05, -0.18, -0.05)), None)])
+    lib.handheld(cam, seed=5, strength=0.003)
+    clear_near_camera(cam, frame=1, max_dist=1.2, only=lambda p: abs(p.x) < 0.5)
+    dim_bus(sc, 0.45, 0.45)
+    light('AREA', 'key', (0.25, -3.8, 2.6), 20, kelvin(4000), size=0.6, target=hp)
+    light('AREA', 'window_fill', (-1.15, -4.2, 2.25), 10, (0.5, 0.65, 1.0), size=0.8, target=hp)
+    lib.compositor_bloom(sc)
+    sc.view_settings.exposure = -0.3
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot08():
+    """'stops' (B&W) - extreme close-up of the frozen grin; streetlights sweep past; an eye twitches, the smile dies."""
+    sc = open_set('bus')
+    n = SHOTS['08'][1]
+    F = (1, n + 6)
+    for st in ('L0', 'L0w'):
+        sets.cut_seat(st, back=0.62, front=0.40, half_w=0.30, z1=2.6)
+    hero = hero_on_bus(F, lean=1.0, sub=1)
+    frozen = dict(SMILE_STIFF, mouthSmileLeft=0.95, mouthSmileRight=0.95)
+    hero.face_seq([(1, frozen), (9, frozen),
+                   (11, dict(frozen, eyeSquintLeft=0.55, cheekSquintLeft=0.6)), (13, frozen),
+                   (16, dict(frozen, eyeSquintLeft=0.6, cheekSquintLeft=0.65, mouthSmileLeft=0.75)), (18, frozen),
+                   (22, dict(frozen, mouthSmileLeft=0.7, mouthSmileRight=0.65)),
+                   (30, dict(SMILE_STIFF, mouthSmileLeft=0.0, mouthSmileRight=0.0, mouthStretchLeft=0.05,
+                             mouthStretchRight=0.05, cheekSquintLeft=0.0, cheekSquintRight=0.0, eyeWideLeft=0.15,
+                             eyeWideRight=0.15, browInnerUp=0.1, browOuterUpLeft=0.0, browOuterUpRight=0.0,
+                             mouthDimpleLeft=0.0, mouthDimpleRight=0.0, mouthFrownLeft=0.35, mouthFrownRight=0.35,
+                             mouthPressLeft=0.25, mouthPressRight=0.25)),
+                   (n + 6, dict(mouthFrownLeft=0.4, mouthFrownRight=0.4, eyeWideLeft=0.1, eyeWideRight=0.1))])
+    look = empty('hero_look', hero.head_point(frame=1, up=0.045) + Vector((0.0, 1.0, 0.0)))
+    hero.eyes_at(look)
+    eye = hero.head_point(frame=1, up=0.045)
+    eyes = hero.eyes_point(frame=1)
+    tgt = eyes + Vector((0.0, 0, -0.03))
+    c0, c1 = eyes + Vector((0.0, 0.30, -0.005)), eyes + Vector((0.0, 0.27, -0.005))
+    cam = camera(c0, tgt, lens=40, fstop=2.8, focus=0.30)
+    cam_keys(cam, [(1, c0, tgt, None), (n, c1, tgt, None)])
+    cam.data.dof.focus_distance = 0.30
+    cam.data.dof.keyframe_insert('focus_distance', frame=1)
+    cam.data.dof.focus_distance = 0.27
+    cam.data.dof.keyframe_insert('focus_distance', frame=n)
+    lib.handheld(cam, seed=6, strength=0.0012, rot_strength=0.0012)
+    hero_closeup_lights(sc, eye, key=10, rim=22, fill=6)
+    # streetlights passing outside the window: a hard light sweeping front-to-back across his face
+    for i, f0 in enumerate((-6, 12, 30)):
+        sl = light('SPOT', f'street_{i}', (-1.05, -2.6, 2.5), 0, kelvin(4200), size=0.05, spot_deg=60, blend=0.4,
+                   target=eye)
+        for f, y, e in ((f0, -2.6, 0), (f0 + 5, -3.5, 260), (f0 + 10, -4.4, 260), (f0 + 15, -5.3, 0)):
+            sl.location = (-1.05, y, 2.5)
+            sl.rotation_euler = (eye - sl.location).to_track_quat('-Z', 'Y').to_euler()
+            sl.keyframe_insert('location', frame=f)
+            sl.keyframe_insert('rotation_euler', frame=f)
+            sl.data.energy = e
+            sl.data.keyframe_insert('energy', frame=f)
+    lib.compositor_bloom(sc)
+    sc.view_settings.exposure = -0.3
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot09():
+    """'Then you decide it's the parents' fault' - over his shoulder: dad scrolls, mom chats, the baby wails; his eyes narrow."""
+    sc = open_set('bus')
+    n = SHOTS['09'][1]
+    F = (1, n + 6)
+    ex = twist_extra(-135.0, -6, 0)
+    hero = Char('hero', subdiv=1)
+    seated(hero, 'L1', F, base_frame=16, live_base=True, extra=ex, level=-2.0)
+    t_fault = lf('09', 12.24)
+    hero.face_seq([(1, dict(SMILE_STIFF, mouthSmileLeft=0.2, mouthSmileRight=0.2)),
+                   (round(lf('09', 11.24)), dict(GLARE, eyeSquintLeft=0.3, eyeSquintRight=0.3, browDownLeft=0.4,
+                                                 browDownRight=0.4)),
+                   (round(t_fault), GLARE),
+                   (n + 6, dict(GLARE, eyeSquintLeft=0.8, eyeSquintRight=0.8))])
+    baby = baby_on_lap(F, seed=9, sub=1, clip_start=372)
+    mom, dad = parents_on_bus(F, sub=1, mom_start=40, dad_start=150)
+    momface = empty('mom_face', mom.head_point(frame=1, up=0.05))
+    hero.eyes_at(momface)
+    hp = hero.head_point(frame=1, up=0.06)
+    cam = camera(hp + Vector((0.22, 0.28, 0.12)), (-0.82, -4.85, 1.98), lens=26, fstop=2.8, focus=1.0)
+    cam_keys(cam, [(1, hp + Vector((0.24, 0.30, 0.12)), Vector((-0.82, -4.85, 1.98)), None),
+                   (n, hp + Vector((0.19, 0.22, 0.10)), Vector((-0.82, -4.86, 1.98)), None)])
+    lib.handheld(cam, seed=7, strength=0.002)
+    clear_near_camera(cam, frame=1, max_dist=1.0, only=lambda p: abs(p.x) < 0.5)
+    dim_bus(sc, 0.4, 0.45)
+    light('AREA', 'key', (-0.2, -4.3, 2.7), 18, kelvin(3800), size=0.6, target=(-0.8, -4.8, 1.95))
+    light('AREA', 'rim', hp + Vector((0.4, 0.5, 0.4)), 14, kelvin(5600), size=0.4, target=hp)
+    lib.compositor_bloom(sc)
+    sc.view_settings.exposure = -0.45
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot10():
+    """'so when they get off' - the bus pulls away from the stop: the family... and him, right behind them."""
+    sc = open_street()
+    n = SHOTS['10'][1]
+    F = (1, n + 6)
+    Z = sets.WALK_Z
+    bus = append_bus()
+    # bus already rolling off (front = +Y), accelerating out of frame
+    for f in range(F[0], F[1] + 1, 2):
+        t = (f - 1) / lib.FPS
+        bus.location = (1.75, 3.0 + 5.0 * t + 1.6 * t * t, 0.0)
+        bus.keyframe_insert('location', frame=f)
+    dad = Char('dad', subdiv=0)
+    ground_motion(dad, F, [rt.Layer(clip('142_15'), start=20, lock_xy=True)], start_at=(3.85, -0.65), z=Z, rot_z=180)
+    stroller_for(dad, F, z=Z, still=True)
+    mom = Char('mom', subdiv=0)
+    ground_motion(mom, F, [rt.Layer(clip('79_37'), start=120, lock_xy=True)], start_at=(4.3, 1.0), z=Z, rot_z=150)
+    phone_for(mom, 'L', frame=1)
+    hero = Char('hero', subdiv=0)
+    ground_motion(hero, F, [rt.Layer(clip('142_15'), start=41, hold=True, lock_xy=True)], start_at=(3.9, -1.2),
+                  z=Z, rot_z=180)
+    hero.face(1, **dict(SMILE_STIFF, mouthSmileLeft=1.0, mouthSmileRight=1.0))
+    for c, sd in ((dad, 31), (mom, 32)):
+        c.blinks(F[0], F[1], seed=sd)
+    cam = camera((-3.0, -2.4, 1.25), (4.0, -0.15, 1.15), lens=48, fstop=4.0, focus=7.4)
+    cam_keys(cam, [(1, Vector((-3.0, -2.4, 1.25)), Vector((4.0, -0.05, 1.18)), None),
+                   (n, Vector((-2.85, -2.2, 1.24)), Vector((4.0, -0.2, 1.12)), None)])
+    lib.handheld(cam, seed=10, strength=0.004)
+    light('AREA', 'shelter_light', (4.9, 0.0, Z + 2.35), 60, kelvin(4500), size=1.2, size_y=0.3, rot=(0, 0, 90))
+    lib.compositor_bloom(sc, threshold=0.8, mix=-0.6)
+    sc.view_settings.exposure = 0.4
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot11():
+    """'you follow them home' - the family walks home; he creeps after them and flattens against a lamppost."""
+    sc = open_street()
+    n = SHOTS['11'][1]
+    F = (1, n + 6)
+    Z = sets.WALK_Z
+    dad = Char('dad', subdiv=0)
+    ground_motion(dad, F, [rt.Layer(clip('07_04'), start=10)], start_at=(4.0, 9.4), z=Z, rot_z=180)
+    stroller_for(dad, F, z=Z)
+    mom = Char('mom', subdiv=0)
+    ground_motion(mom, F, [rt.Layer(clip('08_04'), start=30)], start_at=(3.45, 10.0), z=Z, rot_z=180)
+    hero = Char('hero', subdiv=0)
+    # hunched, creeping walk (armature-space tilt per bone: upper spine leans 30 deg, head stays up)
+    creep = {b: axis_rot((1, 0, 0), lambda f, w=w: w) for b, w in (('spine01', 14), ('spine02', 24), ('spine03', 32),
+                                                                    ('spine04', 38), ('spine05', 42), ('neck01', 34),
+                                                                    ('neck02', 24), ('neck03', 14), ('head', -4))}
+    ground_motion(hero, F, [rt.Layer(clip('07_04'), start=40)], end_at=(4.75, 6.9), z=Z, rot_z=180, extra=creep)
+    hero.face(1, **dict(SMILE_STIFF, mouthSmileLeft=0.7, mouthSmileRight=0.7, eyeWideLeft=0.6, eyeWideRight=0.6))
+    for c, sd in ((dad, 41), (mom, 42)):
+        c.blinks(F[0], F[1], seed=sd)
+    hp = hero.head_point(frame=n)
+    cam = camera((4.2, 1.6, 1.0), (4.6, 10.0, 1.1), lens=30, fstop=4.0, focus=4.4)
+    cam_keys(cam, [(1, Vector((4.15, 1.5, 0.95)), Vector((4.45, 10.0, 1.1)), None),
+                   (n, Vector((4.25, 2.6, 1.0)), Vector((4.6, 10.0, 1.15)), None)])
+    lib.handheld(cam, seed=11, strength=0.004)
+    lib.compositor_bloom(sc, threshold=0.8, mix=-0.6)
+    sc.view_settings.exposure = 0.4
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def bus_exterior(F, street_y0, speed=0.0, hero_face=None, look_at=None):
+    """Bus set + the night street around it (bus in the lane by the left sidewalk); hero in the window seat."""
+    sc = open_set('bus')
+    append_collections(f'{lib.SETS}/street.blend', ('STREET',))
+    st = bpy.data.objects['STREET_root']
+    st.location = (2.2, street_y0, 0)
+    if speed:
+        for f in (F[0], F[1]):
+            st.location = (2.2, street_y0 - (f - F[0]) * speed / lib.FPS, 0)
+            st.keyframe_insert('location', frame=f)
+        for fc in lib.fcurves_of(st):
+            for kp in fc.keyframe_points:
+                kp.interpolation = 'LINEAR'
+    lib.world_hdri(f'{lib.PH}/narrow_moonlit_road/narrow_moonlit_road_2k.hdr', strength=0.3, rot_z=math.radians(120))
+    hero = Char('hero', subdiv=1)
+    ex = None
+    if look_at is not None:          # he stares out of the window, straight at us
+        hero.place((sets.SEATS['L1w'][0], sets.SEATS['L1w'][1], sets.BUS_FLOOR), 180)
+        bpy.context.view_layer.update()
+        ex = turn_head(look_yaw(hero, look_at), -10, 0)
+    seated(hero, 'L1w', F, base_frame=16, live_base=True, extra=ex)
+    hero.face(1, **(hero_face or dict(SMILE_STIFF, mouthSmileLeft=0.95, mouthSmileRight=0.95)))
+    look = empty('hero_look', Vector(look_at) if look_at is not None else
+                 hero.head_point(frame=1, up=0.045) + Vector((0.0, 1.0, 0.0)))
+    hero.eyes_at(look)
+    baby_on_lap(F, seed=12, sub=0, clip_start=300)
+    parents_on_bus(F, sub=0, mom_start=100, dad_start=200)
+    eyes = hero.eyes_point(frame=1)
+    light('AREA', 'face_key', eyes + Vector((-0.12, 0.55, 0.25)), 22, kelvin(4000), size=0.35, target=eyes)
+    return sc, hero, eyes
+
+
+def shot06():
+    """'the whole ride' (B&W) - tracking outside the moving bus: the frozen grin in the window, the baby still wailing."""
+    n = SHOTS['06'][1]
+    F = (1, n + 6)
+    sc, hero, eyes = bus_exterior(F, street_y0=-0.35 + 19 * 0.2, speed=6.0, look_at=(-2.5, -3.3, 2.15))
+    cam = camera((-2.5, -3.3, 2.15), eyes + Vector((0.0, -0.3, -0.06)), lens=30, fstop=4.0, focus=1.85)
+    cam_keys(cam, [(1, Vector((-2.5, -3.25, 2.15)), eyes + Vector((0.0, -0.28, -0.06)), None),
+                   (n, Vector((-2.42, -3.45, 2.13)), eyes + Vector((0.0, -0.32, -0.06)), None)])
+    lib.handheld(cam, seed=13, strength=0.006, rot_strength=0.003, scale=12)
+    lib.compositor_bloom(sc, threshold=0.8, mix=-0.6)
+    sc.view_settings.exposure = 0.3
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot07():
+    """'all 40' (B&W) - the bus waits at another stop; the grin hasn't moved."""
+    n = SHOTS['07'][1]
+    F = (1, n + 6)
+    sc, hero, eyes = bus_exterior(F, street_y0=9.0, look_at=(-4.3, -1.9, 1.65))
+    r, objs = lib.objv(sets.SHELTER, 'shelter_L', loc=(-2.75, -6.2, sets.WALK_Z), rot=(0, 0, -90))
+    light('AREA', 'shelter_light', (-2.75, -6.2, sets.WALK_Z + 2.3), 40, kelvin(4500), size=1.2, size_y=0.3, rot=(0, 0, 90))
+    cam = camera((-4.3, -1.9, 1.65), eyes + Vector((0.0, -0.75, -0.2)), lens=38, fstop=5.6, focus=4.2)
+    cam_keys(cam, [(1, Vector((-4.3, -1.9, 1.65)), eyes + Vector((0.0, -0.75, -0.2)), None),
+                   (n, Vector((-4.15, -2.05, 1.66)), eyes + Vector((0.0, -0.7, -0.18)), None)])
+    lib.handheld(cam, seed=14, strength=0.002)
+    lib.compositor_bloom(sc, threshold=0.8, mix=-0.6)
+    sc.view_settings.exposure = 0.3
     sc.frame_start, sc.frame_end = 1, n
     return sc
 
@@ -388,7 +1127,7 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=f'/opt/work/scenes/shot{shot}.blend')
         return
     if mode == 'stills':
-        pct = int(a[2]) if len(a) > 2 else 50
+        pct = int(a[2]) if len(a) > 2 else 75
         sc.render.resolution_percentage = pct
         lib.render_frames(sc, f'/opt/work/stills/shot{shot}_{pct}', [1, (n + 1) // 2, n], skip_existing=False)
     elif mode == 'frames':
@@ -396,10 +1135,10 @@ def main():
         pct = int(a[5]) if len(a) > 5 else 50
         sc.render.resolution_percentage = pct
         if len(a) > 6:
-            sc.eevee.taa_render_samples = int(a[6])
+            sc.cycles.samples = int(a[6])
         lib.render_frames(sc, f'/opt/work/tests/shot{shot}_{pct}', range(f0, f1 + 1, st), skip_existing=False)
     elif mode == 'all':
-        pct = int(a[2]) if len(a) > 2 else 100
+        pct = int(a[2]) if len(a) > 2 else 75
         sc.render.resolution_percentage = pct
         lib.render_frames(sc, out, range(1, n + 1))
 
