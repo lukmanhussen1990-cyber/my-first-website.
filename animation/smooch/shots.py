@@ -728,7 +728,7 @@ def sh13():
             es.default_value = v; es.keyframe_insert("default_value", frame=f)
         lt = point("bedroom_glow", (0.0, 4.6, 4.2), energy=60, color=(1.0, 0.78, 0.45), radius=0.3)
         cin.key_energy(lt, [(1, 60), (off, 60), (off + 2, 0)], interp="CONSTANT")
-    mine = ep6.Car("mine", "family", (0.42, 0.38, 0.27), interior=True, windows_down=True)
+    mine = ep6.Car("mine", "family", (0.42, 0.38, 0.27), interior=True, windows_down=False)   # (glass in: no bare frame)
     you = person("sm_guy", tag="you")
     mine.seat_char(you, 0)
     mine.root.location = (1.5, -9.0, 0)
