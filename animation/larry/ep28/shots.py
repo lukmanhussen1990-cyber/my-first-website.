@@ -1971,6 +1971,10 @@ def sh27():
     hc = d.rig.pose.bones["RightHand"].constraints[-1]
     for f, val in ((1, 0.0), (fg - 6, 0.0), (fg - 1, 1.0)):
         hc.influence = val; hc.keyframe_insert("influence", frame=f)
+    want = gm @ Vector((0.0, 0.05, 0.074))                              # his fist closes round the middle of the slide
+    for _ in range(4):
+        grab = grab + (want - fist(d, "Right", fg))
+        key_obj(t, fg, tuple(grab)); key_obj(t, fg + 3, tuple(grab - up * 0.01))
     q0 = o.rotation_quaternion.copy()                                   # then the hand turns the muzzle to the floor
     R = gb.rotation_difference(Vector((0, 0, -1)))
     P = o.parent.matrix_world.to_quaternion()
@@ -1992,11 +1996,13 @@ def sh27():
         cc.influence = 0.0; cc.keyframe_insert("influence", frame=fg + 14)
     face(y, 1, dict(WIDE, browInnerUp=0.6)); face(y, fg + 6, STUNNED)
     face(d, 1, BLISS); face(d, fg - 6, dict(GRIN, eyeBlinkLeft=0.6, eyeBlinkRight=0.6)); face(v, 1, BLISS)
-    _update()
+    _update(1)                                                         # side-on to the gun, from your front-left:
+    g1 = g.matrix_world.copy()                                         # Dale's hand comes from behind it, his
+    gr1 = g1.to_3x3().col[0].normalized()                              # fingers curling over toward us
     hd = y.world("Head")
-    c0, c1 = hd + Vector((-0.5, -1.05, 0.05)), hd + Vector((-0.42, -0.92, 0.03))
-    tg = hd + Vector((-0.08, 0.0, -0.02))
-    cam = Cam(lens=32, loc=tuple(c0), target=tuple(tg))
+    tg = g1.translation * 0.6 + hd * 0.4 + Vector((0, 0, -0.02))
+    c0, c1 = tg + gr1 * 1.2 + Vector((0, 0, 0.08)), tg + gr1 * 1.05 + Vector((0, 0, 0.07))
+    cam = Cam(lens=30, loc=tuple(c0), target=tuple(tg))
     cam.key(1, loc=tuple(c0), target=tuple(tg)); cam.key(n, loc=tuple(c1), target=tuple(tg))
     moonlight("moon27")
     face_light(cam, energy=12, size=1.3, color=(1.0, 0.9, 0.8))

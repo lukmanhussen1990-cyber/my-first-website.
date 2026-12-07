@@ -171,6 +171,14 @@ Never create a new character or a new tool: costumes and props are scene objects
   from the ceiling, in the sea in a tiny pink thong, doing yoga on the summit, floating by on a pink flamingo: "Say
   cheese, daddy."); you pop his flamingo with a dart, set the phone's timer and pose the perfect photo - Dale rises
   from the sea behind you at the snap; she posts it and crops you out: "Me and my bestie, Dale."
+- Ep27 "Twins": you're sick of Dale, and your newborn looks exactly like him (baby Dale); the babysitter, the
+  daycare, the judge, the jury and your lawyer are all Dale. A promo cut ends on Flashloop's CTA ("A: run away. B:
+  marry Dale. Comment A or B.").
+- Ep28 "Dave": you're done with Dale; he brings his twin Dave (`dale_ref_dave`: same Dale, black mustache, yellow
+  polo, cream trousers). That night both sneak in through your window in black masks and beanies and spoon you; you
+  call 911, they dive out of the window at the sirens. You can't take it: the gun scene is POV (your hand brings a
+  pistol up, it goes to your temple, your eyes squeeze shut - never fired), then Dale and Dave wrap you in a
+  standing hug, Dale takes the gun: "Don't do it, buddy... who else are we gonna spoon?"
 - **New look (from ep23, the user's reference video).** New cast in `scripts/build_character.py`: `you_ref`,
   `you_ref_pj` and `dale_ref` (the same Dale, exact skin, rebuilt); Larry is unchanged. New world in `world/`:
   `neighborhood.py` (suburb street), `rooms.py` (bedroom styles yours/hotel/theirs, window, door, floor hole),
@@ -215,6 +223,21 @@ Never create a new character or a new tool: costumes and props are scene objects
   geometry before tuning. On this rig, fingers curl toward local +Z, so the palm is TRACK_Z (-Z gives "stop"
   hands). Test a pose with `scripts/tools/posetest.py`, not only from the shot camera. It renders variants of a
   knob dict (e.g. FOLD) from the shot camera plus 3/4 and side views of the character alone.
+  Ep28 (`ep28/shots.py`): the thief kit is scene objects (`dale(thief=True)`, `dave(thief=True)`: mask, beanie);
+  `pistol()` (boxes, origin in the grip), `fist()` (the middle of a closed fist: ep26's `hollow()` sits high),
+  `hold_gun()` (Child Of on the hand, set at a frame), `temple_grip()` (IK solved so the fist holds a pistol whose
+  muzzle touches the temple; angled in from the front so a twin beside you doesn't swallow it), `tremble()` (noise
+  on a target), a two-Child-Of handover (`sh27`: the gun jumps from your hand to Dale's at one frame, constant
+  keys; the hand_frame empty's rotation is keyed to turn the muzzle to the floor). Standing hug: `hug_cast()`,
+  `hug_points()`, `hug_arms()`, `dale_side()` - Dale pressed up behind you with his arms over your shoulders, Dave
+  pressed to your left side, face turned out (upperneck ry +40 turns this rig's head to its left). The twins are a
+  head and more taller than you (shoulders at 1.70-1.75 m, your head top 1.64; arms 0.61 m, yours 0.47): a
+  hugger standing beside and behind you can't reach across your front - check reach with numbers (a probe script
+  printing bone positions) before tuning poses. POV: `pov_cam()`, `pov_hand()`, `eye_mask()` (a black mask with
+  an almond hole parented to the camera: eyes squeezing shut). `bone_empty()` (an IK target riding a bone: hands
+  over a face), `surface_z()` (ray cast for a prop's resting height), `seed_of()` (str `hash()` changes per
+  process, so a shot rendered in chunks must not seed noise with it). Cameras near the window wall clip into the
+  curtains: keep them 0.5 m off the right wall. CMU 120_09 is the cartoon sneak (tiptoe).
   Ep26 added `gf_kr` and `world/vacation.py` (beach with dunes, summit with layered ranges and a yoga rock, island
   with palms, seaplane, flamingo float with `pop()` shreds, `splash()`, tripod with phone). In `ep26/shots.py`:
   `couple_selfie()` (third person or the phone's POV; `high` lifts the phone), `hand_frame()` (aim a hand by its
