@@ -23,5 +23,5 @@
   (at most one promo a day).
 
 **Files**
-- `dave_final.mp4`: 55.3 s, 1080x1920, 24 fps, captions burned in, voice only, -14 LUFS.
+- `dave_final.mp4`: 55.3 s, 1080x1920, 24 fps, captions burned in, voice only, about -15 LUFS.
 - `dave_clean.mp4`: the same video without captions.
