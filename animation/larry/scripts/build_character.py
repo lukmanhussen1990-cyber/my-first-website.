@@ -273,6 +273,62 @@ SPECS["dale_ref_dave"] = dict(SPECS["dale_ref"],
                                        "grinsegold_moustache.mhclo"],
                               tint={"braided_rows": (0.035, 0.028, 0.022), "polo": (0.96, 0.8, 0.12),
                                     "wool_pants": (0.86, 0.8, 0.66), "moustache": (0.02, 0.017, 0.014)})
+# ---------------------------------------------------------------- "Smooch" (stand-alone short, Dec 2026): a new cast
+# in the style of the user's reference video - realistic MakeHuman people in MakeHuman's own casual suits (the logo tee
+# and jeans, the button-up shirt and jeans), each top recoloured (split_top + mat_tint), plain bright colours.
+_SM_SHIRT = [(0.0, 0.345, 0.0, 0.685), (0.71, 1.0, 0.0, 0.797)]     # male_casualsuit01: the shirt's UV pieces
+_SM_GUY = dict(phenotype=dict(gender=1.0, age=0.6, muscle=0.5, weight=0.58, height=0.55, proportions=0.5,
+                              race={"caucasian": 0.92, "african": 0.0, "asian": 0.08}),
+               skin="toigo_light_skin_male_bronze.mhmat", hair="", eyebrows="mindfront_eyebrows_01.mhclo",
+               clothes=["male_casualsuit01.mhclo", "shoes04.mhclo"],
+               split_top={"casualsuit01": _SM_SHIRT}, mat_tint={"top:casualsuit01": (0.17, 0.22, 0.085)},
+               tint={"mindfront_eyebrows": (0.09, 0.065, 0.045), "shoes04": (0.07, 0.06, 0.055)},
+               targets=[("head-scale-horiz-incr", 0.12), ("head-round", 0.2)])
+# sm_guy: you - bald, light warm skin, olive-green button-up shirt worn open at the neck, dark jeans, dark shoes
+SPECS["sm_guy"] = _SM_GUY
+SPECS["sm_guy_b"] = dict(_SM_GUY, skin="young_caucasian_male.mhmat")       # (skin option for the look-dev pick)
+_SM_TEE_M = dict(clothes=["male_casualsuit04.mhclo", "shoes05.mhclo"], split_top={"casualsuit04": "islands"})
+_SM_TEE_F = dict(clothes=["female_casualsuit01.mhclo", "toigo_flats.mhclo"], split_top={"casualsuit01": "islands"})
+SPECS.update({
+    # the couple who kiss behind you: he wears a light-blue tee and khaki trousers, short dark-brown hair
+    "sm_bf": dict(_SM_TEE_M,
+        phenotype=dict(gender=1.0, age=0.42, muscle=0.55, weight=0.45, height=0.6, proportions=0.6,
+                       race={"caucasian": 0.9, "african": 0.0, "asian": 0.1}),
+        skin="young_caucasian_male2.mhmat", hair="short02.mhclo", eyebrows="eyebrow010.mhclo",
+        mat_tint={"top:casualsuit04": (0.42, 0.68, 0.94), "bottom:casualsuit04": (0.62, 0.55, 0.38)},
+        tint={"short02": (0.12, 0.075, 0.045), "eyebrow010": (0.1, 0.07, 0.05)}),
+    # she wears a coral-red tee and light jeans, shoulder-length auburn hair
+    "sm_gf": dict(_SM_TEE_F,
+        phenotype=dict(gender=0.0, age=0.42, muscle=0.42, weight=0.45, height=0.5, proportions=0.65,
+                       race={"caucasian": 0.95, "african": 0.0, "asian": 0.05}),
+        skin="young_caucasian_female.mhmat", hair="elvs_wavy_bob.mhclo", eyebrows="eyebrow011.mhclo",
+        eyelashes="eyelashes02.mhclo", mat_tint={"top:casualsuit01": (0.95, 0.3, 0.27)},
+        tint={"wavy_bob": (0.38, 0.15, 0.07), "eyebrow011": (0.24, 0.12, 0.07), "flats": (0.92, 0.45, 0.62)},
+        mat_tweak={"wavy_bob": dict(roughness=0.5, specular=0.3, alpha_sharpen=(0.2, 2.0))}),
+    # the rest of the audience, bright plain tees
+    "sm_ex1": dict(_SM_TEE_M,   # man, teal tee
+        phenotype=dict(gender=1.0, age=0.48, muscle=0.5, weight=0.5, height=0.62, proportions=0.55, race=AFR),
+        skin="young_african_male.mhmat", hair="short04.mhclo",
+        mat_tint={"top:casualsuit04": (0.1, 0.58, 0.58)}, tint={"short04": (0.02, 0.016, 0.013)}),
+    "sm_ex2": dict(_SM_TEE_F,   # woman, orange tee, dark-blonde ponytail
+        phenotype=dict(gender=0.0, age=0.45, muscle=0.4, weight=0.5, height=0.48, proportions=0.6, race=CAU),
+        skin="young_caucasian_female2.mhmat", hair="ponytail01.mhclo",
+        mat_tint={"top:casualsuit01": (0.98, 0.52, 0.12)}, tint={"ponytail01": (0.5, 0.36, 0.2)}),
+    "sm_ex3": dict(_SM_TEE_M,   # boy ~10, lime-green tee, brown hair
+        phenotype=dict(gender=1.0, age=0.16, muscle=0.5, weight=0.5, height=0.5, proportions=0.5, race=CAU),
+        skin="young_caucasian_male.mhmat", hair="short02.mhclo",
+        mat_tint={"top:casualsuit04": (0.5, 0.86, 0.16)}, tint={"short02": (0.3, 0.18, 0.09)}),
+    "sm_ex4": dict(             # older man, grey hair, navy polo, khaki
+        phenotype=dict(gender=1.0, age=0.8, muscle=0.4, weight=0.62, height=0.52, proportions=0.45, race=CAU),
+        skin="old_caucasian_male.mhmat", hair="short04.mhclo",
+        clothes=["namuhekam_male_polo_shirt.mhclo", "toigo_wool_pants.mhclo", "shoes01.mhclo"],
+        tint={"polo": (0.12, 0.2, 0.42), "wool_pants": (0.62, 0.56, 0.42), "short04": (0.62, 0.62, 0.62)}),
+    "sm_ex5": dict(_SM_TEE_F,   # young woman, yellow tee, long black hair
+        phenotype=dict(gender=0.0, age=0.4, muscle=0.4, weight=0.42, height=0.48, proportions=0.65,
+                       race={"asian": 0.9, "caucasian": 0.1, "african": 0.0}),
+        skin="young_asian_female.mhmat", hair="long01.mhclo",
+        mat_tint={"top:casualsuit01": (0.98, 0.82, 0.16)}, tint={"long01": (0.02, 0.016, 0.014)}),
+})
 
 
 def _pick(entry):
@@ -373,6 +429,57 @@ def tint_material(mat, rgb):
     nt.links.new(soft.outputs[0], mul.inputs[6])
     nt.links.new(mul.outputs[2], inp)
     print("TINTED", mat.name, rgb, "mean", round(mean, 3))
+
+# split_top: {clothes-object fragment: rule} ("Smooch"): the top garment of a combined outfit (a MakeHuman casual suit:
+# a tee or shirt and the jeans in one mesh) gets its own copy of the material, "<material>.top", so that the top and the
+# trousers can be tinted apart with mat_tint {"top:<fragment>" | "bottom:<fragment>": rgb}. rule "islands": the mesh
+# islands whose mean height is above the middle of the whole outfit; or a list of UV rectangles (u0, u1, v0, v1): the
+# faces whose UV centre lies in one of them (male_casualsuit01 is a single island).
+import bmesh
+for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+    for frag, rule in spec.get("split_top", {}).items():
+        if frag not in o.name.lower() or not o.data.materials:
+            continue
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+        top = set()
+        if rule == "islands":
+            seen, isl_all = set(), []
+            for f in bm.faces:
+                if f.index in seen:
+                    continue
+                stack, isl = [f], []
+                seen.add(f.index)
+                while stack:
+                    g = stack.pop(); isl.append(g.index)
+                    for e in g.edges:
+                        for h in e.link_faces:
+                            if h.index not in seen:
+                                seen.add(h.index); stack.append(h)
+                isl_all.append(isl)
+            zs = [v.co.z for v in bm.verts]
+            zmid = (min(zs) + max(zs)) / 2
+            for isl in isl_all:
+                if sum(bm.faces[i].calc_center_median().z for i in isl) / len(isl) > zmid:
+                    top.update(isl)
+        else:
+            uvl = bm.loops.layers.uv.active
+            for f in bm.faces:
+                u = sum(l[uvl].uv.x for l in f.loops) / len(f.loops); v = sum(l[uvl].uv.y for l in f.loops) / len(f.loops)
+                if any(u0 <= u <= u1 and v0 <= v <= v1 for u0, u1, v0, v1 in rule):
+                    top.add(f.index)
+        m0 = o.data.materials[0]
+        m1 = m0.copy(); m1.name = m0.name + ".top"
+        o.data.materials.append(m1)
+        for i in top:
+            bm.faces[i].material_index = len(o.data.materials) - 1
+        bm.to_mesh(o.data); bm.free()
+        print("SPLIT_TOP", o.name, len(top), "of", len(o.data.polygons), "faces")
+for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+    for m in o.data.materials:
+        for frag, rgb in spec.get("mat_tint", {}).items():
+            part, _, f = frag.partition(":")
+            if m and m.use_nodes and f in m.name.lower() and m.name.endswith(".top") == (part == "top"):
+                tint_material(m, rgb)
 
 for o in bpy.data.objects:
     if o.type != "MESH":
