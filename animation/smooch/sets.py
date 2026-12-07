@@ -303,7 +303,7 @@ def flicker(light, n, base, amp=0.12, seed=0, every=3):
 # ---------------------------------------------------------------- props
 def popcorn(name="popcorn", loc=(0, 0, 0), lid=False, height=0.24, r_top=0.11, r_bot=0.075, fill=1.0, seed=3):
     """A cinema popcorn bucket (red and white stripes, origin at the bottom centre) heaped with popcorn.
-    lid=True: a domed clear lid on top (it comes off in the popcorn shot). Returns (root, lid object or None)."""
+    lid=True: a domed paper lid on top (it comes off in the popcorn shot). Returns (root, lid object or None)."""
     root = empty(name, loc)
     def stripes():
         m = bpy.data.materials.new("pop_stripes"); m.use_nodes = True
@@ -361,9 +361,9 @@ def popcorn(name="popcorn", loc=(0, 0, 0), lid=False, height=0.24, r_top=0.11, r
         lid_o = bpy.context.object; lid_o.name = f"{name}_lid"
         bm = bmesh.new(); bm.from_mesh(lid_o.data)
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.01], context="VERTS"); bm.to_mesh(lid_o.data); bm.free()
-        lid_o.scale = (r_top + 0.008, r_top + 0.008, 0.07)
+        lid_o.scale = (r_top + 0.008, r_top + 0.008, 0.06)
         lid_o.location = (0, 0, height)
-        lm = _mat("lid", lambda: mat_flat("pop_lid", (0.92, 0.95, 1.0), rough=0.12, alpha=0.25))
+        lm = _mat("lid", lambda: mat_flat("pop_lid", (0.93, 0.9, 0.84), rough=0.55))   # an opaque paper dome
         lid_o.data.materials.append(lm); bpy.ops.object.shade_smooth(); lid_o.parent = root
     return root, lid_o
 
@@ -497,13 +497,14 @@ BED_C = Vector((0.0, BBACK - 1.1 - 1.0, 0))  # the bed's centre: its headboard s
 BDOOR = (-BW / 2, -1.2)                    # the door in the left wall: (x, y of its middle)
 BWIN = (BW / 2, 0.35, 1.55)                # the window in the right wall: (x, y, z of its middle)
 TEAL = (0.012, 0.15, 0.2)
+HB_TOP, HB_T = 0.92, 0.16                    # the headboard: its top height and thickness
 
 
 def _room_box(wall_rgb):
     wl = _mat(f"bwall{wall_rgb}", lambda: mat_flat("bed_wall", wall_rgb, rough=0.9))
     fl = _mat("bfloor", lambda: mat_tex("bed_floor", "laminate_floor_02", scale=0.45, tint=(0.55, 0.42, 0.32)))
     plane("bed_floorp", (BW, BD), (0, 0, 0), fl, uv_scale=1.0)
-    plane("bed_ceil", (BW, BD), (0, 0, BH), _mat("bceil", lambda: mat_flat("bed_ceilm", (0.85, 0.86, 0.85), rough=0.9)), rot=(180, 0, 0))
+    plane("bed_ceil", (BW, BD), (0, 0, BH), _mat("bceil", lambda: mat_flat("bed_ceilm", (0.36, 0.37, 0.37), rough=0.9)), rot=(180, 0, 0))
     plane("bed_wallB", (BW, BH), (0, BBACK, BH / 2), wl, rot=(90, 0, 0))
     plane("bed_wallF", (BW, BH), (0, -BD / 2, BH / 2), wl, rot=(90, 0, 180))
     plane("bed_wallR", (BD, BH), (BW / 2, 0, BH / 2), wl, rot=(90, 0, -90))
@@ -578,17 +579,21 @@ def bedroom(lamp_on=False, door_keys=None):
     lib.world_color((0.01, 0.012, 0.02), 1.0)
     _room_box(TEAL)
     root, top = rooms.bed(BED_C, width=1.6, duvet=(0.36, 0.48, 0.66), band=False, head=(0.09, 0.055, 0.035), name="bbed")
+    hb = bpy.data.objects["bbed_head"]                 # a lower, thicker padded headboard (like the reference's low bed):
+    hb.scale.y *= HB_T / 0.1; hb.scale.z *= HB_TOP / 1.1   # the man on the chair behind it shows from the chest up
+    hb.location = (0, 2.05 / 2 + HB_T / 2, HB_TOP / 2)
     for s in (-1, 1):
         lib.model("ClassicNightstand_01", (BED_C.x + s * 1.16, BED_C.y + 0.82, 0), rot_z=180, name=f"bed_ns{s}")
         rooms.lamp((BED_C.x + s * 1.16, BED_C.y + 0.82, 0.7), on=lamp_on, name=f"bed_lamp{s}")
     pic = lib.model("hanging_picture_frame_01", (BED_C.x, BBACK - 0.005, 1.75), rot_z=180, name="bed_picture")
     pic.scale = (1.4, 1.4, 1.4)
     plane("bed_rug", (2.4, 1.6), (BED_C.x, BED_C.y - 1.75, 0.004),
-          _mat("brug", lambda: mat_tex("bed_rugm", "fabric_pattern_07", scale=1.2, tint=(0.75, 0.7, 0.62))))
+          _mat("brug", lambda: mat_tex("bed_rugm", "dirty_carpet", scale=1.0, tint=(0.62, 0.5, 0.4))))
     hinge = bed_door(door_keys)
     sky = bed_window()
     x, y, z = BWIN
     moon = area("bed_moon", (x - 0.25, y, z + 0.1), (BED_C.x - 0.6, BED_C.y, 0.4), energy=70, size=1.2,
                 color=(0.45, 0.58, 1.0), shadow=True)
     fill = area("bed_fill", (0.3, -BD / 2 + 0.5, 2.2), (BED_C.x, BED_C.y, 0.5), energy=18, size=2.0, color=(0.5, 0.6, 0.95))
-    return dict(bed=BED_C, top=top, door=hinge, sky=sky, moon=moon, fill=fill)
+    return dict(bed=BED_C, top=top, door=hinge, sky=sky, moon=moon, fill=fill, hb_top=HB_TOP,
+                hb_back=BED_C.y + 2.05 / 2 + HB_T)

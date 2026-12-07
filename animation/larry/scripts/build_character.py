@@ -301,19 +301,18 @@ SPECS.update({
     "sm_gf": dict(_SM_TEE_F,
         phenotype=dict(gender=0.0, age=0.42, muscle=0.42, weight=0.45, height=0.5, proportions=0.65,
                        race={"caucasian": 0.95, "african": 0.0, "asian": 0.05}),
-        skin="young_caucasian_female.mhmat", hair="elvs_wavy_bob.mhclo", eyebrows="eyebrow011.mhclo",
-        eyelashes="eyelashes02.mhclo", mat_tint={"top:casualsuit01": (0.95, 0.3, 0.27)},
-        tint={"wavy_bob": (0.38, 0.15, 0.07), "eyebrow011": (0.24, 0.12, 0.07), "flats": (0.92, 0.45, 0.62)},
-        mat_tweak={"wavy_bob": dict(roughness=0.5, specular=0.3, alpha_sharpen=(0.2, 2.0))}),
+        skin="young_caucasian_female.mhmat", hair="ponytail01.mhclo", eyebrows="eyebrow011.mhclo",
+        eyelashes="eyelashes02.mhclo", mat_tint={"top:casualsuit01": (0.95, 0.3, 0.27)},   # (a ponytail: the wavy bob
+        tint={"ponytail01": (0.38, 0.15, 0.07), "eyebrow011": (0.24, 0.12, 0.07), "flats": (0.92, 0.45, 0.62)}),  # hid her face in the kiss)
     # the rest of the audience, bright plain tees
     "sm_ex1": dict(_SM_TEE_M,   # man, teal tee
         phenotype=dict(gender=1.0, age=0.48, muscle=0.5, weight=0.5, height=0.62, proportions=0.55, race=AFR),
         skin="young_african_male.mhmat", hair="short04.mhclo",
         mat_tint={"top:casualsuit04": (0.1, 0.58, 0.58)}, tint={"short04": (0.02, 0.016, 0.013)}),
-    "sm_ex2": dict(_SM_TEE_F,   # woman, orange tee, dark-blonde ponytail
+    "sm_ex2": dict(_SM_TEE_F,   # woman, orange tee, dark-blonde bob
         phenotype=dict(gender=0.0, age=0.45, muscle=0.4, weight=0.5, height=0.48, proportions=0.6, race=CAU),
-        skin="young_caucasian_female2.mhmat", hair="ponytail01.mhclo",
-        mat_tint={"top:casualsuit01": (0.98, 0.52, 0.12)}, tint={"ponytail01": (0.5, 0.36, 0.2)}),
+        skin="young_caucasian_female2.mhmat", hair="bob02.mhclo",
+        mat_tint={"top:casualsuit01": (0.98, 0.52, 0.12)}, tint={"bob02": (0.5, 0.36, 0.2)}),
     "sm_ex3": dict(_SM_TEE_M,   # boy ~10, lime-green tee, brown hair
         phenotype=dict(gender=1.0, age=0.16, muscle=0.5, weight=0.5, height=0.5, proportions=0.5, race=CAU),
         skin="young_caucasian_male.mhmat", hair="short02.mhclo",
