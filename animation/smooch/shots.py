@@ -683,6 +683,8 @@ def sh12():
     red.seat_char(bf, 0); red.seat_char(gf, 1, hands="lap")
     you = person("sm_guy", tag="you")
     mine.seat_char(you, 0)
+    for side in ("Left", "Right"):                     # (fingers wrapped round the rim, not held up straight)
+        fingers(you, side, [(1, 72, 30)])
     lean = add_rot(you, "Spine1", [(1, (0, 0, 0))], name="hunch")
     sx = _sign(you, lean, 0, lambda: -you.world("Head", frame=1).z)
     _set(lean, rx=sx * 10)
