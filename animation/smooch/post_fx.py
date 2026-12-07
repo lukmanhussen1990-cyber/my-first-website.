@@ -1,5 +1,5 @@
-"""Episode 28: effects composited over a shot's rendered frames (Pillow + numpy, system Python): the phone camera's
-overlay and flash, and the ultrasound look (sh26: a grey speckled scan fan on a dark monitor, generic readouts).
+"""Effects composited over a shot's rendered frames (Pillow + numpy, system Python): black and white ("gray": the
+Smooch "what you could do" shots); from episode 28 the phone camera's overlay and flash and the ultrasound look.
 Usage: python3 post_fx.py <shot_post.json>        (written by render_shot.py from shots.POST)
        python3 post_fx.py --one <src.png> <out.png>  (the clinic monitor's still: one baby, landscape)"""
 import glob, json, math, os, sys
@@ -108,6 +108,7 @@ if __name__ == "__main__":
     ui = Image.open(P["ui"]).convert("RGBA") if P.get("ui") else None
     fl = P.get("flash")
     U = P.get("ultra")
+    G = P.get("gray")
     f_lo, f_hi = P.get("range", (1, 99999))          # (only this run's frames: a chunked render must not stack it)
     for pth in pngs:
         f = frame_of(pth)
@@ -116,6 +117,10 @@ if __name__ == "__main__":
         im = Image.open(pth).convert("RGBA")
         if U:
             im = ultra(im.convert("RGB"), U, f).convert("RGBA")
+        if G:                                        # black and white (the "what you could do" shots), a bit more contrast
+            g = np.asarray(im.convert("L"), dtype=np.float32) / 255.0
+            g = Image.fromarray(np.uint8(np.clip((g - 0.02) / 0.9, 0, 1) ** 0.95 * 255))
+            im = Image.merge("RGBA", (g, g, g, im.getchannel("A")))
         if fl:
             f0, nw, fade = fl
             a = 0.0

@@ -3,7 +3,10 @@ cinema()   - a dark stadium cinema: red velvet seats (Poly Haven velour_velvet) 
              stepped rows, dark navy walls washed by soft spotlights from the ceiling, white LED strips on the aisle
              steps, a dark carpet (Poly Haven dirty_carpet), and the big screen glowing at the front, lighting the
              audience. Seats are collection instances (one seat model, ~140 copies: cheap to render).
-Props: popcorn() (a striped cinema bucket heaped with popcorn, optional lid), ticket() (the $15 stub).
+parking_lot() - the night car park outside the cinema (asphalt, bay lines, sodium lamps, the lit CINEMA sign).
+bedroom()  - the couple's bedroom at night: teal walls, dark wood bed out from the wall (a chair fits behind it).
+Props: popcorn() (a striped cinema bucket heaped with popcorn, optional lid), ticket() (the $15 stub); credits() on
+the screen; car_lights() (headlight beams for episode 6's procedural car).
 Cinema axes: the screen is at the front (-Y); the rows climb toward +Y; seats face -Y (the way every character faces
 when loaded unrotated). Row r: platform top z = ROW_H * r, seat centre y = ROW_D * r; seat i: x = X0 + i * SEAT_W.
 The aisle runs up the +X side."""
@@ -21,6 +24,7 @@ WALL_L, WALL_R = X0 - SEAT_W / 2 - 0.14, AISLE[1] + 0.12
 FRONT_Y, BACK_Y = -6.6, (NROWS - 1) * ROW_D + 1.3
 CEIL = 7.4
 SCREEN = dict(w=10.6, h=4.5, z0=1.25, y=FRONT_Y + 0.06)
+DEC = os.path.join(os.environ.get("LARRY_WORK", os.path.expanduser("~/larry_work")), "smooch", "decals")
 _MATS = {}
 
 
@@ -158,6 +162,18 @@ def instance(coll, name, loc, rot_z=0.0):
 
 
 # ---------------------------------------------------------------- the screen picture
+def uv01(o):
+    """0..1 UVs over a flat object's own extent (plane() gives world-size UVs)."""
+    me = o.data
+    uv = me.uv_layers.active.data
+    xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index].co
+            uv[li].uv = ((v.x - x0) / (x1 - x0), (v.y - y0) / (y1 - y0))
+
+
 def screen_image(path=None):
     """The film on the screen: a crop of a Poly Haven sky HDRI (a bright landscape sky), or the given image."""
     if path is None:
@@ -186,7 +202,7 @@ def screen_mat(img, strength=1.6, crop=(0.25, 0.55, 0.42, 0.62), key="screen"):
 
 # ---------------------------------------------------------------- the cinema
 def cinema(screen_strength=1.6, screen_light=2600.0, house_lights=0.0, washes=True, image=None, rows=NROWS,
-           skip_seats=()):
+           skip_seats=(), wash_k=0.6):
     """Build the cinema (see module doc). skip_seats: {(row, i)} left out (someone's own seat model, or none).
     house_lights: 0 = film on (dark), 1 = lights up (credits). Returns a dict of handy objects."""
     sc = bpy.context.scene
@@ -228,6 +244,7 @@ def cinema(screen_strength=1.6, screen_light=2600.0, house_lights=0.0, washes=Tr
     sx = (WALL_L + AISLE[0]) / 2 + 0.3
     img = screen_image(image)
     scr = plane("cin_screen", (S["w"], S["h"]), (sx, S["y"], S["z0"] + S["h"] / 2), screen_mat(img, screen_strength), rot=(90, 0, 180))
+    uv01(scr)
     box("cin_mask", (S["w"] + 0.5, 0.04, S["h"] + 0.5), (sx, S["y"] - 0.03, S["z0"] + S["h"] / 2),
         _mat("mask", lambda: mat_flat("cin_maskm", (0.004, 0.004, 0.004), rough=0.9)))
     sl = area("cin_screenlight", (sx, S["y"] + 0.3, S["z0"] + S["h"] / 2), (sx, 6.0, 1.6), energy=screen_light * 0.7,
@@ -243,14 +260,14 @@ def cinema(screen_strength=1.6, screen_light=2600.0, house_lights=0.0, washes=Tr
     if washes:
         for k, y in enumerate((-3.0, 1.5, 6.0)):
             for x, aim in ((WALL_L + 0.5, WALL_L), (WALL_R - 0.5, WALL_R)):
-                d = bpy.data.lights.new(f"cin_wash{k}{x:.0f}", "SPOT"); d.energy = 260; d.spot_size = math.radians(80)
+                d = bpy.data.lights.new(f"cin_wash{k}{x:.0f}", "SPOT"); d.energy = 260 * wash_k; d.spot_size = math.radians(80)
                 d.spot_blend = 0.9; d.color = (0.7, 0.8, 1.0); d.use_shadow = False
                 o = bpy.data.objects.new(d.name, d); sc.collection.objects.link(o)
                 o.location = (x, y, H - 0.25)
                 lib.look_at(o, Vector((aim, y, H - 3.6)))
                 wash.append(o)
         for x in (-2.0, 2.5):
-            d = bpy.data.lights.new(f"cin_washB{x:.0f}", "SPOT"); d.energy = 320; d.spot_size = math.radians(85)
+            d = bpy.data.lights.new(f"cin_washB{x:.0f}", "SPOT"); d.energy = 320 * wash_k; d.spot_size = math.radians(85)
             d.spot_blend = 0.9; d.color = (0.7, 0.8, 1.0); d.use_shadow = False
             o = bpy.data.objects.new(d.name, d); sc.collection.objects.link(o)
             o.location = (x, BACK_Y - 0.5, H - 0.25); lib.look_at(o, Vector((x, BACK_Y, H - 3.2))); wash.append(o)
@@ -358,3 +375,220 @@ def ticket(name="ticket", loc=(0, 0, 0), rot=(0, 0, 0), img=None, w=0.15, h=0.06
     o.data.uv_layers.active  # (plane() gives 0..1 UVs)
     sd = o.modifiers.new("bend", "SIMPLE_DEFORM"); sd.deform_method = "BEND"; sd.angle = math.radians(12); sd.deform_axis = "Y"
     return o
+
+
+# ---------------------------------------------------------------- the end credits (sh10)
+def credits(scr, img_path, f0, f1, strength=1.3, col=0.45, v_mid=0.34, scroll=0.07):
+    """Swap the screen's picture for the end credits (a tall white-on-black strip) scrolling up from frame f0 to f1.
+    col: the credits column's width as a share of the screen; v_mid: where the title starts (0 bottom, 1 top)."""
+    img = bpy.data.images.load(img_path, check_existing=True)
+    m = bpy.data.materials.new("cin_credits"); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission")
+    tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping")
+    win = (SCREEN["h"] / SCREEN["w"]) / col * img.size[0] / img.size[1]     # the strip's share the screen shows
+    mp.inputs["Scale"].default_value = (1 / col, win, 1)
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = img; t.extension = "CLIP"
+    nt.links.new(tc.outputs["UV"], mp.inputs[0]); nt.links.new(mp.outputs[0], t.inputs[0])
+    nt.links.new(t.outputs[0], em.inputs["Color"]); em.inputs["Strength"].default_value = strength
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    title_v = 1 - 560 / img.size[1]
+    a = title_v - v_mid * win
+    loc = mp.inputs["Location"]
+    for f, v in ((f0, a), (f1, a - scroll)):
+        loc.default_value = (0.5 - 0.5 / col, v, 0); loc.keyframe_insert("default_value", frame=f)
+    for fc in nt.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    scr.data.materials[0] = m
+    return m
+
+
+def key_energy(light, keys, interp="LINEAR"):
+    """keys = [(frame, energy)] on a light."""
+    for f, e in keys:
+        light.data.energy = e; light.data.keyframe_insert("energy", frame=f)
+    for fc in light.data.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = interp
+
+
+def spot(name, loc, target, energy, angle=60.0, blend=0.5, color=(1, 1, 1), shadow=True, soft=0.1):
+    d = bpy.data.lights.new(name, "SPOT"); d.energy = energy; d.spot_size = math.radians(angle); d.spot_blend = blend
+    d.color = color; d.use_shadow = shadow; d.shadow_soft_size = soft
+    o = bpy.data.objects.new(name, d); bpy.context.scene.collection.objects.link(o)
+    o.location = Vector(loc); lib.look_at(o, Vector(target))
+    return o
+
+
+# ---------------------------------------------------------------- the night car park (sh11)
+LOT_Y = 14.0                      # the cinema's front wall (faces -Y)
+
+
+def asphalt():
+    return _mat("asphalt", lambda: mat_tex("lot_asphalt", "clean_asphalt", scale=0.33, tint=(0.55, 0.55, 0.58)))
+
+
+def parking_lot():
+    """Night car park outside the cinema: asphalt (Poly Haven clean_asphalt) with white bay lines, sodium street lamps
+    (Poly Haven street_lamp_01) pooling orange light, concrete barriers (Poly Haven), and the cinema's dark block with
+    its lit red CINEMA sign over glowing glass doors. Bays: two rows facing each other across a lane along X
+    (cars nose-in toward +Y in the far row at y 5..10, toward -Y in the near row at y -5..0). Cars are added by the
+    shot. Returns a dict of handy places."""
+    import neighborhood as nb
+    nb.sky(night=True, strength=0.16)
+    plane("lot_ground", (140, 90), (0, 10, 0), asphalt(), uv_scale=1.0)
+    paint = _mat("lotpaint", lambda: mat_flat("lot_paint", (0.75, 0.75, 0.72), rough=0.7))
+    for row_y0, row_y1 in ((5.0, 10.0), (-5.0, 0.0)):
+        for k in range(-8, 9):
+            plane(f"lot_line{row_y0:.0f}_{k}", (0.1, row_y1 - row_y0), (k * 2.7, (row_y0 + row_y1) / 2, 0.004), paint)
+        plane(f"lot_end{row_y0:.0f}", (17 * 2.7, 0.1), (0, row_y1 if row_y0 > 0 else row_y0, 0.004), paint)
+    for k in range(-6, 7):                                          # dashed centre line of the lane
+        plane(f"lot_dash{k}", (1.6, 0.1), (k * 4.0, 2.5, 0.004), paint)
+    # the cinema block, its sign and doors
+    stucco = _mat("stucco", lambda: mat_tex("lot_stucco", "clean_asphalt", scale=0.5, tint=(0.16, 0.13, 0.12)))
+    box("lot_cinema", (46, 14, 9), (0, LOT_Y + 7, 4.5), stucco)
+    box("lot_canopy", (14, 2.4, 0.35), (0, LOT_Y - 1.2, 3.6), _mat("canopy", lambda: mat_flat("lot_canopym", (0.03, 0.03, 0.035), rough=0.5)))
+    lib.decal("lot_sign", os.path.join(DEC, "sign.png"), 9.0, (0, LOT_Y - 0.06, 6.2), rot=(90, 0, 0), emit=3.5)
+    glow = _mat("doors", lambda: mat_flat("lot_doorsm", (1.0, 0.85, 0.6), emit=(1.0, 0.8, 0.52), emit_strength=3.0))
+    plane("lot_doors", (9.0, 3.0), (0, LOT_Y - 0.03, 1.5), glow, rot=(90, 0, 0))
+    frame = _mat("doorframe", lambda: mat_flat("lot_doorframe", (0.02, 0.02, 0.022), rough=0.4, metal=0.5))
+    for k in range(7):
+        box(f"lot_mullion{k}", (0.1, 0.08, 3.0), (-4.5 + k * 1.5, LOT_Y - 0.06, 1.5), frame)
+    box("lot_transom", (9.1, 0.08, 0.12), (0, LOT_Y - 0.06, 3.0), frame)
+    area("lot_canopylight", (0, LOT_Y - 1.4, 3.35), (0, LOT_Y - 3.0, 0), energy=900, size=4.0, color=(1.0, 0.8, 0.55))
+    for k, x in enumerate((-14.0, 14.0)):                          # poster light boxes either side
+        plane(f"lot_poster{k}", (2.2, 3.2), (x * 0.62, LOT_Y - 0.03, 1.9),
+              _mat(f"poster{k}", lambda k=k: mat_flat(f"lot_posterm{k}", ((0.9, 0.3, 0.2), (0.25, 0.45, 0.95))[k],
+                                                       emit=((1.0, 0.35, 0.2), (0.3, 0.5, 1.0))[k], emit_strength=1.6)),
+              rot=(90, 0, 0))
+    # lamps: street_lamp_01 heads at ~3.8 m; warm sodium light, shadows on
+    lamps = []
+    for k, (x, y) in enumerate(((-9.5, 2.5), (6.0, 2.5), (-1.5, 11.6), (15.0, 11.6), (-17.0, 11.6), (19.0, 2.5))):
+        lib.model("street_lamp_01", (x, y, 0), rot_z=90, name=f"lot_lamp{k}")
+        lamps.append(point(f"lot_lamplight{k}", (x, y, 3.7), energy=1400, color=(1.0, 0.62, 0.3), radius=0.2, shadow=True))
+    for k, x in enumerate((-24.0, -22.4, 22.4, 24.0)):
+        lib.model("concrete_road_barrier", (x, 2.5, 0), rot_z=90, name=f"lot_barrier{k}")
+    area("lot_moonfill", (-10, -18, 14), (0, 4, 0), energy=900, size=12, color=(0.45, 0.55, 1.0))
+    return dict(lamps=lamps)
+
+
+def car_lights(car, beams=True, energy=700.0, tail=True):
+    """Night driving: two spot beams from the headlights, a red glow behind (the procedural car's lamps only glow)."""
+    P = car.P
+    out = []
+    if beams:
+        for s in (-1, 1):
+            d = bpy.data.lights.new(f"{car.name}_beam{s}", "SPOT"); d.energy = energy; d.spot_size = math.radians(60)
+            d.spot_blend = 0.6; d.color = (1.0, 0.94, 0.82); d.use_shadow = True; d.shadow_soft_size = 0.05
+            o = bpy.data.objects.new(d.name, d); bpy.context.scene.collection.objects.link(o)
+            o.parent = car.root; o.location = (P["L"] / 2 + 0.06, s * (P["W"] / 2 - 0.3), P["belt"] - 0.27)
+            o.rotation_euler = (0, math.radians(-84), 0); out.append(o)
+    if tail:
+        o = point(f"{car.name}_tailglow", (0, 0, 0), energy=25, color=(1.0, 0.05, 0.03), radius=0.3)
+        o.parent = car.root; o.location = (-P["L"] / 2 - 0.35, 0, P["belt"] - 0.16); out.append(o)
+    return out
+
+
+# ---------------------------------------------------------------- their bedroom (sh14-sh19)
+BW, BD, BH = 4.8, 5.2, 2.7                 # room width (x), depth (y), height
+BBACK = BD / 2
+BED_C = Vector((0.0, BBACK - 1.1 - 1.0, 0))  # the bed's centre: its headboard stands 1 m off the back wall (room for a chair)
+BDOOR = (-BW / 2, -1.2)                    # the door in the left wall: (x, y of its middle)
+BWIN = (BW / 2, 0.35, 1.55)                # the window in the right wall: (x, y, z of its middle)
+TEAL = (0.012, 0.15, 0.2)
+
+
+def _room_box(wall_rgb):
+    wl = _mat(f"bwall{wall_rgb}", lambda: mat_flat("bed_wall", wall_rgb, rough=0.9))
+    fl = _mat("bfloor", lambda: mat_tex("bed_floor", "laminate_floor_02", scale=0.45, tint=(0.55, 0.42, 0.32)))
+    plane("bed_floorp", (BW, BD), (0, 0, 0), fl, uv_scale=1.0)
+    plane("bed_ceil", (BW, BD), (0, 0, BH), _mat("bceil", lambda: mat_flat("bed_ceilm", (0.85, 0.86, 0.85), rough=0.9)), rot=(180, 0, 0))
+    plane("bed_wallB", (BW, BH), (0, BBACK, BH / 2), wl, rot=(90, 0, 0))
+    plane("bed_wallF", (BW, BH), (0, -BD / 2, BH / 2), wl, rot=(90, 0, 180))
+    plane("bed_wallR", (BD, BH), (BW / 2, 0, BH / 2), wl, rot=(90, 0, -90))
+    # the left wall, with the door opening cut out of it (three panels round a 0.92 x 2.08 hole)
+    dy, dw, dh = BDOOR[1], 0.92, 2.08
+    y0, y1 = dy - dw / 2, dy + dw / 2
+    plane("bed_wallL1", (y0 + BD / 2, BH), (-BW / 2, (-BD / 2 + y0) / 2, BH / 2), wl, rot=(90, 0, 90))
+    plane("bed_wallL2", (BBACK - y1, BH), (-BW / 2, (y1 + BBACK) / 2, BH / 2), wl, rot=(90, 0, 90))
+    plane("bed_wallL3", (dw, BH - dh), (-BW / 2, dy, (dh + BH) / 2), wl, rot=(90, 0, 90))
+    trim = _mat("btrim", lambda: mat_flat("bed_trim", (0.88, 0.88, 0.86), rough=0.5))
+    for nm, sz, lc in (("bbB", (BW, 0.02, 0.1), (0, BBACK - 0.01, 0.05)), ("bbR", (0.02, BD, 0.1), (BW / 2 - 0.01, 0, 0.05)),
+                       ("bbF", (BW, 0.02, 0.1), (0, -BD / 2 + 0.01, 0.05))):
+        box(f"bed_{nm}", sz, lc, trim)
+    return wl, trim
+
+
+def bed_door(open_keys=None):
+    """The bedroom door in the left wall: frame, a hinged slab (hinge at the back edge, it swings into the room),
+    and a dark corridor behind with a dim light. open_keys = [(frame, degrees)]. Returns the hinge empty."""
+    trim = _mat("btrim", lambda: mat_flat("bed_trim", (0.88, 0.88, 0.86), rough=0.5))
+    dy, dw, dh = BDOOR[1], 0.92, 2.08
+    x = -BW / 2
+    for nm, sz, lc in (("t", (0.12, dw + 0.16, 0.08), (x, dy, dh + 0.04)), ("a", (0.12, 0.07, dh), (x, dy - dw / 2 - 0.035, dh / 2)),
+                       ("b", (0.12, 0.07, dh), (x, dy + dw / 2 + 0.035, dh / 2))):
+        box(f"bed_doorframe{nm}", sz, lc, trim)
+    hinge = empty("bed_hinge", (x + 0.02, dy + dw / 2, 0))
+    slab = box("bed_door", (0.04, dw, dh - 0.01), (0.0, -dw / 2, dh / 2),
+               _mat("bdoor", lambda: mat_flat("bed_doorm", (0.82, 0.8, 0.76), rough=0.45)), bevel=0.005)
+    slab.parent = hinge
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03, location=(0.05, -dw + 0.08, 1.0))
+    kn = bpy.context.object; kn.name = "bed_knob"; kn.parent = hinge
+    kn.data.materials.append(_mat("brass", lambda: mat_flat("bed_brass", (0.8, 0.62, 0.25), metal=1.0, rough=0.25)))
+    hinge.rotation_mode = "XYZ"
+    for f, deg in (open_keys or [(1, 0)]):
+        key_rot(hinge, f, (0, 0, deg))
+    # the corridor: floor, walls, a dim warm light far down it
+    wl = _mat("bcorr", lambda: mat_flat("bed_corrwall", (0.5, 0.48, 0.44), rough=0.9))
+    plane("bed_corrfloor", (2.0, 4.0), (x - 1.0, dy, 0.0), _mat("bfloor", lambda: None))
+    plane("bed_corrwall", (4.0, BH), (x - 1.6, dy, BH / 2), wl, rot=(90, 0, 90))
+    point("bed_corrlight", (x - 1.2, dy + 1.2, 2.2), energy=18, color=(1.0, 0.8, 0.55), radius=0.15)
+    return hinge
+
+
+def bed_window():
+    """The window in the right wall: white frame and cross bars over a glowing sky panel (night blue; the shot keys
+    it to sunrise orange), sheer curtains either side. Returns the sky panel's emission node (key its colour)."""
+    trim = _mat("btrim", lambda: mat_flat("bed_trim", (0.88, 0.88, 0.86), rough=0.5))
+    x, y, z = BWIN
+    w, h = 1.3, 1.45
+    m = bpy.data.materials.new("bed_sky"); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (0.05, 0.09, 0.25, 1); em.inputs["Strength"].default_value = 1.0
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    plane("bed_sky", (w, h), (x - 0.01, y, z), m, rot=(90, 0, -90))
+    for nm, sz, lc in (("t", (0.08, w + 0.16, 0.08), (x - 0.03, y, z + h / 2 + 0.04)), ("b", (0.14, w + 0.22, 0.06), (x - 0.06, y, z - h / 2 - 0.03)),
+                       ("l", (0.08, 0.08, h), (x - 0.03, y - w / 2 - 0.04, z)), ("r", (0.08, 0.08, h), (x - 0.03, y + w / 2 + 0.04, z)),
+                       ("h", (0.05, w, 0.04), (x - 0.03, y, z + 0.1)), ("v", (0.05, 0.04, h), (x - 0.03, y, z))):
+        box(f"bed_win{nm}", sz, lc, trim)
+    cur = _mat("bcurtain", lambda: mat_flat("bed_curtain", (0.85, 0.82, 0.74), rough=0.95))
+    for s in (-1, 1):
+        box(f"bed_curtain{s}", (0.05, 0.38, 2.2), (x - 0.12, y + s * (w / 2 + 0.3), 1.3), cur, bevel=0.02)
+    return em
+
+
+def bedroom(lamp_on=False, door_keys=None):
+    """Their bedroom at night (see the reference: teal walls, dark wood, a white bed): the double bed stands out from
+    the back wall (room for a chair behind the headboard), classic nightstands (Poly Haven) with lamps, a framed
+    picture (Poly Haven) on the back wall, the door in the left wall, the window in the right wall, moonlight.
+    Returns a dict: bed centre, mattress top, door hinge, window sky node, the moon light."""
+    import rooms
+    lib.world_color((0.01, 0.012, 0.02), 1.0)
+    _room_box(TEAL)
+    root, top = rooms.bed(BED_C, width=1.6, duvet=(0.36, 0.48, 0.66), band=False, head=(0.09, 0.055, 0.035), name="bbed")
+    for s in (-1, 1):
+        lib.model("ClassicNightstand_01", (BED_C.x + s * 1.16, BED_C.y + 0.82, 0), rot_z=180, name=f"bed_ns{s}")
+        rooms.lamp((BED_C.x + s * 1.16, BED_C.y + 0.82, 0.7), on=lamp_on, name=f"bed_lamp{s}")
+    pic = lib.model("hanging_picture_frame_01", (BED_C.x, BBACK - 0.005, 1.75), rot_z=180, name="bed_picture")
+    pic.scale = (1.4, 1.4, 1.4)
+    plane("bed_rug", (2.4, 1.6), (BED_C.x, BED_C.y - 1.75, 0.004),
+          _mat("brug", lambda: mat_tex("bed_rugm", "fabric_pattern_07", scale=1.2, tint=(0.75, 0.7, 0.62))))
+    hinge = bed_door(door_keys)
+    sky = bed_window()
+    x, y, z = BWIN
+    moon = area("bed_moon", (x - 0.25, y, z + 0.1), (BED_C.x - 0.6, BED_C.y, 0.4), energy=70, size=1.2,
+                color=(0.45, 0.58, 1.0), shadow=True)
+    fill = area("bed_fill", (0.3, -BD / 2 + 0.5, 2.2), (BED_C.x, BED_C.y, 0.5), energy=18, size=2.0, color=(0.5, 0.6, 0.95))
+    return dict(bed=BED_C, top=top, door=hinge, sky=sky, moon=moon, fill=fill)
