@@ -105,6 +105,29 @@ def bw_curve(shot, n, wip=False):
     return lut
 
 
+def dilate(m, r):
+    p = np.pad(m, r)
+    out = np.zeros_like(m)
+    for dy in range(2 * r + 1):
+        for dx in range(2 * r + 1):
+            out |= p[dy:dy + m.shape[0], dx:dx + m.shape[1]]
+    return out
+
+
+def clean_06(a):
+    """Shot 06: a passenger's hand pokes out through the bus side under the window. The panel there is
+    flat, very dark red, so anything brighter than it is the hand: fill it with the panel colour."""
+    y0, y1, x0, x1 = 625, 800, 0, 240
+    sub = a[y0:y1, x0:x1]
+    m = dilate(luma(sub) > 9, 3)
+    if m.any() and (~m).any():
+        sub[m] = np.median(sub[~m], axis=0)
+    return a
+
+
+CLEAN = {'06': clean_06}
+
+
 def vignette_mask():
     yy, xx = np.mgrid[0:H0, 0:W0].astype(np.float32)
     x = (xx + 0.5) / W0 * 2 - 1
@@ -132,6 +155,8 @@ def frames(shots, lut_for, vig, wip):
             p = frame_path(shot, f, wip)
             if os.path.exists(p):
                 a = np.asarray(Image.open(p).convert('RGB'), np.float32)
+                if shot in CLEAN:
+                    a = CLEAN[shot](a)
                 if shot in BW:
                     yin = luma(a)
                     yout = np.interp(yin, np.arange(256), lut) if lut is not None else yin
