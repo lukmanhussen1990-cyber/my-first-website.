@@ -1116,6 +1116,420 @@ def shot07():
     return sc
 
 
+# ---------------------------------------------------------------- nursery helpers
+MATTRESS = 0.301            # mattress top (crib scaled 1.15)
+RAIL = 0.865                # top of the side / end panels
+STAND_TOP = 0.551           # nightstand at the crib's foot end
+CRIB_X = (1.28, 1.98)       # mattress extents
+CRIB_Y = (-0.526, 1.026)
+END_Y = -0.548              # foot-end panel
+SIDE_X = 1.261              # room-side panel
+CRIB_C = Vector((1.63, 0.25, 0.0))
+TIRED = dict(eyeBlinkLeft=0.45, eyeBlinkRight=0.45, browInnerUp=0.55, mouthFrownLeft=0.35, mouthFrownRight=0.35,
+             jawOpen=0.06, mouthSmileLeft=0.0, mouthSmileRight=0.0, eyeWideLeft=0.0, eyeWideRight=0.0)
+CREEPY = dict(SMILE_STIFF, mouthSmileLeft=1.0, mouthSmileRight=1.0, eyeWideLeft=0.8, eyeWideRight=0.8,
+              browInnerUp=0.15, browOuterUpLeft=0.6, browOuterUpRight=0.6, jawOpen=0.0)
+ASLEEP = dict(eyeBlinkLeft=1.0, eyeBlinkRight=1.0, mouthPucker=0.55, mouthFunnel=0.25, jawOpen=0.08,
+              mouthSmileLeft=0.15, mouthSmileRight=0.15, browInnerUp=0.0, eyeWideLeft=0.0, eyeWideRight=0.0)
+
+
+def open_nursery(shot, hall=0.0):
+    sc = open_set('nursery')
+    mob = bpy.data.objects['mobile']          # keeps turning across the cuts (angle from the global frame)
+    g0, n = SHOTS[shot]
+    mob.rotation_mode = 'XYZ'
+    for f in (-12, n + 12):
+        mob.rotation_euler.z = 0.35 * (g0 + f) / lib.FPS
+        mob.keyframe_insert('rotation_euler', index=2, frame=f)
+    for fc in lib.fcurves_of(mob):
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'LINEAR'
+    bpy.data.objects['hall_light'].data.energy = hall
+    return sc
+
+
+def door_keys(keys, interp='BEZIER'):
+    """keys: [(frame, degrees)] ; positive swings the door into the room."""
+    h = bpy.data.objects['door_hinge']
+    h.rotation_mode = 'XYZ'
+    for f, d in keys:
+        h.rotation_euler.z = math.radians(d)
+        h.keyframe_insert('rotation_euler', index=2, frame=f)
+    for fc in lib.fcurves_of(h):
+        for kp in fc.keyframe_points:
+            kp.interpolation = interp
+
+
+def focus_keys(cam, keys):
+    for f, d in keys:
+        cam.data.dof.focus_distance = d
+        cam.data.dof.keyframe_insert('focus_distance', frame=f)
+
+
+def face_frame(ch, frame=None):
+    """Eyes midpoint, face-forward and face-up vectors (world)."""
+    if frame is not None:
+        bpy.context.scene.frame_set(frame)
+    pb = ch.arm.pose.bones['head']
+    rest = ch.arm.data.bones['head'].matrix_local.to_3x3()
+    R = ch.arm.matrix_world.to_3x3().normalized() @ pb.matrix.to_3x3() @ rest.inverted()
+    return ch.eyes_point(), (R @ Vector((0, -1, 0))).normalized(), (R @ Vector((0, 0, 1))).normalized()
+
+
+def limb_rot(bones, axis, deg_fn, extra=None):
+    """Same armature-space rotation on every bone of a limb = the limb swings rigidly about its root joint."""
+    ex = dict(extra or {})
+    for b in bones:
+        ex[b] = combine(ex.get(b), axis_rot(axis, deg_fn))
+    return ex
+
+
+def leg_bones(side, parts=('upperleg', 'lowerleg', 'foot', 'toe')):
+    return [b for b in rt.ALL if b.endswith('.' + side) and any(p in b for p in parts)]
+
+
+def arm_bones(side, parts=('upperarm', 'lowerarm', 'wrist')):
+    return [b for b in rt.ALL if b.endswith('.' + side) and any(p in b for p in parts)]
+
+
+def lay_in_crib(ch, rot, center, sink=0.035):
+    """Rotate a posed character to lie down and rest the body on the mattress, centred at `center` (xy)."""
+    ch.arm.rotation_mode = 'XYZ'
+    ch.arm.rotation_euler = rot.to_euler('XYZ')
+    bpy.context.scene.frame_set(1)
+    bpy.context.view_layer.update()
+    pts = eval_points(ch)
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    ch.arm.location += Vector((center[0] - (lo.x + hi.x) / 2, center[1] - (lo.y + hi.y) / 2, MATTRESS - sink - lo.z))
+    bpy.context.view_layer.update()
+    return lo, hi
+
+
+def foot_ik(ch, side, frames, path, influence=None):
+    """IK a foot along a world path {frame: ankle position}."""
+    t = empty(f'{ch.name}_footik_{side}', path[frames[0]])
+    for f in frames:
+        t.location = path[f]
+        t.keyframe_insert('location', frame=f)
+    pb = ch.arm.pose.bones[f'lowerleg02.{side}']
+    c = pb.constraints.new('IK')
+    c.target = t
+    c.chain_count = 4
+    c.use_tail = True
+    c.use_stretch = False
+    return t
+
+
+def smooth01(f, a, b):
+    if f <= a:
+        return 0.0
+    if f >= b:
+        return 1.0
+    t = (f - a) / (b - a)
+    return t * t * (3 - 2 * t)
+
+
+def nursery_fill(name, loc, target, energy, color=(0.55, 0.66, 1.0), size=0.6):
+    return light('AREA', name, loc, energy, color, size=size, target=target)
+
+
+# ---------------------------------------------------------------- nursery shots
+def shot12():
+    """'And 3am' - the alarm clock reads 3:00 ... focus racks to the window: his grinning head rises outside."""
+    sc = open_nursery('12')
+    n = SHOTS['12'][1]
+    F = (1, n + 6)
+    wx, wy = sets.WINDOW['x'], sets.ROOM['y1']
+    cam_pos = Vector((0.02, 1.0, 0.70))
+    face = Vector((wx + 0.26, wy + 0.18, 1.12))            # peeks through the open sash, between the sheers
+    hero = Char('hero', subdiv=1)
+    tilt = {'head': axis_rot((0, 1, 0), lambda f: ramp(f, 16, 30, 0.0, -12.0)),
+            'neck02': axis_rot((0, 1, 0), lambda f: ramp(f, 16, 30, 0.0, -5.0))}
+    ground_motion(hero, F, [rt.Layer(clip('142_15'), start=41, hold=True, lock_xy=True)],
+                  start_at=(face.x, face.y + 0.1), rot_z=0.0, extra=tilt)
+    e0 = hero.eyes_point(frame=1)
+    hero.arm.location += Vector((face.x - e0.x, face.y - e0.y, 0.0))
+    z0 = hero.arm.location.z
+    z_lo, z_hi = z0 + (0.60 - e0.z), z0 + (face.z - e0.z)
+    for f, z in ((1, z_lo), (5, z_lo), (24, z_hi), (n + 6, z_hi + 0.012)):
+        hero.arm.location.z = z
+        hero.arm.keyframe_insert('location', index=2, frame=f)
+    hero.face(1, **CREEPY)
+    hero.eyes_at(empty('hero_look', cam_pos))
+    # the clock: face turned to the lens, one tick of the second hand
+    clk = bpy.data.objects['alarm_clock']
+    d = (cam_pos - clk.matrix_world.translation)
+    clk.rotation_euler.z = math.atan2(d.x, -d.y)
+    sec = next(o for o in clk.children_recursive if 'second' in o.name)
+    sec.rotation_mode = 'XYZ'
+    m0 = sec.matrix_basis.copy()
+    sec.keyframe_insert('rotation_euler', frame=12)
+    sec.matrix_basis = m0 @ Matrix.Rotation(math.radians(6), 4, 'Y')
+    sec.keyframe_insert('rotation_euler', frame=14)
+    bpy.context.view_layer.update()
+    clock_c = clk.matrix_world @ Vector((0, 0, 0.0658))
+    cam = camera(cam_pos, Vector((0.56, 2.0, 1.0)), lens=30, fstop=1.8)
+    cam_keys(cam, [(1, cam_pos, Vector((0.54, 2.0, 0.98)), None),
+                   (n, cam_pos + Vector((0.02, 0.05, 0.01)), Vector((0.58, 2.0, 1.02)), None)])
+    bpy.data.objects['window_glow'].data.energy = 8.0
+    sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.3
+    d_clock, d_face = (clock_c - cam_pos).length, (face - cam_pos).length
+    focus_keys(cam, [(1, d_clock), (9, d_clock), (21, d_face), (n, d_face)])
+    lib.handheld(cam, seed=21, strength=0.0015, rot_strength=0.0012)
+    # creepy under-light on his face from the room, a little warm light on the clock dial
+    nursery_fill('face_under', (wx - 0.05, wy - 0.55, 0.85), face, 10, size=0.3)
+    light('AREA', 'clock_light', cam_pos + Vector((-0.12, 0.10, 0.25)), 1.2, kelvin(3200), size=0.15,
+          target=clock_c)
+    lib.compositor_bloom(sc, threshold=0.85, mix=-0.7)
+    sc.view_settings.exposure = 0.2
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot13():
+    """'sneak into the nursery' - from inside the crib, through the bars: the door creaks open, he tiptoes in."""
+    sc = open_nursery('13', hall=30.0)
+    n = SHOTS['13'][1]
+    F = (1, n + 6)
+    door_keys([(1, 6), (17, 80), (n + 6, 86)])
+    cam_pos = Vector((1.37, -0.22, 0.62))
+    hero = Char('hero', subdiv=1)
+    L = rt.Layer(clip('139_29'), start=45, speed=1.5)
+    ground_motion(hero, F, [L], start_at=(-1.35, -2.85), rot_z=150.0)
+    yaw = look_yaw(hero, cam_pos, frame=n)
+    ground_motion(hero, F, [L], start_at=(-1.35, -2.85), rot_z=150.0,
+                  extra=turn_head(yaw, 10, 30, w_head=1.0, w_neck=0.45))
+    hero.face(1, **dict(CREEPY, mouthSmileLeft=0.8, mouthSmileRight=0.8, eyeWideLeft=0.6, eyeWideRight=0.6))
+    hero.eyes_at(empty('hero_look', cam_pos))
+    door_c = Vector((-1.05, -2.0, 0.98))
+    cam = camera(cam_pos, door_c, lens=24, fstop=2.8)
+    cam_keys(cam, [(1, cam_pos, door_c, None), (n, cam_pos + Vector((0.0, 0.02, 0.0)), door_c + Vector((0.15, 0.25, 0.0)), None)])
+    focus_keys(cam, [(f, (hero.eyes_point(frame=f) - cam_pos).length) for f in (1, 16, 31, n)])
+    lib.handheld(cam, seed=22, strength=0.002, rot_strength=0.0015)
+    nursery_fill('face_fill', (0.1, -1.1, 1.75), door_c + Vector((0, 0.6, 0.35)), 22, size=0.8)
+    lib.compositor_bloom(sc, threshold=0.85, mix=-0.7)
+    sc.view_settings.exposure = 0.25
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot14():
+    """'climb into the crib' - from the nightstand at its foot he high-steps over the end rail, into the crib."""
+    sc = open_nursery('14')
+    n = SHOTS['14'][1]
+    F = (1, n + 6)
+    frames = list(range(F[0], F[1] + 1))
+    hero = Char('hero', subdiv=1)
+    L = rt.Layer(clip('113_22'), start=48, speed=1.15)
+    ground_motion(hero, F, [L], rot_z=180.0)                # baseline: feet planted on z = 0
+    def ankle(side, f):
+        sc.frame_set(f)
+        return hero.arm.matrix_world @ hero.arm.pose.bones[f'foot.{side}'].head
+    A = {s: {f: ankle(s, f) for f in frames} for s in ('L', 'R')}
+    fpk = max(frames[:30], key=lambda f: A['L'][f].z)
+    shift = Vector((CRIB_C.x - A['L'][fpk].x, END_Y - A['L'][fpk].y, 0.0))
+    hero.arm.location += shift
+    for s in A:
+        for f in frames:
+            A[s][f] = A[s][f] + shift
+    floor_ank = min(min(A[s][f].z for f in frames) for s in A)
+    def air(s, near):
+        up = [f for f in frames if A[s][f].z > floor_ank + 0.03]
+        a = b = near
+        while a - 1 in up:
+            a -= 1
+        while b + 1 in up:
+            b += 1
+        return a, b
+    aL, bL = air('L', fpk)
+    fpr = max([f for f in frames if f > bL], key=lambda f: A['R'][f].z)
+    aR, bR = air('R', fpr)
+    print(f'STEPS14 L air {aL}-{bL} peak {fpk} | R air {aR}-{bR} peak {fpr}')
+    surf = lambda f, a, b: STAND_TOP + (MATTRESS - STAND_TOP) * smooth01(f, a, b)
+    for s, (a, b, pk) in (('L', (aL, bL, fpk)), ('R', (aR, bR, fpr))):
+        need = RAIL + 0.04 + floor_ank
+        lift = max(0.0, need - (surf(pk, a, b) + A[s][pk].z)) + 0.02
+        path = {f: A[s][f] + Vector((0, 0, surf(f, a, b) + (lift * math.sin(math.pi * (f - a) / max(1, b - a)) ** 2
+                                                          if a <= f <= b else 0.0))) for f in frames}
+        foot_ik(hero, s, frames, path)
+    z0 = hero.arm.location.z
+    for f in frames:
+        hero.arm.location.z = z0 + STAND_TOP + (MATTRESS - STAND_TOP) * smooth01(f, bL - 4, bL + 6)
+        hero.arm.keyframe_insert('location', index=2, frame=f)
+    # hands on the end rail for balance, let go as he steps in
+    for side, dx in (('L', -0.22), ('R', 0.22)):
+        t = ik_hand(hero, side, (CRIB_C.x + dx, END_Y - 0.02, RAIL + 0.05))
+        c = hero.arm.pose.bones[f'lowerarm02.{side}'].constraints[-1]
+        for f, v in ((1, 1.0), (bL - 3, 1.0), (bL + 5, 0.0)):
+            c.influence = v
+            c.keyframe_insert('influence', frame=f)
+    hero.face(1, **dict(CREEPY, mouthSmileLeft=0.9, mouthSmileRight=0.9, eyeWideLeft=0.5, eyeWideRight=0.5))
+    cam_pos = Vector((0.52, 0.95, 1.55))          # under the mobile, off its line
+    tgt = Vector((1.63, -0.52, 1.0))
+    cam = camera(cam_pos, tgt, lens=25, fstop=4.0)
+    cam_keys(cam, [(1, cam_pos, tgt, None), (n, cam_pos + Vector((0.03, -0.06, -0.02)), tgt + Vector((0, 0.2, -0.05)), None)])
+    focus_keys(cam, [(f, (hero.eyes_point(frame=f) - cam_pos).length) for f in (1, n)])
+    lib.handheld(cam, seed=23, strength=0.002, rot_strength=0.0015)
+    nursery_fill('face_fill', (0.9, 0.6, 1.9), Vector((1.63, -0.7, 1.5)), 18, size=0.7)
+    lib.compositor_bloom(sc, threshold=0.85, mix=-0.7)
+    sc.view_settings.exposure = 0.25
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def tantrum_extras(seed=5, period=8.0):
+    """On his back, legs up: kicking legs, fists beating the mattress, head thrown back."""
+    ex = {}
+    for side, ph in (('L', 0.0), ('R', math.pi)):
+        osc = lambda f, ph=ph, k=1.0: math.sin(2 * math.pi * f / period + ph)
+        ex = limb_rot(leg_bones(side), (1, 0, 0), lambda f, o=osc: -8.0 + 10.0 * o(f), ex)
+        ex = limb_rot(leg_bones(side, ('lowerleg', 'foot', 'toe')), (1, 0, 0),
+                      lambda f, o=osc: -25.0 - 22.0 * o(f), ex)
+        ex = limb_rot(arm_bones(side), (1, 0, 0), lambda f, o=osc: -55.0 - 35.0 * o(f + 2), ex)
+        ex = limb_rot(arm_bones(side, ('lowerarm', 'wrist')), (1, 0, 0), lambda f, o=osc: -25.0, ex)
+    return ex
+
+
+def shot15():
+    """'and cry' - through the bars: on his back in the crib, legs kicking, fists pounding, wailing."""
+    sc = open_nursery('15')
+    n = SHOTS['15'][1]
+    F = (1, n + 6)
+    hero = Char('hero', subdiv=1)
+    ex = tantrum_extras()
+    ex['head'] = combine(ex.get('head'), axis_rot((1, 0, 0), lambda f: -6.0 + 5.0 * math.sin(f * 0.9)),
+                         axis_rot((0, 0, 1), lambda f: 9.0 * math.sin(f * 0.45)))
+    hero.place((0, 0, 0), 0.0)
+    hero.motion(F, [rt.Layer(clip('114_05'), start=16, hold=True, lock_xy=True)], extra=ex, fingers='fist', ground=False)
+    lay_in_crib(hero, Matrix.Rotation(math.radians(-90), 3, 'X'), (CRIB_C.x, CRIB_C.y + 0.08))
+    scream_keys(hero, 1, n + 6, seed=15, period=(9, 14))
+    eyes, fwd, up = face_frame(hero, 1)
+    # overhead, inside the rails: the wailing face at the top of frame, fists and knees flailing below
+    cam_pos = Vector((CRIB_C.x - 0.03, eyes.y - 0.12, eyes.z + 0.62))
+    tgt = Vector((CRIB_C.x - 0.03, eyes.y - 0.06, eyes.z - 0.2))
+    cam = camera(cam_pos, tgt, lens=22, fstop=2.8)
+    cam_keys(cam, [(1, cam_pos, tgt, None), (n, cam_pos + Vector((0.0, 0.02, -0.06)), tgt, None)])
+    focus_keys(cam, [(1, (eyes - cam_pos).length), (n, (eyes - cam_pos).length - 0.06)])
+    lib.handheld(cam, seed=24, strength=0.003, rot_strength=0.002, scale=14)
+    nursery_fill('face_key', eyes + Vector((-0.45, 0.25, 0.7)), eyes, 14, size=0.5)
+    light('AREA', 'warm_rim', eyes + Vector((0.45, 0.45, 0.35)), 5, kelvin(2800), size=0.3, target=eyes)
+    lib.compositor_bloom(sc, threshold=0.85, mix=-0.7)
+    sc.view_settings.exposure = 0.2
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def shot16():
+    """'until they' - the door bursts open on a blaze of hall light: two exhausted zombies in pyjama-hour daze."""
+    sc = open_nursery('16', hall=420.0)
+    n = SHOTS['16'][1]
+    F = (1, n + 6)
+    door_keys([(1, 0), (2, 0), (5, 98), (7, 90), (9, 95), (12, 92), (n + 6, 92)])
+    mom = Char('mom', subdiv=1)
+    ground_motion(mom, F, [rt.Layer(clip('07_04'), start=30, speed=0.8)], start_at=(-0.98, -2.72), rot_z=180.0)
+    dad = Char('dad', subdiv=1)
+    ground_motion(dad, F, [rt.Layer(clip('141_13'), start=18, lock_xy=True)], start_at=(-1.36, -3.05), rot_z=185.0)
+    mom.face(1, **TIRED)
+    mom.face(n, **dict(TIRED, eyeBlinkLeft=0.55, eyeBlinkRight=0.55))
+    dad.face_seq([(1, dict(TIRED, jawOpen=0.2)), (8, dict(TIRED, jawOpen=0.85, eyeBlinkLeft=0.9, eyeBlinkRight=0.9,
+                                                        mouthFunnel=0.3)),
+                  (n + 6, dict(TIRED, jawOpen=0.9, eyeBlinkLeft=1.0, eyeBlinkRight=1.0, mouthFunnel=0.35))])
+    cam_pos = Vector((-0.94, -0.25, 1.05))
+    door_c = Vector((-1.1, -2.0, 1.30))
+    cam = camera(cam_pos, door_c, lens=30, fstop=3.2)
+    cam_keys(cam, [(1, cam_pos, door_c, None), (n, cam_pos + Vector((0.0, -0.06, 0.0)), door_c + Vector((0.03, 0.0, 0.0)), None)])
+    focus_keys(cam, [(f, (mom.eyes_point(frame=f) - cam_pos).length) for f in (1, n)])
+    lib.handheld(cam, seed=25, strength=0.003, rot_strength=0.002)
+    nursery_fill('face_fill', (-0.55, -1.0, 1.8), door_c + Vector((0, -0.4, 0.25)), 26, size=0.9)
+    lib.compositor_bloom(sc, threshold=0.8, mix=-0.55)
+    sc.view_settings.exposure = 0.2
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
+def fetal_extras():
+    curl = (('spine01', 6), ('spine02', 10), ('spine03', 14), ('spine04', 16), ('spine05', 16), ('neck01', 12),
+            ('neck02', 8), ('neck03', 4), ('head', 0))
+    ex = {b: axis_rot((1, 0, 0), lambda f, w=w: w) for b, w in curl}
+    breathe = lambda f: 1.4 * math.sin(2 * math.pi * f / 75.0)
+    ex['spine05'] = combine(ex['spine05'], axis_rot((1, 0, 0), breathe))
+    for side in ('L', 'R'):
+        ex = limb_rot(leg_bones(side), (1, 0, 0), lambda f: -28.0, ex)
+        ex = limb_rot(leg_bones(side, ('lowerleg', 'foot', 'toe')), (1, 0, 0), lambda f: 32.0, ex)
+    ex = limb_rot(arm_bones('R'), (1, 0, 0), lambda f: -75.0, ex)
+    return ex
+
+
+def shot17():
+    """'rock me to sleep' - mom rocks the crib, dad dozes on his feet; he sleeps curled up, sucking his thumb."""
+    sc = open_nursery('17')
+    n = SHOTS['17'][1]
+    F = (1, n + 6)
+    crib = bpy.data.objects['crib']
+    crib.rotation_mode = 'XYZ'
+    rock = lambda f: 1.6 * math.sin(2 * math.pi * (f - 1) / 44.0)
+    for f in range(F[0] - 8, F[1] + 4, 2):
+        crib.rotation_euler.y = math.radians(rock(f))
+        crib.keyframe_insert('rotation_euler', index=1, frame=f)
+    sc.frame_set(1)
+    hero = Char('hero', subdiv=1)
+    hero.place((0, 0, 0), 0.0)
+    # head turned to his left = face tipped up toward the camera above the rail (he lies on his right side)
+    hero.motion(F, [rt.Layer(clip('114_05'), start=16, hold=True, lock_xy=True)],
+                extra=turn_head(40.0, 1, 2, start=40.0, w_head=0.6, w_neck=0.4, extra=fetal_extras()),
+                fingers={'L': 'thumbsuck', 'R': 'relaxed'}, ground=False)
+    R = Matrix.Rotation(math.radians(-90), 3, 'Y') @ Matrix.Rotation(math.radians(-90), 3, 'X')
+    lay_in_crib(hero, R, (CRIB_C.x + 0.04, CRIB_C.y + 0.12))
+    hero.face(1, **ASLEEP)
+    eyes, fwd, up = face_frame(hero, 1)
+    mouth = eyes + fwd * 0.03 - up * 0.075
+    side = fwd.cross(up).normalized()
+    t = ik_hand(hero, 'L', mouth + fwd * 0.05 - up * 0.07 + side * 0.02)
+    # walk the wrist target until the thumb tip actually reaches his lips (IK solves the wrist, not the thumb)
+    want = mouth + fwd * 0.004
+    for _ in range(6):
+        sc.frame_set(1)
+        tip = hero.arm.matrix_world @ hero.arm.pose.bones['finger1-3.L'].tail
+        t.location += (want - tip) * 0.9
+    sc.frame_set(1)
+    tip = hero.arm.matrix_world @ hero.arm.pose.bones['finger1-3.L'].tail
+    print(f'THUMB residual {(want - tip).length * 100:.1f} cm')
+    lib.parent_keep(t, crib)
+    lib.parent_keep(hero.arm, crib)
+    # mom rocks the crib from the room side; dad dozes standing at the head end
+    mom = Char('mom', subdiv=1)
+    sway = {b: axis_rot((1, 0, 0), lambda f, w=w: 3.0 + w * rock(f)) for b, w in (('spine02', 1.2), ('spine04', 1.5))}
+    ground_motion(mom, F, [rt.Layer(clip('142_15'), start=30, hold=True, lock_xy=True)], start_at=(0.92, -0.40),
+                  rot_z=90.0, extra=sway)
+    for s, dy in (('L', 0.20), ('R', -0.20)):
+        tm = ik_hand(mom, s, (SIDE_X - 0.02, -0.40 + dy, RAIL + 0.04))
+        lib.parent_keep(tm, crib)
+    mom.face(1, **dict(TIRED, eyeBlinkLeft=0.75, eyeBlinkRight=0.75, mouthSmileLeft=0.2, mouthSmileRight=0.2,
+                       mouthFrownLeft=0.0, mouthFrownRight=0.0))
+    dad = Char('dad', subdiv=1)
+    nod = lambda f: ramp(f, 1, 34, 6.0, 30.0) if f < 36 else ramp(f, 36, 41, 30.0, 4.0)
+    ground_motion(dad, F, [rt.Layer(clip('142_15'), start=30, hold=True, lock_xy=True)], start_at=(1.62, 1.30),
+                  rot_z=0.0, extra={'head': axis_rot((1, 0, 0), nod),
+                                    'neck02': axis_rot((1, 0, 0), lambda f: nod(f) * 0.5)})
+    dad.face(1, **dict(TIRED, eyeBlinkLeft=1.0, eyeBlinkRight=1.0, jawOpen=0.25))
+    dad.face(37, **dict(TIRED, eyeBlinkLeft=0.5, eyeBlinkRight=0.5, jawOpen=0.05, browInnerUp=0.8))
+    dad.face(44, **dict(TIRED, eyeBlinkLeft=1.0, eyeBlinkRight=1.0, jawOpen=0.2))
+    # wide on the three of them, then a push over the rail onto his sleeping face
+    c0, t0 = Vector((-0.50, 0.30, 1.92)), Vector((1.45, 0.28, 0.72))
+    c1, t1 = eyes + Vector((-0.62, 0.12, 1.58)), eyes + Vector((0.0, -0.02, 0.0))   # steep enough to clear the rail
+    dc = c1 - c0
+    cam = camera(c0, t0, lens=22, fstop=3.5)
+    cam_keys(cam, [(1, c0, t0, 22), (8, c0 + dc * 0.02, t0, 22), (n, c1, t1, 50)])
+    focus_keys(cam, [(1, (eyes - c0).length), (n, (eyes - c0 - dc).length)])
+    lib.handheld(cam, seed=26, strength=0.0015, rot_strength=0.001)
+    light('AREA', 'warm_key', eyes + Vector((-0.6, -0.5, 0.8)), 10, kelvin(2900), size=0.6, target=eyes)
+    lib.compositor_bloom(sc, threshold=0.85, mix=-0.7)
+    sc.view_settings.exposure = 0.2
+    sc.frame_start, sc.frame_end = 1, n
+    return sc
+
+
 # ---------------------------------------------------------------- main
 def main():
     a = sys.argv[sys.argv.index('--') + 1:]

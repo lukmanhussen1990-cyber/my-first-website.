@@ -378,11 +378,11 @@ def nursery(save=True):
     # furniture and toys
     lib.objv(DRESSER_UID, 'dresser', loc=(R['x0'] + 0.28, 0.9, 0), rot=(0, 0, 90), size=0.97, size_axis=0, col=col)
     lib.ph_model('Rockingchair_01', 'rocking_chair', loc=(-1.0, 1.25, 0), rot=(0, 0, 210), col=col)
-    lib.ph_model('side_table_01', 'side_table', loc=(-0.15, 1.55, 0), rot=(0, 0, 10), col=col)
+    lib.ph_model('side_table_01', 'side_table', loc=(W['x'] - 0.28, 1.66, 0), rot=(0, 0, 4), col=col)
     st = bpy.data.objects['side_table']
     bpy.context.view_layer.update()
     lo, hi = lib.bbox([o for o in st.children_recursive if o.type == 'MESH'])
-    r, objs = lib.ph_model('alarm_clock_01', 'alarm_clock', loc=(-0.12, 1.45, hi.z), scale=1.25, col=col)
+    r, objs = lib.ph_model('alarm_clock_01', 'alarm_clock', loc=(W['x'] - 0.30, 1.56, hi.z), scale=1.25, col=col)
     set_clock(objs, 3, 0, 10)
     r.rotation_euler.z = math.radians(-20)
     lib.ph_model('side_table_01', 'nightstand', loc=(CRIB[0], CRIB[1] - 1.1, 0), rot=(0, 0, 180), col=col)

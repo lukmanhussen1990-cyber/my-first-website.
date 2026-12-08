@@ -577,6 +577,7 @@ def empty(name, loc, size=0.05):
 
 
 def parent_keep(child, parent, bone=None):
+    bpy.context.view_layer.update()          # a new object's matrix_world is stale until the depsgraph runs
     mw = child.matrix_world.copy()
     child.parent = parent
     if bone:
