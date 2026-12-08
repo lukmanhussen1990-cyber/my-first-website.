@@ -8,6 +8,7 @@ Everything is built in Blender **from Python code**: characters, sets, lighting,
 | 1 | Opportunity Cost | `episodes/ep1/little_johnny_ep1.mp4` |
 | 2 | Scarcity | `episodes/ep2/little_johnny_ep2.mp4` |
 | 3 | Supply & Demand | `episodes/ep3/little_johnny_ep3.mp4` |
+| 4 | Factors of Production | `episodes/ep4/little_johnny_ep4.mp4` |
 
 ## What's here
 | Path | What it is |
@@ -16,8 +17,9 @@ Everything is built in Blender **from Python code**: characters, sets, lighting,
 | `sets.py` | **Mom**, props (bill, milk carton, slipper, signpost, chalkboard…) and Ep. 1 sets |
 | `sets_ep2.py` | **Bob**, dog breeds, Stenley cup, store, factory, alley, bathroom (Ep. 2) |
 | `sets_ep3.py` | Lemonade stand, heatwave sun, thermometer, melted dogs, $-eyes, lemonade mountain (Ep. 3) |
-| `shots.py` / `shots_ep2.py` / `shots_ep3.py` | One function per shot: set, camera, characters, per-frame animation |
-| `edit_ep1.py` / `edit_ep2.py` / `edit_ep3.py` | The editor: paces narration, mixes music/SFX (Ep. 3+: effects never overlap voices), captions, zooms/shakes, encodes MP4 |
+| `sets_ep4.py` | **Mr. Dime** (teacher) + janitor, school, schoolyard, cafeteria, bus, oven, computer, desks (Ep. 4) |
+| `shots.py`, `shots_ep2.py` … `shots_ep4.py` | One function per shot: set, camera, characters, per-frame animation |
+| `edit_ep1.py` … `edit_ep4.py` | The editor: paces narration, mixes music/SFX (Ep. 3+: effects never overlap voices), captions, zooms/shakes, encodes MP4 |
 | `curriculum.md` | Flexible micro → macro topic menu with story seeds |
 | `models/*.blend` | Character sheet (open in Blender 5.3+) |
 | `scenes/ep*/<shot>.blend` | Every shot as a Blender scene, ready to open, tweak and render |

@@ -8,6 +8,7 @@ Videos never announce the next episode.
 1. **Opportunity cost**: the next best thing you give up (milkshake vs. milk)
 2. **Scarcity**: limited resources, unlimited wants (the Stenley cup)
 3. **Supply & demand**: shortage, price, equilibrium, surplus (the lemonade stand)
+4. **Factors of production**: land, labor, capital, entrepreneur (Mr. Dime at school)
 
 ## Micro: individual choices and markets
 | Topic | Story seed |

@@ -589,7 +589,7 @@ BANNER = None
 
 
 BOARD = json.load(open(os.path.join(ROOT, "data", "ep4_board.json")))
-BX0, BX1 = 0.36 * W, 0.93 * W                            # 2x2 grid on the board, clear of Mr. Dime
+BX0, BX1 = 0.34 * W, min(0.96, BOARD["x1"] - 0.03) * W                            # 2x2 grid on the board, clear of Mr. Dime
 BY0, BY1 = (BOARD["y0"] + 0.075) * H, (BOARD["y1"] - 0.03) * H
 FACTORS = [("LAND", "nature", "land"), ("LABOR", "human effort", "labor"), ("CAPITAL", "man-made tools", "capital"),
            ("ENTREPRENEUR", "the idea person", "entrepreneur")]
@@ -608,8 +608,17 @@ def draw_boxes(canvas, t):
         d.rounded_rectangle((x0, y0, x1, y1), radius=int(14 * K), outline=(245, 245, 240, 200), width=int(4 * K))
         if t >= FILL_T[name]:
             sc = pop(t - FILL_T[name])
-            f1 = ImageFont.truetype(FONT, int((44 if name != "ENTREPRENEUR" else 34) * K * sc))
-            f2 = ImageFont.truetype(FONT, int(26 * K * sc))
+            maxw = (x1 - x0) - 20 * K
+
+            def fitfont(txt, size):
+                while size > 10:
+                    f = ImageFont.truetype(FONT, int(size * K * sc))
+                    if d.textbbox((0, 0), txt, font=f)[2] <= maxw:
+                        return f
+                    size -= 2
+                return ImageFont.truetype(FONT, int(10 * K))
+            f1 = fitfont(name, 56)
+            f2 = fitfont(desc, 34)
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             tb = d.textbbox((0, 0), name, font=f1)
             d.text((cx - (tb[2] - tb[0]) / 2, cy - (tb[3] - tb[1]) - 6 * K - tb[1]), name, font=f1, fill=COL[name])

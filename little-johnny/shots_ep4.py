@@ -79,7 +79,7 @@ def _teacher_scene():
 
 def ep4_teacher():
     _teacher_scene()
-    cam_at((0.2, -5.6, 2.05), (0.2, 0.5, 2.55), lens=31)
+    cam_at((0.0, -4.45, 2.2), (0.0, 0.5, 2.62), lens=28)
     save_data("ep4_board", board_rect())
     return 1, lambda i: None
 
