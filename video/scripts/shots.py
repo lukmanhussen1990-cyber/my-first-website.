@@ -684,11 +684,17 @@ def stroller_for(ch, F, ahead=0.80, z=0.0, smooth=12, hands=True, still=False):
         pos.append(hip.copy())
         fwd.append(fw.normalized())
     def avg(seq, i):
-        a, b = max(0, i - smooth), min(len(seq), i + smooth + 1)
-        v = Vector((0, 0, 0))
-        for x in seq[a:b]:
-            v += x
-        return v / (b - a)
+        # centred window; odd reflection at the ends keeps a straight walk straight, so the stroller
+        # neither leads nor lags the hips near the first/last frame (a one-sided window did, by ~15 cm)
+        v, last = Vector((0, 0, 0)), len(seq) - 1
+        for j in range(i - smooth, i + smooth + 1):
+            if j < 0:
+                v += 2 * seq[0] - seq[min(last, -j)]
+            elif j > last:
+                v += 2 * seq[last] - seq[max(0, 2 * last - j)]
+            else:
+                v += seq[j]
+        return v / (2 * smooth + 1)
     r.rotation_mode = 'XYZ'
     for i, f in enumerate(frames):
         p = avg(pos, i) if not still else pos[0]
@@ -911,10 +917,13 @@ def shot08():
     for st in ('L0', 'L0w'):
         sets.cut_seat(st, back=0.62, front=0.40, half_w=0.30, z1=2.6)
     hero = hero_on_bus(F, lean=1.0, sub=1)
-    frozen = dict(SMILE_STIFF, mouthSmileLeft=0.95, mouthSmileRight=0.95)
+    # wide, unblinking eyes: the whites have to show or the twitch does not read (they went black in B&W)
+    frozen = dict(SMILE_STIFF, mouthSmileLeft=0.95, mouthSmileRight=0.95, eyeWideLeft=0.85, eyeWideRight=0.85,
+                  cheekSquintLeft=0.2, cheekSquintRight=0.2)
     hero.face_seq([(1, frozen), (9, frozen),
-                   (11, dict(frozen, eyeSquintLeft=0.55, cheekSquintLeft=0.6)), (13, frozen),
-                   (16, dict(frozen, eyeSquintLeft=0.6, cheekSquintLeft=0.65, mouthSmileLeft=0.75)), (18, frozen),
+                   (11, dict(frozen, eyeSquintLeft=0.55, cheekSquintLeft=0.6, eyeWideLeft=0.2)), (13, frozen),
+                   (16, dict(frozen, eyeSquintLeft=0.6, cheekSquintLeft=0.65, eyeWideLeft=0.15, mouthSmileLeft=0.75)),
+                   (18, frozen),
                    (22, dict(frozen, mouthSmileLeft=0.7, mouthSmileRight=0.65)),
                    (30, dict(SMILE_STIFF, mouthSmileLeft=0.0, mouthSmileRight=0.0, mouthStretchLeft=0.05,
                              mouthStretchRight=0.05, cheekSquintLeft=0.0, cheekSquintRight=0.0, eyeWideLeft=0.15,
@@ -936,6 +945,8 @@ def shot08():
     cam.data.dof.keyframe_insert('focus_distance', frame=n)
     lib.handheld(cam, seed=6, strength=0.0012, rot_strength=0.0012)
     hero_closeup_lights(sc, eye, key=10, rim=22, fill=6)
+    # eye light: a small soft source just above the lens fills the sockets and puts catchlights in the eyes
+    light('AREA', 'eye_light', eyes + Vector((0.0, 0.42, 0.05)), 0.45, kelvin(5200), size=0.12, target=eyes)
     # streetlights passing outside the window: a hard light sweeping front-to-back across his face
     for i, f0 in enumerate((-6, 12, 30)):
         sl = light('SPOT', f'street_{i}', (-1.05, -2.6, 2.5), 0, kelvin(4200), size=0.05, spot_deg=60, blend=0.4,
@@ -1029,7 +1040,7 @@ def shot11():
     Z = sets.WALK_Z
     dad = Char('dad', subdiv=0)
     ground_motion(dad, F, [rt.Layer(clip('07_04'), start=10)], start_at=(4.0, 9.4), z=Z, rot_z=180)
-    stroller_for(dad, F, z=Z)
+    stroller_for(dad, F, z=Z, ahead=0.76)
     mom = Char('mom', subdiv=0)
     ground_motion(mom, F, [rt.Layer(clip('08_04'), start=30)], start_at=(3.45, 10.0), z=Z, rot_z=180)
     hero = Char('hero', subdiv=0)

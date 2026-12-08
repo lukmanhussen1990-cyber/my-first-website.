@@ -458,6 +458,11 @@ def simple_mat(name, color, rough=0.5, metal=0.0, alpha=1.0, transmission=0.0, i
 
 
 # ---------------------------------------------------------------- characters
+EYE_COLORS = {'hero': (0.33, 0.42, 0.50), 'mom': (0.30, 0.22, 0.12), 'dad': (0.25, 0.17, 0.10),
+              'baby': (0.30, 0.40, 0.55), 'p1': (0.15, 0.09, 0.05), 'p2': (0.12, 0.08, 0.05),
+              'p3': (0.35, 0.40, 0.42), 'p4': (0.3, 0.3, 0.3), 'p5': (0.12, 0.08, 0.05)}   # from chars.py
+
+
 class Char:
     def __init__(self, name, subdiv=None, tag=None):
         sc = bpy.context.scene
@@ -476,6 +481,34 @@ class Char:
         if subdiv is not None:
             self.subdiv(subdiv)
         self._face_keys = {}
+        self.fix_eyes()
+
+    def fix_eyes(self):
+        """The eyes' clear outer layer is glass; with refractive caustics off (render speed) no light
+        reaches the iris and sclera behind it, so every eye rendered as a black ball. Let shadow rays
+        pass the eye (Light Path > Is Shadow Ray > Transparent): the eye is lit, the glass still shows."""
+        for o in self.meshes:
+            for slot in o.material_slots:
+                m = slot.material
+                if not (m and m.use_nodes) or m.get('eye_fixed'):
+                    continue
+                nt = m.node_tree
+                grp = [n for n in nt.nodes if n.type == 'GROUP' and n.node_tree and 'IrisMinorColor' in n.inputs]
+                out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL']
+                if not grp or not out:
+                    continue
+                c = EYE_COLORS.get(self.name)          # chars.py meant to set these but missed the 'high-poly' eyes
+                if c:
+                    grp[0].inputs['IrisMinorColor'].default_value = (*c, 1)
+                    grp[0].inputs['IrisMajorColor'].default_value = (c[0] * 0.6, c[1] * 0.6, c[2] * 0.6, 1)
+                lp = nt.nodes.new('ShaderNodeLightPath')
+                tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+                mix = nt.nodes.new('ShaderNodeMixShader')
+                nt.links.new(lp.outputs['Is Shadow Ray'], mix.inputs['Fac'])
+                nt.links.new(grp[0].outputs[0], mix.inputs[1])
+                nt.links.new(tr.outputs[0], mix.inputs[2])
+                nt.links.new(mix.outputs[0], out[0].inputs['Surface'])
+                m['eye_fixed'] = 1
 
     def subdiv(self, level):
         for o in self.meshes:
