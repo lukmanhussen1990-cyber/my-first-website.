@@ -4,14 +4,14 @@ from lib import *
 
 
 # ---------------------------------------------------------------- Mom
-def make_mom(loc=(0, 0, 0), rot_z=0.0, ol=0.012, silhouette=False, slipper=False):
+def make_mom(loc=(0, 0, 0), rot_z=0.0, ol=0.012, silhouette=False, slipper=False, dress_col="#E0607E", hairnet=False):
     SIL = mat("M_sil", "#140A10", 0.7)
 
     def m(name, *a, **k):
         return SIL if silhouette else mat(name, *a, **k)
 
     skin = m("M_skin", "#E5AD7C", 0.55, sss=0.15)
-    dress = m("M_dress", "#E0607E", 0.6)
+    dress = m(f"M_dress_{dress_col}", dress_col, 0.6)
     apron = m("M_apron", "#FFFFFF", 0.6)
     hair = m("M_hair", "#3B2416", 0.5)
     curler = m("M_curler", "#FF8FC7", 0.3, coat=0.5)
@@ -88,6 +88,10 @@ def make_mom(loc=(0, 0, 0), rot_z=0.0, ol=0.012, silhouette=False, slipper=False
     sphere("M_bun", 0.24, material=hair, parent=head, loc=(0, 0.12, 0.55), outline=ol)
     for i, (x, z) in enumerate([(-0.24, 0.36), (0, 0.42), (0.24, 0.36)]):
         cyl(f"M_curl{i}", 0.055, 0.16, material=curler, parent=head, loc=(x, -0.22, z), rot=(0, math.radians(90), 0), outline=0.008)
+    if hairnet:
+        net = sphere("M_hairnet", 0.5, material=mat("M_netM", "#F4F4F4", 0.5), parent=head, loc=(0, 0.07, 0.12), scale=(1.02, 1, 0.95),
+                     seg=16, rings=10)
+        net.modifiers.new("wire", "WIREFRAME").thickness = 0.01
     set_mouth(mouths, "smile")
     M = dict(root=root, body=body, neck=neck, head=head, arms=arms, legs=legs, eyes=eyes, brows=brows, mouths=mouths)
     if slipper:
