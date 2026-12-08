@@ -85,9 +85,9 @@ def bw_curve(shot, n, wip=False):
                         for f in pick])
     p5, p50, p95 = np.percentile(y, [5, 50, 95])
     mean = y.mean()
-    o5 = float(np.clip(p5, 26, 34))                  # lifted, never crushed, never milky
+    o5 = float(np.clip(p5, 24, 34))                  # lifted, never crushed, never milky
     o95 = float(min(p95, 212))                       # flatter: highlights come down
-    target = float(np.clip(mean, 80, 108))
+    target = float(np.clip(mean, 40, 108))           # reference B&W means run 36-99: a night shot stays dark
     o50 = p50 + (target - mean)
     for _ in range(6):                               # nudge the mid point until the mean lands
         o50 = float(np.clip(o50, o5 + 8, o95 - 8))
