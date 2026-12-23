@@ -255,8 +255,12 @@ whole = lambda lo, hi, default: {"type": "int", "range": [lo, hi], "default": de
 flag = {"type": "bool", "default": False, "client_sync": True}
 
 
-def effect(name, properties=None, size=(0.2, 0.2), physics=None, more=None):
-    """An entity that is only a picture: nothing can hurt, push or keep it."""
+def effect(name, properties=None, size=(0.2, 0.2), physics=None, more=None, far=None):
+    """An entity that is only a picture: nothing can hurt, push or keep it.
+    "far": size of the box for shapes that are seen from a long way off. The box that a finger can hit is moved away."""
+    if far:
+        size = far
+        more = {**(more or {}), "minecraft:custom_hit_test": {"hitboxes": [{"width": 0.0, "height": 0.0, "pivot": [0, 200, 0]}]}}
     entity(name, {
         "minecraft:type_family": {"family": ["rdp_effect"]},
         "minecraft:collision_box": {"width": size[0], "height": size[1]},
@@ -285,13 +289,13 @@ def entities():
     effect("lava_bomb", {"size": num(0.4, 3, 1)}, (0.5, 0.5), {}, {"minecraft:projectile": {"on_hit": {}, "power": 1.0, "gravity": 0.045, "uncertainty_base": 0, "anchor": 0, "offset": [0, 0, 0], "inertia": 0.995, "liquid_inertia": 0.7, "should_bounce": False}})
     effect("hailstone", {"size": num(0.3, 2, 1)}, (0.25, 0.25), {}, {"minecraft:projectile": {"on_hit": {}, "power": 1.0, "gravity": 0.06, "uncertainty_base": 0, "anchor": 0, "offset": [0, 0, 0], "inertia": 0.99, "liquid_inertia": 0.7}})
     # Big see-through shapes
-    effect("tornado", {"power": whole(1, 5, 3), "down": num(0, 1, 0), "tint": whole(0, 5, 0)})
-    effect("wave", {"height": num(1, 14, 5), "rise": num(0, 1, 0), "wide": num(8, 60, 48)})
-    effect("ash_column", {"power": whole(1, 5, 3), "rise": num(0, 1, 0)})
-    effect("dust_wall", {"power": whole(1, 5, 3), "rise": num(0, 1, 0)})
-    effect("fire_cloud", {"size": num(0.3, 3, 1), "fade": num(0, 1, 0)})
-    effect("meteor", {"size": num(0.4, 5, 1), "glow": num(0, 1, 1)})
-    effect("bolt", {"shape": whole(0, 3, 0), "tall": num(0.3, 3, 1)})
+    effect("tornado", {"power": whole(1, 5, 3), "down": num(0, 1, 0), "tint": whole(0, 5, 0)}, far=(4, 12))
+    effect("wave", {"height": num(1, 14, 5), "rise": num(0, 1, 0), "wide": num(8, 60, 48)}, far=(4, 6))
+    effect("ash_column", {"power": whole(1, 5, 3), "rise": num(0, 1, 0)}, far=(4, 12))
+    effect("dust_wall", {"power": whole(1, 5, 3), "rise": num(0, 1, 0)}, far=(4, 8))
+    effect("fire_cloud", {"size": num(0.3, 3, 1), "fade": num(0, 1, 0)}, far=(3, 3))
+    effect("meteor", {"size": num(0.4, 5, 1), "glow": num(0, 1, 1)}, far=(3, 3))
+    effect("bolt", {"shape": whole(0, 3, 0), "tall": num(0.3, 3, 1)}, far=(1, 8))
     effect("mound", {"size": num(0.5, 2, 1)})
     # Answers which kind of land a place is
     lands = [("desert", ["desert", "mesa"]), ("cold", ["frozen", "cold", "ice"]), ("swamp", ["swamp", "mangrove_swamp"]), ("ocean", ["ocean"]), ("mountain", ["mountain", "mountains", "extreme_hills"]), ("forest", ["forest", "taiga", "jungle", "roofed"])]

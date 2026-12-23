@@ -1,4 +1,4 @@
-import { world, system, GameMode, ItemStack, BlockVolume } from "@minecraft/server";
+import { world, system, GameMode, ItemStack, BlockVolume, StructureSaveMode } from "@minecraft/server";
 const waiting = new Map();
 let serial = 0;
 system.afterEvents.scriptEventReceive.subscribe((e) => {
@@ -12,6 +12,12 @@ system.afterEvents.scriptEventReceive.subscribe((e) => {
   const o = JSON.parse(w.parts.join(""));
   o.e ? w.no(new Error("main pack: " + o.e)) : w.yes(o.v);
 }, { namespaces: ["rdpt"] });
+
+/** Blocks that a disaster can use or leave behind. */
+const KINDS = `stone dirt grass_block coarse_dirt mud sand gravel clay water flowing_water lava flowing_lava magma obsidian basalt blackstone tuff cobblestone fire snow_layer snow ice frosted_ice packed_ice powder_snow
+  oak_leaves spruce_leaves oak_log spruce_log oak_planks spruce_planks stone_bricks deepslate_bricks glass glass_pane wooden_door oak_fence torch wheat short_grass tall_grass poppy ladder chest barrel hay_block white_wool stone_brick_slab
+  iron_ore gold_ore lapis_ore emerald_ore diamond_ore raw_iron_block coal_ore deepslate bedrock iron_block sandstone lightning_rod copper_ore redstone_ore`.split(/\s+/).map((n) => "minecraft:" + n)
+  .concat("nest_flesh egg_cluster slime_threads ash_layer sand_layer charred_log scorched_earth cracked_ground wet_sand seaweed hot_meteorite meteorite lava_crust wildfire".split(" ").map((n) => "rdp:" + n));
 
 export class T {
   constructor(test, name, plan, say) { this.test = test; this.name = name; this.plan = plan; this.args = plan.args; this.say = say; this.players = []; this.dim = world.getDimension("overworld"); }
@@ -84,6 +90,50 @@ export class T {
       if (q && q.typeId !== "minecraft:air") out.set(`${x},${y},${z}`, q.typeId + JSON.stringify({ ...q.permutation.getAllStates(), update_bit: undefined }));
       if (++n % 3000 === 0) await this.wait(1);
     }
+    return out;
+  }
+  /** Keeps a copy of a box in memory and puts it back on itself once, so that later comparisons are exact. */
+  async snap(name, a, b) {
+    const m = world.structureManager, list = [];
+    for (let x = a.x; x <= b.x; x += 64) for (let z = a.z; z <= b.z; z += 64) {
+      const from = { x, y: a.y, z }, to = { x: Math.min(b.x, x + 63), y: b.y, z: Math.min(b.z, z + 63) }, id = `rdpt:${name}_${list.length}`;
+      if (m.get(id)) m.delete(id);
+      m.createFromWorld(id, this.dim, from, to, { includeEntities: false, includeBlocks: true, saveMode: StructureSaveMode.Memory });
+      m.place(id, this.dim, from, { includeEntities: false });
+      list.push({ id, from, to });
+      await this.wait(1);
+    }
+    return list;
+  }
+  /** Compares a copy with the land as it is now, block by block with all states, by the game itself. */
+  async same(list, up = 200) {
+    const bad = [];
+    let n = 0;
+    for (const { id, from, to } of list) {
+      const s = world.structureManager.get(id), high = { x: from.x, y: up, z: from.z };
+      world.structureManager.place(id, this.dim, high, { includeEntities: false });
+      for (let x = from.x; x <= to.x; x += 16) for (let z = from.z; z <= to.z; z += 16) {
+        const e = { x: Math.min(to.x, x + 15), z: Math.min(to.z, z + 15) };
+        let ok = 0;
+        try { ok = this.dim.runCommand(`testforblocks ${x} ${up} ${z} ${e.x} ${up + to.y - from.y} ${e.z} ${x} ${from.y} ${z} all`).successCount; } catch {}
+        if (ok) continue;
+        for (let i = x; i <= e.x; i++) for (let k = z; k <= e.z; k++) for (let y = from.y; y <= to.y; y++) {
+          const p = s.getBlockPermutation({ x: i - from.x, y: y - from.y, z: k - from.z }), q = this.dim.getBlock({ x: i, y, z: k });
+          const was = p ? p.type.id : "minecraft:air", is = q.typeId;
+          if (was === is && (!p || JSON.stringify({ ...p.getAllStates(), update_bit: 0 }) === JSON.stringify({ ...q.permutation.getAllStates(), update_bit: 0 }))) continue;
+          n++;
+          if (bad.length < 6) bad.push(`${i},${y},${k}: ${was} -> ${is}`);
+        }
+      }
+      for (let y = up; y <= up + to.y - from.y; y += 8) this.fill({ x: from.x, y, z: from.z }, { x: to.x, y: Math.min(up + to.y - from.y, y + 7), z: to.z }, "minecraft:air");
+      await this.wait(1);
+    }
+    return { n, some: bad };
+  }
+  /** How many blocks of each kind are in a box. */
+  sum(a, b) {
+    const out = {};
+    for (const id of KINDS) { const n = this.count([a, b], [id]); if (n) out[id.replace("minecraft:", "")] = n; }
     return out;
   }
   diff(a, b, show = 4) {

@@ -42,8 +42,8 @@
         ]
       },
       "minecraft:collision_box": {
-        "width": 0.2,
-        "height": 0.2
+        "width": 4,
+        "height": 6
       },
       "minecraft:health": {
         "value": 1,
@@ -71,6 +71,19 @@
         "breathes_air": true,
         "breathes_lava": true,
         "breathes_solids": true
+      },
+      "minecraft:custom_hit_test": {
+        "hitboxes": [
+          {
+            "width": 0.0,
+            "height": 0.0,
+            "pivot": [
+              0,
+              200,
+              0
+            ]
+          }
+        ]
       }
     }
   }

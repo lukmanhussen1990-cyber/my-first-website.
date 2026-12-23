@@ -66,6 +66,8 @@ export class Disaster {
   *main() { yield; }
   /** What one player sees, hears and feels in this tick. "near" is 1 in the middle and 0 far away. */
   feel(_player, _near) {}
+  /** Only the aftermath is left: a new disaster may take over. */
+  get over() { return this.part === "after"; }
   /** Tidies up after the end or after the Calm Stone. */
   finish(_stopped) {}
 
@@ -190,12 +192,14 @@ export const busy = { restoring: false };
 export function whyNot(kind, dim, at, power, natural = false) {
   if (dim.id !== "minecraft:overworld") return tr("rdp.no.overworld");
   if (busy.restoring) return tr("rdp.no.restoring");
-  if (running.length) return tr("rdp.no.busy", tr(`rdp.${running[0].kind}.name`));
+  const other = running.find((d) => !d.over);
+  if (other) return tr("rdp.no.busy", tr(`rdp.${other.kind}.name`));
   if (groundY(dim, Math.floor(at.x), Math.floor(at.z)) === undefined) return tr("rdp.no.loaded");
   return KINDS[kind].whyNot?.(dim, floor(at), power, natural);
 }
 /** Starts a disaster. Ask whyNot() first. */
 export function begin(kind, dim, at, power, o = {}) {
+  if (!o.parent) for (const d of [...running]) d.close(true); // an aftermath makes room
   const y = groundY(dim, Math.floor(at.x), Math.floor(at.z)) ?? at.y;
   /** @type {Disaster} */
   const d = new KINDS[kind](kind, dim, { x: at.x, y, z: at.z }, power, o);

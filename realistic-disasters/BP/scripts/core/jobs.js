@@ -1,5 +1,6 @@
 // Big jobs in small steps. The engine would give one job half of every tick, so each tick starts
 // a short system.runJob that ends as soon as the time or the block budget of the tick is used up.
+// When the game is busy it does not run jobs at all; then the work of the tick is done right here, with the same limits.
 import { system } from "@minecraft/server";
 import { LIMIT } from "../config.js";
 import { speed } from "./speed.js";
@@ -9,7 +10,8 @@ export const WAIT = "wait";
 
 /** @type {{gen: Generator, tag: any, wake: number, done: boolean}[]} */
 const tasks = [];
-let pumping = false;
+/** The run that was handed to the engine, the one it has not started yet, and for how long it is not asked again. */
+let turn = 0, waiting = 0, own = 0;
 
 /** Starts a job. The tag says whom it belongs to, so that it can be stopped together with it. */
 export function job(gen, tag = undefined) {
@@ -33,33 +35,34 @@ export const jobCount = () => tasks.length;
 /** Called once per tick. */
 export function pumpJobs() {
   for (let i = tasks.length - 1; i >= 0; i--) if (tasks[i].done) tasks.splice(i, 1);
-  if (pumping || !tasks.some((t) => t.wake <= system.currentTick)) return;
-  pumping = true;
-  system.runJob(run());
+  if (!tasks.some((t) => t.wake <= system.currentTick)) return;
+  if (waiting) { waiting = 0; own = 40; }
+  turn++;
+  if (own > 0) { own--; for (const step of run(turn)) void step; return; }
+  waiting = turn;
+  system.runJob(run(turn));
 }
 
-function* run() {
-  const tick = system.currentTick, start = Date.now(), limit = LIMIT.jobMs;
-  try {
-    for (let i = 0, idle = 0; idle < tasks.length; i++) {
-      if (system.currentTick !== tick || Date.now() - start >= limit) return;
-      const t = tasks[i % tasks.length];
-      if (t.done || t.wake > tick) { idle++; continue; }
-      idle = 0;
-      let r;
-      try {
-        r = t.gen.next();
-      } catch (e) {
-        t.done = true;
-        console.warn(`[RDP] job failed: ${e}\n${e?.stack ?? ""}`);
-        continue;
-      }
-      if (r.done) t.done = true;
-      else if (r.value === WAIT || speed.blocks <= 0) t.wake = tick + 1;
-      else if (typeof r.value === "number") t.wake = tick + r.value;
-      yield;
+function* run(mine) {
+  if (mine !== turn) return;
+  waiting = 0;
+  const tick = system.currentTick, start = Date.now(), limit = Math.max(1.5, Math.min(LIMIT.jobMs, LIMIT.allMs - speed.used));
+  for (let i = 0, idle = 0; idle < tasks.length; i++) {
+    if (mine !== turn || system.currentTick !== tick || Date.now() - start >= limit) return;
+    const t = tasks[i % tasks.length];
+    if (t.done || t.wake > tick) { idle++; continue; }
+    idle = 0;
+    let r;
+    try {
+      r = t.gen.next();
+    } catch (e) {
+      t.done = true;
+      console.warn(`[RDP] job failed: ${e}\n${e?.stack ?? ""}`);
+      continue;
     }
-  } finally {
-    pumping = false;
+    if (r.done) t.done = true;
+    else if (r.value === WAIT || speed.blocks <= 0) t.wake = tick + 1;
+    else if (typeof r.value === "number") t.wake = tick + r.value;
+    yield;
   }
 }

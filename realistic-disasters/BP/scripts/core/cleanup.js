@@ -1,7 +1,7 @@
 // Leaves nothing behind: effect entities, fog, shaking and input locks, also after the world was closed in the middle of something.
 import { InputPermissionCategory, system, world } from "@minecraft/server";
 import { clearSenses } from "./senses.js";
-import { safe } from "./util.js";
+import { dist, safe } from "./util.js";
 
 /** Effect entities that belong to something that is running right now. */
 const mine = new Set();
@@ -15,6 +15,14 @@ export function drop(e) {
   if (!e) return;
   mine.delete(e.id);
   safe(() => e.isValid && e.remove());
+}
+/** Moves an effect entity to a place. It is pushed instead of teleported, so that the phone draws the way in between. */
+export function steer(e, to, limit = 4) {
+  if (!e?.isValid) return;
+  const p = e.location;
+  if (dist(p, to) > limit) { safe(() => e.teleport(to)); return; }
+  const v = safe(() => e.getVelocity(), { x: 0, y: 0, z: 0 });
+  safe(() => e.applyImpulse({ x: to.x - p.x - v.x, y: to.y - p.y - v.y, z: to.z - p.z - v.z }));
 }
 export const effectCount = () => {
   let n = 0;

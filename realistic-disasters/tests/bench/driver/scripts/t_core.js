@@ -1,4 +1,5 @@
 import { world, system, GameMode, ItemStack, BlockVolume, BlockPermutation } from "@minecraft/server";
+import { village } from "./t_disaster.js";
 const text = (o) => JSON.stringify(o ?? "");
 export const CORE = {
   /** Does the pack load and answer? */
@@ -120,23 +121,28 @@ export const CORE = {
     t.check(s.n === 0, `and of the land around (${s.n} columns differ) ${s.some.join(" / ")}`);
     t.check(text(t.chests(A, B)) === text(chests), "chests are where they were, with the same content");
   },
-  /** Script time in real time (run with --speed 1): short phases, village around, one player in the middle. Arguments: kind, power, class, methods. */
+  /**
+   * Script time in real time (run with --speed 1): short phases, a village around, players in the middle.
+   * A phone is about three times slower than this computer, so the time limits are cut to a third and 20 ms become 6.7 ms.
+   * Arguments: kind, power, secs, phone, methods (a+b), cls, code, max.
+   */
   async timing(t) {
-    const kind = t.args.kind ?? "tornado", power = Number(t.args.power ?? 5), secs = Number(t.args.secs ?? 14);
-    for (let i = 0; i < 6; i++) t.house(-24 + (i % 3) * 16, -20 + (i >> 1) * 14, i % 2 ? "minecraft:cobblestone" : "minecraft:oak_planks", { roof: "minecraft:oak_planks" });
-    for (let i = 0; i < 14; i++) t.tree(-30 + ((i * 17) % 60), -30 + ((i * 29) % 60));
-    for (let i = 0; i < 16; i++) t.dim.spawnEntity(["minecraft:cow", "minecraft:sheep", "minecraft:pig", "minecraft:chicken"][i % 4], { x: -16 + i * 2, y: 1, z: 3 });
-    const q = await t.player("Out", { x: 3.5, y: 1, z: -14.5 }, GameMode.Creative);
+    const kind = t.args.kind ?? "tornado", power = Number(t.args.power ?? 5), secs = Number(t.args.secs ?? 14), phone = Number(t.args.phone ?? 3);
+    await village(t);
+    for (let i = 0; i < 14; i++) t.dim.spawnEntity(["minecraft:cow", "minecraft:sheep", "minecraft:pig", "minecraft:chicken"][i % 4], { x: -16 + i * 2, y: 1, z: 3 });
+    await t.player("Out", { x: 3.5, y: 1, z: -10.5 }, GameMode.Creative);
     if (t.args.methods) await t.profile(t.args.cls ?? `M.disaster.KINDS.${kind}`, t.args.methods.split("+"));
-    await t.main(`const c = M.config.D.${kind}; if (Array.isArray(c.peak)) c.peak = c.peak.map(() => ${secs}); ${t.args.code ?? ""}; M.disaster.begin("${kind}", world.getDimension("overworld"), { x: 0, y: 1, z: 0 }, ${power}, { warn: "short" }); return 1`);
-    const hist = new Map();
+    await t.main(`M.config.LIMIT.tickMs /= ${phone}; M.config.LIMIT.jobMs /= ${phone}; const c = M.config.D.${kind}; if (Array.isArray(c.peak)) c.peak = c.peak.map(() => ${secs}); ${t.args.code ?? ""}; globalThis.dis = M.disaster.begin("${kind}", world.getDimension("overworld"), { x: 0, y: 1, z: 0 }, ${power}, { warn: "short" }); return 1`);
+    await t.main("globalThis.each = []; Object.defineProperty(M.speed.speed.most, 'ms', { configurable: true, get: () => 0, set: (v) => { each.push(v); } }); return 1");
     let ticks = 0, t0 = Date.now(), worst = 0, last = Date.now();
     const id = system.runInterval(() => { const n = Date.now(); worst = Math.max(worst, n - last); last = n; ticks++; });
-    const f = await t.follow(Number(t.args.max ?? 1500), async (s) => { const k = s.list[0]?.part + ":" + Math.min(30, s.most.ms); hist.set(k, (hist.get(k) ?? 0) + 1); });
+    const f = await t.follow(Number(t.args.max ?? 1500));
     system.clearRun(id);
-    t.log(kind, power, "parts", f.parts.join(), "most", f.most, "ms by part", f.ms, "real tps", (ticks / ((Date.now() - t0) / 1000)).toFixed(1), "longest gap", worst);
+    const each = (await t.main("return each")).sort((a, b) => a - b), at = (q) => each[Math.floor(each.length * q)], much = each.filter((v) => v * phone > 21).length;
+    f.most.ms = at(0.99);
+    t.log(kind, power, "parts", f.parts.join(), "most", f.most, "ms by part", f.ms, `ticks ${each.length}: middle ${at(0.5)} ms, 95% below ${at(0.95)}, 99% below ${at(0.99)}, longest ${each[each.length - 1]}, too long ${much}`, "real tps", (ticks / ((Date.now() - t0) / 1000)).toFixed(1), "longest gap", worst);
     if (t.args.methods) t.log(await t.profiled());
-    t.check(f.most.ms <= 20 && f.most.blocks <= 250 && f.most.particles <= 20 && f.most.debris <= 40, `${kind} ${power}: limits ${text(f.most)}`);
+    t.check(f.most.ms * phone <= 21 && much <= each.length * 0.005 + 1 && f.most.blocks <= 250 && f.most.particles <= 20 && f.most.debris <= 40, `${kind} ${power}: 99% of the ticks on a phone below about ${f.most.ms * phone} ms, longer ${much} of ${each.length}, limits ${text(f.most)}`);
     await t.main("M.disaster.calm(); return 1");
   },
   /** One straight pass over houses of different materials: how much is left? Argument: power, same (chance override). */

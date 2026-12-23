@@ -1,5 +1,5 @@
 // What blocks are made of: strength classes, ground, plants, containers. And how they are changed.
-import { BlockPermutation, BlockVolume, ListBlockVolume, system } from "@minecraft/server";
+import { BlockPermutation, BlockTypes, BlockVolume, ListBlockVolume, system } from "@minecraft/server";
 import { RULES } from "../config.js";
 import { key } from "./util.js";
 import { speed, take, refund } from "./speed.js";
@@ -176,6 +176,11 @@ export function put(dim, x, y, z, what, touch, block = undefined) {
   noteChange(x, y, z);
   return true;
 }
+
+/** @type {any} */
+let kept;
+/** Filter for fills that leaves air, containers and everything that never breaks alone. */
+export const breakable = () => (kept ??= { excludeTypes: [AIR, ...BlockTypes.getAll().map((t) => t.id).filter((id) => classOf(id) === NEVER)] });
 
 /** Fills a box; costs its size, unused changes are given back. Returns the number of changed blocks, or -1 without budget. */
 export function fill(dim, a, b, what, touch, filter = undefined) {

@@ -3,4 +3,5 @@ import { CORE } from "./t_core.js";
 import { DEBUG } from "./t_debug.js";
 import { PARASITE } from "./t_parasite.js";
 import { ADULTS } from "./t_adult.js";
-export const TESTS = { ...CORE, ...DEBUG, ...PARASITE, ...ADULTS };
+import { DISASTER } from "./t_disaster.js";
+export const TESTS = { ...CORE, ...DEBUG, ...PARASITE, ...ADULTS, ...DISASTER };

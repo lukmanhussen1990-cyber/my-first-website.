@@ -40,7 +40,7 @@ export class Land {
   constructor(dim, center, radius, name) {
     this.dim = dim; this.center = center; this.radius = radius; this.name = name;
     this.id = ++serial;
-    /** @type {Map<number, {x:number,y:number,z:number,id?:string,air?:boolean,dirty:boolean,done?:boolean}>} */
+    /** @type {Map<number, {x:number,y:number,z:number,id?:string,air?:boolean,dirty:boolean,done?:boolean,copy?:any}>} */
     this.tiles = new Map();
     /** @type {Box[]} */
     this.boxes = [];
@@ -81,6 +81,15 @@ export class Land {
     }
     this.tiles.set(id, t);
     return t;
+  }
+
+  /** What stood here before the disaster: the name of the block, or undefined if this place was not saved. */
+  was(x, y, z) {
+    const t = this.tiles.get(key(x >> 4, (y - LOW) >> 5, z >> 4));
+    if (!t) return undefined;
+    if (t.air) return AIR;
+    t.copy ??= world.structureManager.get(t.id ?? "");
+    return safe(() => t.copy.getBlockPermutation({ x: x - t.x, y: y - t.y, z: z - t.z })?.type.id ?? AIR);
   }
 
   /** Job: saves everything around the centre before the disaster hits. */

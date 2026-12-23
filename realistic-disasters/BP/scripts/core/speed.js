@@ -7,6 +7,8 @@ export const speed = {
   blocks: LIMIT.blocksPerTick,
   particles: LIMIT.particlesPerTick,
   start: 0,
+  /** Milliseconds the last tick needed for everything but the big jobs. */
+  used: 0,
   tick: 0,
   /** Highest values since the last look, for tests. */
   most: { blocks: 0, particles: 0, ms: 0 },

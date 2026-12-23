@@ -21,8 +21,9 @@ export const LIMIT = {
   larvae: 12, // larvae near a player
   adults: 2, // adult worms near a player
   hosts: 8, // infected mobs at the same time
-  jobMs: 7, // milliseconds per tick for big jobs
-  tickMs: 11, // stop starting new work in a tick after this many milliseconds
+  jobMs: 6, // milliseconds per tick for big jobs
+  tickMs: 8, // stop starting new work in a tick after this many milliseconds
+  allMs: 15, // everything together: big jobs only get what the rest of the tick has left
   slowMs: 1400, // 20 ticks longer than this count as slow
   slowTimes: 2, // so many slow measurements in a row halve the effects
 };

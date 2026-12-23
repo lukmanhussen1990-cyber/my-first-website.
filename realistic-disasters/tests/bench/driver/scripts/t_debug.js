@@ -1,3 +1,4 @@
+import { village } from "./t_disaster.js";
 import { world, system, GameMode, ItemStack, BlockVolume, BlockPermutation } from "@minecraft/server";
 export const DEBUG = {
   /** When does the hunger bar change, compared with the eating event and the tick loop? */
@@ -122,5 +123,26 @@ export const DEBUG = {
     t.log("above", d.getBlockAbove({ x: 3, y: 0, z: 3 }, { includeLiquidBlocks: true, includePassableBlocks: true, maxDistance: 60 })?.typeId, "from 5", d.getBlockAbove({ x: 3, y: 5, z: 3 }, { maxDistance: 60 })?.typeId ?? "none");
     t.log("below passable off", d.getBlockBelow({ x: 3, y: 60, z: 3 }, { includePassableBlocks: false, maxDistance: 100 })?.typeId, "start block itself?", d.getBlockBelow({ x: 3, y: 5, z: 3 }, { includePassableBlocks: true, maxDistance: 100 })?.typeId);
     t.check(true, "done");
+  },
+  /** How fast does a flood rise and drain? Arguments: power. */
+  async pond(t) {
+    await village(t, { animals: false });
+    const all = () => t.count([{ x: -60, y: -14, z: -60 }, { x: 60, y: 12, z: 60 }], ["minecraft:water", "minecraft:flowing_water"]);
+    await t.main(`M.config.LIMIT.tickMs *= ${t.plan.speed}; M.config.LIMIT.jobMs *= ${t.plan.speed}; M.config.LIMIT.allMs *= ${t.plan.speed}; const c = M.config.D.flash_flood; c.rise = c.rise.map(() => 4); c.hold = 5; c.drain = 15; globalThis.dis = M.disaster.begin("flash_flood", world.getDimension("overworld"), { x: 0, y: 1, z: 0 }, ${t.args.power ?? 5}, { warn: "none" }); return 1`);
+    for (let i = 0; i < Number(t.args.n ?? 30); i++) {
+      await t.wait(60);
+      const r = await t.main(`const w = dis.water; return { t: dis.t, done: dis.done, part: dis.part, layers: w ? [...w.sizes].map((n, y) => (n ? (y + w.y0) + ":" + n : "")).filter(Boolean).join(" ") : 0, count: w?.count, jobs: M.jobs.jobCount() }`);
+      t.log(r, "water", all());
+      if (r.done) break;
+    }
+    if (all() !== 484) {
+      const left = new Map();
+      for (const p of t.dim.getBlocks(new BlockVolume({ x: -60, y: -14, z: -60 }, { x: 60, y: 12, z: 60 }), { includeTypes: ["minecraft:water", "minecraft:flowing_water"] }, true).getBlockLocationIterator()) {
+        const d = t.dim.getBlock(p).permutation.getState("liquid_depth"), k = `y${p.y} ${d ? "flowing" : "source"}`, l = left.get(k) ?? [0, 99, 99, -99, -99];
+        left.set(k, [l[0] + 1, Math.min(l[1], p.x), Math.min(l[2], p.z), Math.max(l[3], p.x), Math.max(l[4], p.z)]);
+      }
+      t.log([...left].map(([k, l]) => `${k}: ${l[0]} in ${l.slice(1)}`));
+    }
+    t.check(all() === 484, `only the pond is left: ${all()}`);
   },
 };

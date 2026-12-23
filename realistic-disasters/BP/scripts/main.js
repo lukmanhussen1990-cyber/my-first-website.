@@ -8,6 +8,7 @@ import { forget as forgetHud, tickHud } from "./core/hud.js";
 import { cleanPlayer, sweep, unlockAll, watchLeftovers } from "./core/cleanup.js";
 import { calm, tickDisasters, watchWeather } from "./core/disaster.js";
 import { tickDebris } from "./core/debris.js";
+import { tickFlames } from "./core/flames.js";
 import { clearSenses, forgetSenses, tickSenses } from "./core/senses.js";
 import { forgetPresses, tickPresses } from "./core/presses.js";
 import { noteDeath, watchLitter } from "./core/litter.js";
@@ -47,9 +48,11 @@ function everyTick() {
   part("debris", tickDebris, tick);
   part("parasite", tickParasite, tick);
   if (tick % 10 === 0) part("radio", tickRadio, tick);
+  if (tick % 10 === 5) part("flames", tickFlames, tick);
   if (tick % 100 === 50) part("nature", tickNatural, tick);
   part("senses", tickSenses, tick);
   part("hud", tickHud, tick);
+  speed.used = Date.now() - speed.start;
   part("jobs", pumpJobs, tick);
   speed.most.ms = Math.max(speed.most.ms, Date.now() - speed.start);
 }
