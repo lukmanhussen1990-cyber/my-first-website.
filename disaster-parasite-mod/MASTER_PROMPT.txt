@@ -68,7 +68,7 @@ WHAT WORKS
 - Undo: world.structureManager.createFromWorld with saveMode Memory, then place. Cut the area into tiles of 16 x 32 x 16 and do one tile per step. In the test an area 64 wide, 64 long and 96 high was saved in 2 ticks and put back in 21 ticks, with no flood water left. Chest contents come back too. One structure can be 64 x 384 x 64 at most.
 - Flying blocks: an own "debris" entity that holds the block. Run "replaceitem entity @s slot.weapon.mainhand 0 <block> 1" on it. Its model needs a bone named rightItem, scaled up until the held block is full size.
 - Lava bombs and hail: an entity with "minecraft:projectile", launched with applyImpulse. projectileHitBlock fires when it lands.
-- A larva clinging to my body without touching the player files: the player already has two shoulder seats for animals of the family "parrot_tame". One event gives the larva this family (its grip). One tick later call player.getComponent("minecraft:rideable").addRider(larva). It stays there when I walk, jump or sneak. It bites only now and then up there, so let the script do the regular biting.
+- A larva clinging to my body without touching the player files: the player already has two shoulder seats for animals of the family "parrot_tame". One event gives the larva this family (its grip). Two ticks later (system.runTimeout) call player.getComponent("minecraft:rideable").addRider(larva). With system.run it comes too early and fails. It stays there when I walk, jump or sneak. It bites only now and then up there, so let the script do the regular biting.
 - Tearing the larva off: a second event takes the family away again, and ejectRider follows in the same tick. With ejectRider alone it climbs straight back, because an animal with that family gets on by itself as soon as it touches me.
 - Being swallowed: give the adult worm "minecraft:rideable" (family_types "player" and "mob", pull_in_entities false) and call addRider(player) on it. Hits I make from inside still reach it (entityHitEntity fires).
 - Eaten hearts that stay empty: every tick, if my health is above the limit, call health.setCurrentValue(limit).
@@ -705,15 +705,15 @@ export function throwBlock(block, push) {
   return debris;
 }
 
-// A larva clings to the player. The grip event needs one tick before the larva can get on.
+// A larva clings to the player. The grip event needs two ticks before the larva can get on.
 export function cling(larva, player) {
   larva.triggerEvent("rdp:grab");
   larva.setProperty("rdp:clinging", true);
-  system.run(() => {
+  system.runTimeout(() => {
     if (!larva.isValid || !player.isValid) return;
     const seats = player.getComponent("minecraft:rideable");
     if (!seats.getRiders().some((rider) => rider.id === larva.id)) seats.addRider(larva);
-  });
+  }, 2);
 }
 // Take the grip away first, or it climbs straight back.
 export function tearOff(larva, player) {
