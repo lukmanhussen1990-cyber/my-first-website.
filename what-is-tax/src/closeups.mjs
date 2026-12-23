@@ -1,62 +1,30 @@
 // Hero poses drawn for close shots. Units: 1280-wide frame px; origin given per pose.
 import * as L from './lib.mjs';
-import { G, gEye } from './girl.mjs';
+import { G } from './girl.mjs';
+import { headQ, handPath, GIRL, taper } from './cast.mjs';
 import { MC, blinkAt } from './monster.mjs';
 const { Path2D, blob, line, ell, rr, limb, ik, paint, air, glow, stroke, at, lerp, clamp, sin, cos, abs, max, min, PI, TAU, mix, rgba, lin, rad, rpoly, poly, union, cut, xf, curve } = L;
 
-// ---------------------------------------------------------------- girl leaning on a table (origin: 0,0 = frame corner of the pose)
-/** o: t, look, lid, lidA, wide, brow:[raise, worry], mouth, open, tilt, hx, hy (head shift), sway, armR:{to,elbow,hand,rot}, breathe, sad, cheek */
+// ---------------------------------------------------------------- girl leaning on a table (origin: 0,0 = frame corner of the pose; table edge at y 585)
+const LEAN = { ...GIRL, view: 'down' };
+/** o: t, look, eyes (0..1.2), brow:[raise, worry], mouth, mo, tilt, hx, hy, sway, press, armR:{to,elbow,hand,rot,s,item}, faceSh, mid */
 export function girlTable(x, o = {}) {
-  o = { t: 0, look: [0, 0], lid: 0, lidA: 0, wide: 0, brow: [0, 0], mouth: 'open', open: .6, tilt: 0, hx: 0, hy: 0, sway: 0, press: 0, ...o };
-  const t = o.t, br = sin(t * 2) * 1.6, blink = o.noBlink ? 0 : blinkAt(t, o.seed ?? 5, 2.9), sw = sin(t * 1.5) * 3 + o.sway;
-  const HX = 430, HY = 420, head = f => { x.save(); x.translate(o.hx, o.hy + br * .8); x.translate(330, 420); x.rotate(o.tilt); x.translate(-330, -420); f(); x.restore(); };
-  // ---- hair behind
-  head(() => { const h = blob([[400, 86], [447, 92], [487, 110], [517, 136], [560, 164], [590, 202], [605, 250], [607, 300], [598 + sw * .3, 346], [566 + sw * .5, 392], [524 + sw * .4, 418], [470, 430], [380, 432], [270, 420], [190, 402], [142 - sw * .3, 376], [114 - sw * .8, 338], [106 - sw, 298], [119 - sw * .8, 260], [150 - sw * .4, 232], [192, 216], [228, 204], [246, 186], [262, 162], [286, 134], [320, 106], [360, 91]]);
-    paint(x, h, lin(x, 120, 90, 600, 420, ['#101a6a', '#0b1560', '#0a1458', '#0c2580']), { rim: o.rimH || [-2, 3, '#1c2f96'], sh: [[250, 170, 190, '#1b2a8c', .4], [585, 390, 130, '#123a9c', .55], [150, 330, 120, '#070d42', .6]] }); });
-  // ---- far sleeve and arm
-  const ar = o.armR || {}, tR = ar.to || [560, 590], eR = ar.elbow || [540, 470];
-  const far = () => { const s = [452, 470], P = limb([s, eR, tR], [35, 33, 26], 22), an = ar.rot ?? Math.atan2(tR[1] - eR[1], tR[0] - eR[0]);
-    const H = handShape(ar.hand || 'rest'), hp = xf(H.p, tR[0], tR[1], an, H.k, H.k * (ar.flip ?? 1)); const A = union([P, hp]);
-    paint(x, A, lin(x, s[0], s[1], tR[0], tR[1], ['#ea8478', '#fb9f88', '#ffbf9c']), { rim: ar.rim || [0, 4, '#ffd3a8'], lo: [0, -7, '#dd7c78'], sh: [[s[0] + 30, s[1], 66, '#c65a62', .6], [tR[0], tR[1] - 12, 90, '#ffc9a6', .6]] });
-    x.save(); x.translate(tR[0], tR[1]); x.rotate(an); x.scale(H.k, H.k * (ar.flip ?? 1)); for (const l of H.l) stroke(x, line(l), rgba('#d9706c', .65), 5); x.restore(); };
-  const SL = blob([[356, 462], [372, 418], [424, 400], [476, 420], [497, 466], [482, 508], [430, 531], [376, 512]]), TO = blob([[268, 388], [300, 392], [345, 402], [374, 424], [394, 468], [398, 506], [386, 545], [352, 585], [300, 640], [110, 640], [150, 520], [230, 420]]);
-  paint(x, SL, lin(x, 360, 400, 480, 530, ['#d23a3a', '#c93438', '#b52c3c']), { rim: [-3, 3, '#ee5f42'], sh: [[372, 440, 60, '#8f1f3a', .7], [470, 450, 50, '#ea5540', .45]] });
-  // ---- torso
-  paint(x, TO, lin(x, 230, 420, 390, 560, ['#b92f3c', '#cf3f3a', '#e85f3c']), { rim: [-3, 2, '#ff7c48'], sh: [[250, 470, 90, '#8d2140', .7], [372, 520, 70, '#ff7a45', .55]] });
-  // neck and collar
-  x.save(); x.translate(o.hx * .35, o.hy * .3); paint(x, blob([[302, 338], [284, 384], [294, 398], [300, 418], [318, 437], [344, 442], [361, 432], [364, 412], [400, 398], [390, 350]]), '#d76a73', { sh: [[335, 372, 60, '#b84e63', .7], [330, 436, 36, '#ee8a7e', .7]] }); x.restore();
+  o = { t: 0, look: [0, 0], eyes: 1, brow: [0, 0], mouth: 'open', mo: .6, tilt: 0, hx: 0, hy: 0, sway: 0, press: 0, ...o };
+  const t = o.t, sk = GIRL.skin, T = GIRL.top, br = sin(t * 2) * 1.6;
+  const H = part => { x.save(); x.translate(397 + o.hx, 578 + o.hy + br * .8); x.rotate(o.tilt); x.scale(1 / .826, 1 / .826); headQ(x, { t, look: o.look, open: o.eyes, lidA: o.lidA, happy: o.happy, brow: o.brow, mouth: o.mouth, mo: o.mo, sway: o.sway, seed: o.seed ?? 5, noBlink: o.noBlink, sweat: o.sweat, sh: o.faceSh, blush: o.blush }, LEAN, part); x.restore(); };
+  H('back');
+  const ar = o.armR || {}, tR = ar.to || [672, 566], eR = ar.elbow || [622, 560], an = ar.rot ?? 0, hk = ar.s || 1.05;
+  const FS = blob([[420, 470], [470, 440], [520, 470], [538, 524], [528, 566], [506, 600], [420, 610]]), TO = blob([[250, 420], [320, 440], [376, 498], [402, 526], [409, 558], [402, 600], [380, 660], [60, 660], [90, 520]]);
+  const far = () => { const HP = handPath(ar.hand || 'flat'); paint(x, union([limb([[500, 520], eR, tR], [36, 34, 30], 24), xf(HP.p, tR[0], tR[1], an, hk, hk)]), lin(x, 500, 520, tR[0] + 70, tR[1], [sk[2], sk[0], sk[1]])); x.save(); x.translate(tR[0], tR[1]); x.rotate(an); x.scale(hk, hk); for (const l of HP.l) stroke(x, line(l), rgba(sk[3], .72), 4.4); if (ar.item) ar.item(x); x.restore(); };
+  paint(x, FS, lin(x, 420, 560, 536, 470, [mix(T[2], T[0], .35), mix(T[2], T[0], .7)]));
+  paint(x, TO, lin(x, 230, 590, 410, 520, [T[2], mix(T[2], T[0], .6), T[0]]));
+  x.save(); x.translate(o.hx * .35, o.hy * .3); paint(x, blob([[258, 390], [282, 416], [274, 436], [292, 446], [298, 466], [312, 486], [334, 498], [358, 501], [384, 496], [420, 520], [440, 440], [360, 380]]), lin(x, 300, 420, 340, 500, ['#c9606f', '#df7a7c'])); x.restore();
+  // near balloon sleeve, then the table, then the forearms laid on it
+  const p = o.press * 4; paint(x, ell(170, 474 + br * .5, 108, 101), lin(x, 66, 560, 262, 440, ['#8c2348', T[2], T[0], T[1]]));
   if (o.mid) o.mid(x);
-  { const c = new Path2D(); c.rect(-2000, -2000, 5000, 5000); c.addPath(union([SL, TO])); x.save(); x.clip(c, 'evenodd'); if (o.reachShadow) paint(x, ell(tR[0] + 16, tR[1] + 24, 60, 9), rgba('#4a1030', .4)); far(); x.restore(); }
-  // ---- near arm: big soft forearm on the table
-  const p = o.press; paint(x, blob([[118, 545], [126, 508], [152, 482], [186, 474], [220, 486], [240, 516], [244, 531, 1], [268, 531], [296, 525 + p * 3], [326, 532 + p * 3], [350, 556 + p * 2], [360, 580], [352, 594], [260, 597], [138, 604], [118, 580]]), lin(x, 120, 0, 358, 0, ['#a9547f', '#c46f82', '#f59d8b', '#ffc6a2']), { rim: [-1.4, 2.6, '#f7c3ad'], sh: [[150, 580, 80, '#8a3f78', .5], [330, 545, 60, '#ffd4ac', .6], [236, 560, 50, '#e07e80', .5]] });
-  stroke(x, line([[330, 556 + p * 2], [343, 566], [350, 580]]), rgba('#e08476', .5), 3.2); stroke(x, line([[312, 552 + p * 2], [326, 564], [333, 582]]), rgba('#e08476', .4), 3.2);
-  // near balloon sleeve
-  paint(x, blob([[93, 432 + br * .4], [108, 380], [148, 348], [196, 339 - br], [246, 354], [278, 392], [287, 434], [272, 484], [242, 508], [226, 488], [190, 474], [150, 484], [128, 510], [104, 480]]), rad(x, 225, 400, 10, 190, ['#fb7042', '#f2613c', '#cf443f', '#8f2c48']), { rim: [-4, 4, '#ff9a5a'], sh: [[118, 480, 90, '#7c2450', .75], [232, 392, 80, '#ff8a4c', .5], [250, 500, 50, '#b8323c', .5]] });
-  // ---- head
-  head(() => {
-    const F = blob([[303, 300], [309, 344], [327, 372], [357, 396], [392, 413], [432, 422], [470, 415], [500, 396], [521, 364], [540, 322], [554, 290], [548, 240], [480, 180], [380, 185], [312, 240]]);
-    paint(x, F, lin(x, 340, 250, 470, 420, ['#f99680', '#fca188', '#ffb698']), { lo: [-7, -4, '#ee8779'], sh: [[440, 420, 120, '#ffc6a2', .85, 1.2, .6], [500, 270, 80, '#ea7c70', .55], [420, 220, 110, '#ec8072', .5, 1.3, .5], [352, 362, 46, '#ff8478', .3], [518, 366, 30, '#ff8478', .3], [320, 330, 40, '#ef8577', .5], ...(o.faceSh || [])] });
-    const E = { look: o.look, lid: o.lid, lidA: o.lidA, wide: o.wide, blink, happy: o.happy, wink: o.wink };
-    gEye(x, { cx: 409, cy: 314, rx: 34, ry: 35, wx: 406, wy: 319, ix: 416, iy: 317, irx: 18, iry: 21, hx: 3, hy: -9, hr: 4.6, mx: 9, my: 7, flat: 8, la: .1 }, E, -1);
-    gEye(x, { cx: 511, cy: 333, rx: 26, ry: 34, wx: 507.5, wy: 338, ix: 514, iy: 335, irx: 14.5, iry: 21.5, hx: 2, hy: -10, hr: 4, mx: 7.5, my: 7, flat: 1, la: .12 }, E, 1);
-    const [r, w] = o.brow; at(x, 415, 268 - r * 14, q => stroke(q, new Path2D('M-22 5 C-12 -2 4 -6 22 1'), G.hair, 13.5), 1, w * -1); at(x, 529, 276 - r * 13, q => stroke(q, new Path2D('M-14 -4 C-4 -4 8 1 14 9'), G.hair, 12), 1, w);
-    stroke(x, new Path2D('M463 344 Q480 348 472 361'), '#ee8375', 5.2);
-    const m = o.mouth; if (m === 'open') { const h = lerp(14, 34, o.open), q = rpoly([[412, 370, 5], [436, 372, 30], [460, 366, 5], [456, 372 + h * .7, 12], [437, 372 + h, 14], [418, 372 + h * .66, 12]]); paint(x, q, '#a3215f', { draw: c => { c.fillStyle = '#fb6b84'; c.fill(ell(437, 374 + h, 17, h * .44)); c.fillStyle = '#ffeeda'; c.fill(rr(418, 362, 38, 9 + o.open * 3, 4)); } }); }
-    else if (m === 'o') paint(x, ell(438, 384, 8 + o.open * 6, 9 + o.open * 10), '#a3215f', { sh: [[438, 396, 16, '#fb6b84', .8]] });
-    else stroke(x, line({ smile: [[414, 372], [436, 384], [459, 370]], flat: [[418, 379], [437, 379], [456, 378]], frown: [[418, 388], [437, 376], [457, 385]], smirk: [[416, 379], [440, 383], [461, 366]], wavy: [[416, 380], [428, 375], [440, 381], [456, 376]] }[m]), '#a82f52', 5.6);
-    // fringe
-    const fr = new Path2D('M332 258 C352 249 374 237 392 226 C404 217 413 206 422 196 C419 206 412 216 407 227 C420 232 432 239 444 244 C458 251 470 256 484 257 C500 257 512 249 520 240 C528 231 531 223 533 215 C537 228 539 244 538 258 C538 264 537 268 537 272 C541 278 544 282 548 285 C552 287 554 288 556 290 C572 292 590 280 600 262 C604 226 596 200 572 176 C552 158 536 152 527 149 C519 140 512 130 500 119 C474 97 440 88 402 86 C362 87 326 100 298 122 C270 146 256 170 246 187 L246 236 Z');
-    paint(x, fr, lin(x, 260, 90, 590, 290, ['#121d70', '#0b1560', '#0a1458']), { rim: o.rimH || [-2, 3, '#22369c'], sh: [[330, 130, 110, '#1d2f98', .5], [590, 210, 80, '#143090', .5]] });
-    // ear
-    paint(x, blob([[249, 268], [258, 240], [286, 226], [316, 232], [334, 256], [330, 296], [304, 316], [268, 306]]), lin(x, 250, 230, 330, 310, ['#ffb094', '#fb9d86', '#f08a7a']), { rim: [3, 3, '#ffc7a6'], sh: [[322, 290, 40, '#ea7f74', .55]] }); stroke(x, line([[276, 252], [294, 262], [298, 284]]), rgba('#e27a70', .55), 5);
-    if (o.sweat) { const d = new Path2D('M0 -17 C5 -7 9 -2 9 4 C9 11 4 14 0 14 C-4 14 -9 11 -9 4 C-9 -2 -5 -7 0 -17 Z'); at(x, 348, 292 + ((t * 24) % 20), q => { paint(q, d, '#ffe2d4'); q.fillStyle = '#fff'; q.fill(ell(-3, 5, 2, 3)); }); }
-  });
-}
-/** hand silhouettes for close shots; wrist at 0,0, +x forward */
-function handShape(k) {
-  if (k === 'reach') return { k: 1, p: union([ell(20, 0, 30, 27), limb([[24, -14], [62, -22], [84, -20]], [13, 11, 9], 8), limb([[30, -4], [70, -5], [94, -1]], [13, 11, 9], 8), limb([[28, 8], [66, 12], [86, 18]], [13, 11, 9], 8), limb([[10, -16], [24, -38], [40, -48]], [13, 11, 9], 8)]), l: [[[48, -12], [64, -13]], [[50, 3], [66, 4]]] };
-  if (k === 'fist') return { k: 1, p: union([ell(24, 0, 33, 30), limb([[8, -18], [30, -28]], [12, 10], 5)]), l: [[[36, -10], [54, -9]], [[38, 2], [56, 3]], [[34, 14], [50, 15]]] };
-  return { k: 1, p: union([ell(20, 0, 31, 25), limb([[14, 2], [54, 4]], [24, 15], 8), limb([[8, -12], [28, -26]], [12, 10], 6)]), l: [[[44, -4], [62, 0]], [[42, 6], [60, 10]]] };
+  { const c = new Path2D(); c.rect(-3000, -3000, 6000, 6000); c.addPath(FS); x.save(); x.clip(c, 'evenodd'); far(); x.restore(); }
+  paint(x, blob([[97, 552], [102, 525], [113, 500], [131, 480], [155, 468], [180, 465], [205, 469], [229, 481.6], [246, 500], [255, 519], [258.6, 529, 1], [280, 527 + p], [297, 529.6 + p], [315, 524.6 + p], [336, 523.6 + p], [360, 531 + p], [381, 546 + p * .8], [396, 566 + p * .5], [404, 586], [402, 597], [395, 601.6], [300, 604], [200, 608.6], [129, 615], [115, 600], [103, 576]]), lin(x, 110, 0, 402, 0, ['#a55f86', '#c9778a', sk[0], mix(sk[0], sk[1], .6), sk[1]]));
+  H('front');
 }
 
 // ---------------------------------------------------------------- monster peering over a wall (origin = frame corner; wall edge passes (588,395)-(1150,305))

@@ -3,17 +3,17 @@ import * as L from '../lib.mjs';
 import * as P from '../props.mjs';
 import * as K from '../kit.mjs';
 import { monster, inZ, hand as zHand, arm as zArm, hugArm, walkerHand, chomper, MC, K as MK, EY } from '../monster.mjs';
-import { girl } from '../girl.mjs';
+import { actor, GIRL, CAST } from '../cast.mjs';
 import { girlTable, wallMonster, wallGrip } from '../closeups.mjs';
 const { W, H, PI, TAU, Path2D, blob, line, ell, rr, poly, rpoly, limb, paint, air, glow, add, stroke, at, alpha, layer, cam, lerp, clamp, seg, ez, E, pop, wob, pulse, sin, cos, abs, max, min, mix, rgba, lin, rad, hash, rng, noise, cached, img } = L;
-const { kf, inWorld, room, table, stack, beam, dim, nearCoin, shakeAt, stones, homog } = K;
+const { kf, inWorld, plain, table, stack, beam, dim, nearCoin, shakeAt, stones, homog } = K;
 
 // ---------------------------------------------------------------- S1
 export function s1(x, v) {
   const TY = 872, SX = 1215, R = 80, TH = .3, hit = [-.62, -.2, .2, .55, .86, 1.18, 1.52], N = hit.length;
   const sh = shakeAt(v, 3.74, 10), z = kf(v, [[-.4, 1], [3.6, 1.05], [4.9, 1.1]], t => t);
   cam(x, { x: 960 + kf(v, [[-.4, 0], [1.8, 20], [3.6, 60], [4.9, -10]]) + sh[0], y: 540 + kf(v, [[-.4, 0], [4.9, 16]]) + sh[1], z }, x => {
-    room(x);
+    plain(x);
     // girl
     const see = kf(v, [[1.75, 0], [2.05, 1]]), gone = v > 3.66, sad = v > 4.35;
     const lastHit = hit.filter(h => h <= v).pop() ?? -9, fall = hit.some(h => v > h - .32 && v < h);
@@ -21,10 +21,10 @@ export function s1(x, v) {
     const hop = wob(v, lastHit, 16, 7), reach = pulse(v, 3.7, 3.9, 4.25, 4.6), duck = kf(v, [[1.8, 0], [2.15, 1], [3.3, 1], [3.7, 1], [3.82, -.7, E.o], [4.4, .2], [4.75, 1.5]]);
     x.save(); { const g = lin(x, 1560, 120, 1120, 960, [[0, '#f08058', .86], [.3, '#c2587a', .6], [.65, '#8a3f94', .4], [1, '#6a3398', .22]]); x.fillStyle = g; x.beginPath(); x.moveTo(1398, 118); x.lineTo(1782, 118); x.lineTo(2500, 1100); x.lineTo(420, 1100); x.closePath(); x.fill(); } x.restore();
     at(x, 6, 24 + hop * 3, q => girlTable(q, {
-      t: v, look, hx: gone ? kf(v, [[3.7, 0], [3.9, 22], [4.5, 6]]) : see * -8, hy: 6 * duck + (sad ? 6 : 0), tilt: kf(v, [[-.4, -.05], [1.0, .03], [1.8, 0], [2.15, .07], [3.6, .09], [3.85, -.1, E.o], [4.4, .02], [4.8, .12]]) + hop * .012,
-      mouth: gone ? (sad ? 'frown' : 'o') : see > .5 ? (v > 3.0 ? 'o' : 'wavy') : 'open', open: gone ? 1 : see > .5 ? .25 : .5 + abs(hop) * .5, brow: gone ? (sad ? [.1, .3] : [1.1, .12]) : see > .5 ? [.55, .1] : [.35, 0], wide: gone && !sad ? 1 : 0, lid: sad ? .22 : see > .5 && !gone ? .06 : 0, press: hop, seed: 5, noBlink: gone && !sad,
+      t: v, look, hx: gone ? kf(v, [[3.7, 0], [3.9, 22], [4.5, 6]]) : see * -8, hy: 5 * duck + (sad ? 5 : 0), tilt: kf(v, [[-.4, -.05], [1.0, .03], [1.8, 0], [2.15, .07], [3.6, .09], [3.85, -.1, E.o], [4.4, .02], [4.8, .12]]) + hop * .012,
+      mouth: gone ? (sad ? 'frown' : 'o') : see > .5 ? (v > 3.0 ? 'o' : 'wavy') : 'open', mo: gone ? 1 : see > .5 ? .2 : .5 + abs(hop) * .6, brow: gone ? (sad ? [.1, .32] : [1, .1]) : see > .5 ? [.6, .12] : [.35, 0], eyes: gone ? (sad ? .72 : 1.2) : see > .5 ? 1 : .92, lidA: sad ? .16 : 0, press: hop, seed: 5, noBlink: gone && !sad, sway: gone ? kf(v, [[3.7, 0], [3.86, -26], [4.2, 14], [4.6, 0]]) : hop * 5,
       reachShadow: reach < .4,
-      armR: { to: [lerp(618, 760, reach), lerp(584, 520, reach) - see * 4 * (1 - reach)], elbow: [lerp(528, 612, reach), lerp(560, 512, reach)], hand: reach > .4 ? 'reach' : 'rest', rot: lerp(.06, -.3, reach) },
+      armR: { to: [lerp(664, 742, reach), lerp(570, 500, reach) - see * 3 * (1 - reach)], elbow: [lerp(600, 640, reach), lerp(562, 520, reach)], hand: reach > .4 ? 'open' : 'flat', rot: lerp(.02, -.24, reach), s: 1.05 },
       mid: q => at(q, 0, 0, w => { w.scale(1 / 1.5, 1 / 1.5); w.translate(-6, -24 - hop * 3); table(w, { y: TY + 30, lx: SX }); }) }), 1.5);
     at(x, 1655, TY + 14, q => K.piggy(q, { t: v, look: v < 1.7 ? [-.8, .2] : kf(v, [[1.7, [1, 0]], [2.6, [0, .8]], [3.4, [-.9, .4]], [4.0, [1, -.2]], [4.6, [-.7, .3]]]), scared: v > 1.8 && v < 4.4 ? 1 : 0, bl: v > .9 && v < 1.02 ? 1 : 0 }), 1.12);
     // stack
@@ -162,7 +162,7 @@ export function s4(x, v) {
       paint(x, poly([[-400, 986], [2400, 1012], [2400, 1400], [-400, 1400]]), lin(x, 0, 986, 0, 1100, ['#170d46', '#0a0630'])); air(x, 470, 1000, 620, '#5a3fb0', .5, 1, .1);
       const pt = pop(v, 14.22, .4, 1.4), look = v < 13.6 ? [.6, 0] : [.95, -.8];
       P.shadow(x, 480, 1008, 145, 16, .7);
-      at(x, 470, 1006 - 214 * .5, q => girl(q, { t: v, chub: 0, turn: .6, legs: 'stand', lean: -.03 - pt * .03, rimT: [-3, 4, '#ffb46a'], head: { look, tilt: -.16 * ez(v, 13.4, 13.8), dy: 4, mouth: v > 14.0 && v < 16 ? 'open' : 'smile', open: .35 + .5 * abs(sin(v * 9)), brow: [.4, 0], seed: 4 }, armL: { to: [-94, 26], elbow: [-112, -36], hand: 'relax', rot: 1.4 }, armR: { to: [lerp(96, 196, pt), lerp(20, -250, pt)], elbow: [lerp(116, 142, pt), lerp(-34, -150, pt)], hand: pt > .4 ? 'point' : 'relax', rot: lerp(1.2, -1.0, pt) } }), .5);
+      at(x, 470, 1006 - 214 * .54, q => actor(q, { t: v, lean: -.03 - pt * .04, rim: [-4.5, 4, '#ffb46a'], head: { look, tilt: -.15 * ez(v, 13.4, 13.8), mouth: v > 14.0 && v < 16 ? 'open' : 'smile', mo: .3 + .5 * abs(sin(v * 9)), brow: [.5, 0], seed: 4, sway: pt * -10 }, near: { to: [-66, 26], hand: 'relax', rot: 1.4 }, far: { to: [lerp(66, 142, pt), lerp(26, -232, pt)], elbow: [lerp(66, 112, pt), lerp(-44, -156, pt)], hand: pt > .4 ? 'point' : 'relax', rot: lerp(1.3, -1.06, pt) } }), .54);
       P.dust(x, v, 20, 6, '#ffcf8a', .4);
     });
     return;

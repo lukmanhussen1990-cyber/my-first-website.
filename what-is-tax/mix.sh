@@ -1,0 +1,4 @@
+#!/bin/sh
+# mix.sh video.mp4 out.mp4 seconds   narration + music (+ audio/sfx.wav when present), ducked and levelled to about -14 LUFS
+V=$1; O=$2; D=$3; F=$(awk "BEGIN{print $D-0.9}"); S=audio/sfx.wav; [ -f $S ] || { S=build/none.wav; ffmpeg -v error -y -f lavfi -i anullsrc=r=48000:cl=stereo -t 1 $S; }
+ffmpeg -v error -y -i "$V" -i audio/narration.mp3 -i audio/music.mp3 -i $S -filter_complex "[1]aresample=48000,adelay=400|400,aformat=channel_layouts=stereo,volume=2.2,asplit[v1][v2];[2]aresample=48000,volume=0.42[m];[m][v2]sidechaincompress=threshold=0.03:ratio=4:attack=30:release=420[md];[3]aresample=48000,aformat=channel_layouts=stereo[fx];[v1][md][fx]amix=inputs=3:normalize=0:duration=longest,atrim=0:$D,afade=t=out:st=$F:d=0.9,loudnorm=I=-14:TP=-1.3:LRA=7,aresample=48000[a]" -map 0:v -map "[a]" -t $D -c:v copy -c:a aac -b:a 192k -movflags +faststart "$O"

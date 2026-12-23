@@ -14,11 +14,8 @@ export function stones(x, quad, { rows = 7, cols = 7, seed = 1, base = '#1d1452'
   const h = homog(quad), R = rng(seed); x.fillStyle = base; x.fill(poly([h(0, 0), h(1, 0), h(1, 1), h(0, 1)]));
   for (let j = 0; j < rows; j++) { let u = -(R() * .8 + (j % 2) * .5) / cols; const v0 = (j + gap / 2) / rows, v1 = (j + 1 - gap / 2) / rows; while (u < 1) { const w = (.75 + R() * wob * 2) / cols, a = max(u + gap / cols / 2, 0), b = min(u + w - gap / cols / 2, 1); u += w; if (b - a < .02) continue; const c = pal[Math.floor(R() * pal.length)], pts = [h(a, v0), h(b, v0), h(b, v1), h(a, v1)], sz = Math.hypot(pts[0][0] - pts[2][0], pts[0][1] - pts[2][1]); const p = rpoly(pts, min(r, sz * .16)); paint(x, p, c, { rim: [0, max(1.5, sz * .012), mix(c, hi, .42)], sh: [[pts[0][0], pts[0][1], sz * .6, hi, .16], [pts[2][0], pts[2][1], sz * .7, base, .5]] }); } }
 }
-/** dark purple room with shelf silhouettes */
-export function room(x) { const c = cached('room', W, H, l => { l.fillStyle = lin(l, 0, 0, W, H, ['#1a0c62', '#2a1272', '#3a1a78']); l.fillRect(0, 0, W, H); air(l, 1150, 520, 900, '#5a2a8e', .6); const s = '#1b0c5a';
-    const shelf = (X, Y, w) => { l.fillStyle = s; l.fillRect(X, Y, w, 26); };
-    shelf(0, 250, 330); shelf(0, 560, 330); shelf(1760, 470, 200); l.fillStyle = s; for (const [a, b, w, h] of [[14, 250, 34, 170], [54, 250, 40, 190], [100, 250, 28, 150], [10, 560, 40, 180], [58, 560, 30, 160], [96, 560, 44, 200], [148, 560, 26, 150]]) l.fillRect(a, b - h, w, h);
-    l.fill(ell(236, 178, 60, 62)); l.fill(rr(208, 100, 56, 30, 8)); l.fill(ell(250, 500, 46, 56)); l.fill(rr(1800, 380, 70, 92, 14)); l.fill(ell(1835, 360, 44, 40)); }); img(x, c, -120, -70, W * 1.13, H * 1.13); }
+/** clean backdrop: one smooth gradient with a soft pool of light. nothing in it competes with the characters */
+export function plain(x, { cols = ['#170a58', '#2a1272', '#46217f'], pool = [1180, 520, 1050, '#6d34a6', .8] } = {}) { x.fillStyle = lin(x, 0, 0, W * .8, H, cols); x.fillRect(-W, -H, W * 3, H * 3); if (pool) air(x, ...pool); }
 /** round lamp-lit table with a thick rounded edge and legs */
 export function table(x, { cx = 970, y = 905, rx = 940, ry = 50, th = 86, lx = 1180, a = 1 } = {}) {
   for (const s of [-1, 1]) { x.fillStyle = '#1c0d4a'; x.fill(rpoly([[cx + s * rx * .86 - 44, y + th], [cx + s * rx * .86 + 44, y + th], [cx + s * rx * .9 + 34, y + th + 300], [cx + s * rx * .9 - 34, y + th + 300]], 8)); }
