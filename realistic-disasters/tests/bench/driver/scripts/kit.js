@@ -112,7 +112,7 @@ export class T {
   }
   /** Compares a copy with the land as it is now, block by block with all states, by the game itself. */
   async same(list, up = 200) {
-    const bad = [];
+    const bad = [], late = [];
     let n = 0;
     for (const { id, from, to } of list) {
       const s = world.structureManager.get(id), high = { x: from.x, y: up, z: from.z };
@@ -121,8 +121,16 @@ export class T {
         const e = { x: Math.min(to.x, x + 15), z: Math.min(to.z, z + 15) };
         let ok = 0;
         try { ok = this.dim.runCommand(`testforblocks ${x} ${up} ${z} ${e.x} ${up + to.y - from.y} ${e.z} ${x} ${from.y} ${z} all`).successCount; } catch {}
-        if (ok) continue;
-        for (let i = x; i <= e.x; i++) for (let k = z; k <= e.z; k++) for (let y = from.y; y <= to.y; y++) {
+        if (!ok) late.push({ s, from, to, x, z, e });
+        // The copy goes away in the same tick, or its water would run down onto the land.
+        try { this.dim.fillBlocks(new BlockVolume({ x, y: up, z }, { x: e.x, y: Math.min(319, up + to.y - from.y), z: e.z }), "minecraft:air", { ignoreChunkBoundErrors: true }); } catch (err) { this.log("the copy at", x, z, "stays:", String(err)); }
+      }
+      await this.wait(1);
+    }
+    // Where the game found a difference: which blocks?
+    for (const { s, from, to, x, z, e } of late) {
+      for (let i = x; i <= e.x; i++) {
+        for (let k = z; k <= e.z; k++) for (let y = from.y; y <= to.y; y++) {
           const p = s.getBlockPermutation({ x: i - from.x, y: y - from.y, z: k - from.z }), q = this.dim.getBlock({ x: i, y, z: k });
           const was = p ? p.type.id : "minecraft:air", is = q.typeId;
           if (/water$/.test(was) && /water$/.test(is) && this.plan.world === "normal") continue; // natural rivers and caves are never still
@@ -130,9 +138,8 @@ export class T {
           n++;
           if (bad.length < 6) bad.push(`${i},${y},${k}: ${was} -> ${is}`);
         }
+        if ((i - x) % 4 === 3) await this.wait(1);
       }
-      for (let y = up; y <= up + to.y - from.y; y += 8) this.fill({ x: from.x, y, z: from.z }, { x: to.x, y: Math.min(up + to.y - from.y, y + 7), z: to.z }, "minecraft:air");
-      await this.wait(1);
     }
     return { n, some: bad };
   }

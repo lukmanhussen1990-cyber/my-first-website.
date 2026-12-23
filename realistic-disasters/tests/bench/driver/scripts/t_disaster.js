@@ -117,7 +117,7 @@ export const DISASTER = {
   /** A disaster in a natural world (run with --world normal): pictures and Restore Land. Arguments: kind, power, x, z, dump. */
   async nature(t) {
     const kind = t.args.kind, power = Number(t.args.power ?? 3), x = Number(t.args.x ?? 0), z = Number(t.args.z ?? 0);
-    const p = await t.player("Alex", undefined, GameMode.Creative), top = (i, k) => t.dim.getBlockBelow({ x: i, y: 319, z: k }, { includeLiquidBlocks: true, includePassableBlocks: true })?.y ?? 64;
+    const p = await t.player("Alex", undefined, GameMode.Creative), top = (i, k) => t.dim.getBlockBelow({ x: i, y: 200, z: k }, { includeLiquidBlocks: true, includePassableBlocks: true })?.y ?? 64;
     let low = 400, high = -99;
     for (let i = -44; i <= 44; i += 8) for (let k = -44; k <= 44; k += 8) { const y = top(x + i, z + k); low = Math.min(low, y); high = Math.max(high, y); }
     const y = top(x, z);
@@ -128,7 +128,7 @@ export const DISASTER = {
     await t.wait(20);
     // Fresh land settles first: sand and gravel fall, water runs.
     let before = await t.snap("nature", A, B);
-    for (let i = 0; i < 8; i++) { await t.wait(60); if ((await t.same(before, 1)).n === 0) break; before = await t.snap("nature", A, B); t.log("land is still settling"); }
+    for (let i = 0; i < 3; i++) { await t.wait(60); if ((await t.same(before, 1)).n === 0) break; before = await t.snap("nature", A, B); t.log("land is still settling"); }
     const land = await t.surface(60, x, z), had = t.sum(A, B);
     if (t.args.dumpbefore) await t.dump(`${kind}_before`, A, B);
     if (t.args.idle) { await t.wait(Number(t.args.idle)); const d = await t.same(before, 260); t.log("without a disaster", d.n, "blocks change", d.some.join(" / ")); return; }

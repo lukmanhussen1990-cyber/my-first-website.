@@ -212,3 +212,26 @@ LOOK.raises = async (t) => {
   await t.main("M.disaster.calm(); return 1");
   t.check(true, "timed");
 };
+/** What stands high above natural land? */
+LOOK.high = async (t) => {
+  const p = await t.player("Alex", undefined, "Creative");
+  p.teleport({ x: 0, y: 100, z: 20 });
+  await t.loaded(0, 0);
+  for (let n = 0; n < 6; n++) {
+    const seen = {};
+    for (let x = -56; x <= 56; x += 1) for (let z = -56; z <= 56; z += 1) { const b = t.dim.getBlockBelow({ x, y: 319, z }, { includeLiquidBlocks: true, includePassableBlocks: true }); if (b && b.y > 84) (seen[`${b.typeId} ${b.y}`] ??= []).push(`${x},${z}`); }
+    t.log(n, Object.entries(seen).map(([k, v]) => `${k}: ${v.length} (${v[0]} … ${v[v.length - 1]})`).join(" | ").slice(0, 1200));
+    t.log(JSON.stringify(await t.main("return { ids: world.getDynamicPropertyIds(), jobs: M.jobs.jobCount() }")));
+    await t.wait(200);
+  }
+  t.check(true, "looked");
+};
+
+/** Lets fresh natural land come to rest; the world is then used by other tests. */
+LOOK.settle = async (t) => {
+  const p = await t.player("Alex", undefined, "Creative");
+  p.teleport({ x: 0, y: 100, z: 0 });
+  await t.loaded(0, 0);
+  await t.wait(Number(t.args.ticks ?? 4000));
+  t.check(p.isValid, "settled");
+};

@@ -1,6 +1,6 @@
 // Restore Land: saves the land in tiles of 16 x 32 x 16 before a disaster changes it, and puts it back.
 // Containers keep what is in them at the moment of restoring, so nothing is ever lost or doubled.
-import { BlockVolume, StructureSaveMode, world } from "@minecraft/server";
+import { BlockTypes, BlockVolume, StructureSaveMode, world } from "@minecraft/server";
 import { RULES } from "../config.js";
 import { AIR, blockAt, isContent, isGlass, isOpen, isWater, isLava, noteBox, perm, topOf } from "./blocks.js";
 import { job } from "./jobs.js";
@@ -14,7 +14,9 @@ const CONTENT = "chest trapped_chest copper_chest exposed_copper_chest weathered
 /** What natural land and most houses are made of, the most frequent first. Where nothing else stands there is no container to look for. */
 const USUAL = "air stone dirt grass_block deepslate water sand gravel oak_leaves oak_log birch_leaves birch_log spruce_leaves spruce_log dark_oak_leaves dark_oak_log jungle_leaves jungle_log acacia_leaves acacia_log sandstone snow_layer snow ice short_grass tall_grass fern seagrass kelp tuff granite diorite andesite clay coal_ore copper_ore iron_ore redstone_ore lapis_ore flowing_water lava deepslate_redstone_ore deepslate_iron_ore deepslate_copper_ore dripstone_block vine leaf_litter oak_planks cobblestone glass glass_pane torch"
   .split(" ").map((n) => "minecraft:" + n);
-const PAIRED = /chest$/; // two of them can form one large container
+const PAIRED = /chest$/;
+/** Blocks that fall down when there is nothing below them. @type {string[] | undefined} */
+let loose; // two of them can form one large container
 const STORES = new Set(["minecraft:frame", "minecraft:glow_frame"]); // hang on walls, never sink
 
 let serial = 0;
@@ -229,11 +231,21 @@ export class Land {
     return true;
   }
 
+  /** Loose snow, sand and gravel above a tile would fall into it as soon as it changes. The tile above gets all of it back a moment later. */
+  loosen(t, list) {
+    const up = this.tiles.get(key(t.x >> 4, ((t.y - LOW) >> 5) + 1, t.z >> 4));
+    if (!up || up.done || !list.includes(up)) return;
+    loose ??= BlockTypes.getAll().map((b) => b.id).filter((id) => /^minecraft:(((red|suspicious)_)?sand|(suspicious_)?gravel|.*concrete_?powder|snow_layer|.*anvil|pointed_dripstone)$/.test(id));
+    safe(() => this.dim.fillBlocks(new BlockVolume(up, { x: up.x + TILE - 1, y: up.y + HIGH - 1, z: up.z + TILE - 1 }), AIR, { blockFilter: { includeTypes: loose }, ignoreChunkBoundErrors: true }));
+  }
+
   /** Job: puts one tile back per tick. */
   *restore(player, whenDone) {
     const list = this.plan();
     let missing = 0;
+    for (const t of list) t.done = false;
     for (let i = 0; i < list.length; i++) {
+      this.loosen(list[i], list);
       if (!this.restoreTile(list[i])) missing++;
       if (i % 3 === 0 && player?.isValid) show(player, "undo", tr("rdp.undo.progress", Math.round((i / list.length) * 100), bar(i / list.length)), HUD.urgent, 2);
       yield 1;
