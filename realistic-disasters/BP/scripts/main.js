@@ -3,7 +3,8 @@ import { CommandPermissionLevel, system, world } from "@minecraft/server";
 import { NEST } from "./config.js";
 import { beginTick, speed } from "./core/speed.js";
 import { loadSettings } from "./core/settings.js";
-import { pumpJobs } from "./core/jobs.js";
+import { prepareBlocks } from "./core/blocks.js";
+import { job, pumpJobs } from "./core/jobs.js";
 import { forget as forgetHud, tickHud } from "./core/hud.js";
 import { cleanPlayer, sweep, unlockAll, watchLeftovers } from "./core/cleanup.js";
 import { calm, tickDisasters, watchWeather } from "./core/disaster.js";
@@ -67,6 +68,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   watchItems();
   watchParasite();
   for (const p of world.getAllPlayers()) enter(p);
+  job(prepareBlocks(), "start");
   system.runInterval(everyTick, 1);
 });
 

@@ -47,7 +47,7 @@ function* run(mine) {
   if (mine !== turn) return;
   waiting = 0;
   const tick = system.currentTick, start = Date.now(), limit = Math.max(1.5, Math.min(LIMIT.jobMs, LIMIT.allMs - speed.used));
-  let now = start;
+  let now = start, asked = start;
   for (;;) {
     if (mine !== turn || system.currentTick !== tick || now - start >= limit) return;
     let t;
@@ -71,6 +71,7 @@ function* run(mine) {
       // Whoever has slept does not catch up.
       if (r.value > 4) for (const o of tasks) if (!o.done && o !== t) t.spent = Math.max(t.spent, o.spent);
     }
-    yield;
+    // Asking the engine for more time costs time itself.
+    if (now - asked > 1) { asked = now; yield; }
   }
 }

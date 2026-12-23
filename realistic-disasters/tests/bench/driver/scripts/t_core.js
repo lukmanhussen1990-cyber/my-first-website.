@@ -128,19 +128,21 @@ export const CORE = {
    */
   async timing(t) {
     const kind = t.args.kind ?? "tornado", power = Number(t.args.power ?? 5), secs = Number(t.args.secs ?? 14), phone = Number(t.args.phone ?? 3);
-    await village(t);
+    await village(t, t.args.sea ? { sea: true, pond: false, trees: 6 } : {});
     for (let i = 0; i < 14; i++) t.dim.spawnEntity(["minecraft:cow", "minecraft:sheep", "minecraft:pig", "minecraft:chicken"][i % 4], { x: -16 + i * 2, y: 1, z: 3 });
     await t.player("Out", { x: 3.5, y: 1, z: -10.5 }, GameMode.Creative);
     if (t.args.methods) await t.profile(t.args.cls ?? `M.disaster.KINDS.${kind}`, t.args.methods.split("+"));
-    await t.main(`M.config.LIMIT.tickMs /= ${phone}; M.config.LIMIT.jobMs /= ${phone}; const c = M.config.D.${kind}; if (Array.isArray(c.peak)) c.peak = c.peak.map(() => ${secs}); ${t.args.code ?? ""}; globalThis.dis = M.disaster.begin("${kind}", world.getDimension("overworld"), { x: 0, y: 1, z: 0 }, ${power}, { warn: "short" }); return 1`);
-    await t.main("globalThis.each = []; Object.defineProperty(M.speed.speed.most, 'ms', { configurable: true, get: () => 0, set: (v) => { each.push(v); } }); return 1");
+    const slow = `Object.assign(M.config.LIMIT, { tickMs: 8 / ${phone}, jobMs: 10 / ${phone}, allMs: 15 / ${phone} });`;
+    await t.main(`${t.args.from ? "Object.assign(M.config.LIMIT, { tickMs: 40, jobMs: 40, allMs: 45 })" : slow}; const c = M.config.D.${kind}; if (Array.isArray(c.peak)) c.peak = c.peak.map(() => ${secs}); ${t.args.code ?? ""}; globalThis.dis = M.disaster.begin("${kind}", world.getDimension("overworld"), { x: 0, y: 1, z: 0 }, ${power}, { warn: "short" }); return 1`);
+    if (t.args.from) { await t.until(() => t.main(`return globalThis.dis.part === "${t.args.from}"`), 1200, 5); await t.main(`${slow} return 1`); }
+    await t.main("globalThis.each = []; globalThis.slowest = []; Object.defineProperty(M.speed.speed.most, 'ms', { configurable: true, get: () => 0, set: (v) => { each.push(v); if (v * PHONE > 21) slowest.push(`${v} ms at ${globalThis.dis?.t} ${globalThis.dis?.part}`); } }); return 1".replace("PHONE", String(phone)));
     let ticks = 0, t0 = Date.now(), worst = 0, last = Date.now();
     const id = system.runInterval(() => { const n = Date.now(); worst = Math.max(worst, n - last); last = n; ticks++; });
     const f = await t.follow(Number(t.args.max ?? 1500));
     system.clearRun(id);
     const each = (await t.main("return each")).sort((a, b) => a - b), at = (q) => each[Math.floor(each.length * q)], much = each.filter((v) => v * phone > 21).length;
     f.most.ms = at(0.99);
-    t.log(kind, power, "parts", f.parts.join(), "most", f.most, "ms by part", f.ms, `ticks ${each.length}: middle ${at(0.5)} ms, 95% below ${at(0.95)}, 99% below ${at(0.99)}, longest ${each[each.length - 1]}, too long ${much}`, "real tps", (ticks / ((Date.now() - t0) / 1000)).toFixed(1), "longest gap", worst);
+    t.log(kind, power, "parts", f.parts.join(), "most", f.most, "ms by part", f.ms, `ticks ${each.length}: middle ${at(0.5)} ms, 95% below ${at(0.95)}, 99% below ${at(0.99)}, longest ${each[each.length - 1]}, too long ${much}`, "real tps", (ticks / ((Date.now() - t0) / 1000)).toFixed(1), "longest gap", worst, "slow:", (await t.main("return slowest")).join(", "));
     if (t.args.methods) t.log(await t.profiled());
     t.check(f.most.ms * phone <= 21 && much <= each.length * 0.005 + 1 && f.most.blocks <= 250 && f.most.particles <= 20 && f.most.debris <= 40, `${kind} ${power}: 99% of the ticks on a phone below about ${f.most.ms * phone} ms, longer ${much} of ${each.length}, limits ${text(f.most)}`);
     await t.main("M.disaster.calm(); return 1");

@@ -118,16 +118,16 @@ export class Meteor extends Disaster {
     boom(dim, c, { near: "rdp.meteor.boom", far: "rdp.meteor.boom_far", volume: main ? 1 : 0.55, reach: main ? 260 : 90, delay: 0.22, pitch: main ? 1 : 1.3 });
 
     // Everybody in the way: burnt in the middle, thrown further out. Walls and earth protect.
-    const far = r * (main ? 4.2 : 2.6), who = movable(dim, c, far + 4).filter((e) => e.typeId !== "rdp:debris");
+    const far = r * (main ? 4.2 : 2.6), who = movable(dim, c, far + 4).filter((e) => e.typeId !== "rdp:debris"), covers = new Map(who.map((e) => [e, coverOf(e)]));
     for (const e of who) {
       const d = dist(e.location, c);
       if (e.typeId === "minecraft:item" || e.typeId === "minecraft:xp_orb") continue;
-      const cover = d < r ? 1 : [1, 0.9, 0.4, 0.08][coverOf(e)];
+      const cover = d < r ? 1 : [1, 0.9, 0.4, 0.08][covers.get(e)];
       if (d < r + 0.5) hurt(e, 14 + this.power * 6, EntityDamageCause.entityExplosion);
       else if (d < far) hurt(e, Math.round((main ? 4 + this.power * 2 : 4) * (1 - (d - r) / (far - r)) * cover), EntityDamageCause.entityExplosion);
       if (d < r * 1.8) safe(() => e.setOnFire(4, true));
     }
-    shockWave(this, c, far, main ? 0.7 + this.power * 0.12 : 0.45, 0.55, who.filter((e) => e.isValid && coverOf(e) < 3));
+    shockWave(this, c, far, main ? 0.7 + this.power * 0.12 : 0.45, 0.55, who.filter((e) => e.isValid && covers.get(e) < 3));
     if (!this.breaking) return;
     this.job(this.crater(at, r, main));
     this.job(this.wave(at, r, main));

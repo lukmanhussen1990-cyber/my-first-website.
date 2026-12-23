@@ -104,17 +104,18 @@ export class Sandstorm extends Disaster {
   /** Without a helmet or a gas mask it gets into eyes and lungs. */
   sting() {
     if (this.t % 20) return;
+    const every = this.cfg.hurtEvery[this.i];
     for (const p of this.crowd) {
       if (!mortal(p)) continue;
       const k = exposure(p, this.wind) * this.level * this.within(p.location);
       if (k < 0.35) { this.dusty.set(p.id, Math.max(0, (this.dusty.get(p.id) ?? 0) - 2)); continue; }
       if (headgear(p)) { if (masked(p)) wearMask(p, 0, 20); continue; }
-      const n = (this.dusty.get(p.id) ?? this.cfg.hurtEvery - 2) + 1;
-      this.dusty.set(p.id, n % this.cfg.hurtEvery);
+      const n = (this.dusty.get(p.id) ?? every - 2) + 1;
+      this.dusty.set(p.id, n % every);
       safe(() => p.addEffect("slowness", 50, { amplifier: this.power >= 4 ? 1 : 0, showParticles: false }));
-      if (n < this.cfg.hurtEvery) continue;
+      if (n < every) continue;
       safe(() => p.addEffect("blindness", 34, { amplifier: 0, showParticles: false }));
-      hurt(p, this.power >= 4 ? 2 : 1, EntityDamageCause.override);
+      hurt(p, 1, EntityDamageCause.override);
       sound(this.dim, "rdp.body.cough", p.location, 0.8, rnd(0.95, 1.1));
       show(p, "sand", tr("rdp.sand.eyes"), HUD.danger, 2.5);
     }

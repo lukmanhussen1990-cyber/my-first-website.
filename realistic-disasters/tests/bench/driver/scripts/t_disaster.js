@@ -92,7 +92,7 @@ export const DISASTER = {
   },
   /** The Calm Stone in the middle of it. Arguments: kinds (a+b+c), power, part. */
   async calm(t) {
-    await village(t);
+    await village(t, t.args.sea ? { sea: true, pond: false, trees: 6 } : {});
     const p = await t.player("Alex", { x: -3.5, y: 1, z: -14.5 }, GameMode.Creative);
     await t.main(`for (const k of ["tickMs", "jobMs", "allMs"]) M.config.LIMIT[k] *= ${t.plan.speed}; return 1`);
     for (const kind of t.args.kinds.split("+")) for (const part of (t.args.part ?? "signs+build+peak+fade").split("+")) {
@@ -104,7 +104,7 @@ export const DISASTER = {
       const r = await t.main("return { run: M.disaster.running.length, debris: M.debris.debrisCount(), senses: world.getAllPlayers().map((p) => M.senses.sensesOf(p.id)), jobs: M.jobs.jobCount() }");
       const good = ok && !r.run && !r.debris && !t.effects().length && r.senses.every((s) => !s.fog.length && !s.loops.length);
       const dry = system.currentTick;
-      await t.until(async () => !(await t.main("return M.jobs.jobCount()")), 900, 5);
+      await t.until(async () => !(await t.main("return M.jobs.jobCount()")), 3000, 5);
       const water = t.count([{ x: -56, y: -6, z: -56 }, { x: 56, y: 14, z: 56 }], ["minecraft:water", "minecraft:flowing_water"]);
       t.check(good, `${kind} stopped in "${part}" within a second: ${text(r)} ${t.effects()}`);
       if (/flood|tsunami|hurricane/.test(kind)) t.log("water left", water, "after", ((system.currentTick - dry) / 20).toFixed(1), "s");

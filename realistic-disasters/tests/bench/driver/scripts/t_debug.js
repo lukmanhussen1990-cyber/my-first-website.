@@ -160,3 +160,55 @@ export const LOOK = {
     t.check(p.isValid, "looked");
   },
 };
+/** How long do small fills take? */
+LOOK.fills = async (t) => {
+  await t.player("Alex", { x: 3.5, y: 1, z: -9.5 }, "Creative");
+  await t.wait(30);
+  t.log(JSON.stringify(await t.main(`
+    const dim = world.getDimension("overworld"), B = M.core_blocks ?? M.blocks, out = {}, speed = M.speed.speed;
+    const time = (name, n, fn) => { const a = Date.now(); for (let i = 0; i < n; i++) fn(i); out[name] = +((Date.now() - a) / n * 1000).toFixed(1); };
+    const f = B.allowed();
+    out.types = f.excludeTypes?.length ?? 0;
+    speed.blocks = 1e9;
+    const at = (i) => ({ x: -30 + (i % 60), z: -30 + Math.floor(i / 60) % 60 });
+    time("fill3 filter", 600, (i) => { const { x, z } = at(i); B.fill(dim, { x, y: 1, z }, { x, y: 3, z }, "minecraft:tuff", undefined, f); });
+    time("fill3 free", 600, (i) => { const { x, z } = at(i); B.fill(dim, { x, y: 4, z }, { x, y: 6, z }, "minecraft:tuff"); });
+    time("fill1 filter", 600, (i) => { const { x, z } = at(i); B.fill(dim, { x, y: 7, z }, { x, y: 7, z }, "minecraft:tuff", undefined, f); });
+    time("fill1 free", 600, (i) => { const { x, z } = at(i); B.fill(dim, { x, y: 8, z }, { x, y: 8, z }, "minecraft:tuff"); });
+    time("put", 600, (i) => { const { x, z } = at(i); B.put(dim, x, 9, z, "minecraft:tuff"); });
+    time("put3", 600, (i) => { const { x, z } = at(i); for (let y = 10; y < 13; y++) B.put(dim, x, y, z, "minecraft:tuff"); });
+    time("topOf", 600, (i) => { const { x, z } = at(i); B.topOf(dim, x, z); });
+    time("getBlock", 600, (i) => { const { x, z } = at(i); dim.getBlock({ x, y: 5, z }); });
+    time("noise", 6000, (i) => { M.util.noise(i / 7, i / 3, 5); });
+    time("now", 6000, (i) => { Date.now(); });
+    speed.blocks = 0;
+    return out;`)));
+  t.check(true, "timed");
+};
+
+/** What does lifting one column of the volcano cost? */
+LOOK.raises = async (t) => {
+  await t.player("Alex", { x: 3.5, y: 1, z: -9.5 }, "Creative");
+  await t.main(`globalThis.dis = M.disaster.begin("volcano", world.getDimension("overworld"), { x: 0, y: 1, z: 0 }, 5, { warn: "real" }); return 1`);
+  await t.until(() => t.main("return dis.map?.ready && dis.land.tiles.size > 180"), 400);
+  t.log(JSON.stringify(await t.main(`
+    const d = globalThis.dis, dim = d.dim, B = M.core_blocks ?? M.blocks, out = {}, speed = M.speed.speed;
+    d.lay();
+    const time = (name, n, fn) => { const a = Date.now(); for (let i = 0; i < n; i++) fn(i); out[name] = +((Date.now() - a) / n * 1000).toFixed(1); };
+    speed.blocks = 1e9;
+    const at = (i) => ({ x: -30 + (i % 30), z: -30 + Math.floor(i / 30) % 30 });
+    time("topOf", 600, (i) => { const { x, z } = at(i); B.topOf(dim, x, z); });
+    time("touch", 600, (i) => { const { x, z } = at(i); d.touch(x, 1, z, x, 3, z); });
+    time("rock", 600, (i) => { const { x, z } = at(i); d.rock(x, z, x, z); });
+    time("surface", 600, (i) => { const { x, z } = at(i); d.surface(x, z, 0.5); });
+    time("surface again", 600, (i) => { const { x, z } = at(i); d.surface(x, z, 0.6); });
+    time("raise first", 600, (i) => { const { x, z } = at(i); d.raise(x, z, d.map.index(x, z), d.tops[d.map.index(x, z)] + 3, x, z); });
+    time("raise again", 600, (i) => { const { x, z } = at(i); d.raise(x, z, d.map.index(x, z), d.tops[d.map.index(x, z)] + 3, x, z); });
+    time("raise by 10", 600, (i) => { const { x, z } = at(i); d.raise(x, z, d.map.index(x, z), d.tops[d.map.index(x, z)] + 10, x, z); });
+    const V = M.disaster.KINDS.volcano; void V;
+    time("dig nothing", 600, (i) => { const { x, z } = at(i); B.fill(dim, { x, y: 60, z }, { x, y: 62, z }, "minecraft:air", d.touch, B.breakable()); });
+    speed.blocks = 0;
+    return out;`)));
+  await t.main("M.disaster.calm(); return 1");
+  t.check(true, "timed");
+};

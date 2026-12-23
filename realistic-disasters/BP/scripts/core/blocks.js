@@ -1,7 +1,7 @@
 // What blocks are made of: strength classes, ground, plants, containers. And how they are changed.
 import { BlockPermutation, BlockTypes, BlockVolume, ListBlockVolume, system } from "@minecraft/server";
 import { RULES } from "../config.js";
-import { key } from "./util.js";
+import { key, safe } from "./util.js";
 import { speed, take, refund } from "./speed.js";
 
 /** Class of blocks that no disaster ever breaks. */
@@ -177,6 +177,9 @@ export function put(dim, x, y, z, what, touch, block = undefined) {
   return true;
 }
 
+/** @type {string[] | undefined} */
+let guarded;
+const protectedTypes = () => (guarded ??= BlockTypes.getAll().map((t) => t.id).filter((id) => classOf(id) === NEVER));
 /** @type {any} */
 let kept;
 /** Filter for fills that leaves air, containers and everything that never breaks alone. */
@@ -185,17 +188,46 @@ export const breakable = () => (kept ??= { excludeTypes: [AIR, ...protectedTypes
 let sacred;
 /** Filter for fills that leaves only containers and what never breaks alone. */
 export const allowed = () => (sacred ??= { excludeTypes: protectedTypes() });
-const protectedTypes = () => BlockTypes.getAll().map((t) => t.id).filter((id) => classOf(id) === NEVER);
+/** Job at the start of the world: looks at every kind of block once, so that no disaster has to wait for the filters. */
+export function* prepareBlocks() {
+  const all = BlockTypes.getAll(), list = [];
+  for (let i = 0; i < all.length; i++) {
+    const id = all[i].id;
+    if (classOf(id) === NEVER) list.push(id);
+    if (i % 12 === 11) yield;
+  }
+  guarded ??= list;
+  yield;
+  breakable();
+  allowed();
+}
+
+const NO_AIR = { excludeTypes: [AIR] };
+/** Small boxes are looked through block by block: that is ten times faster than a filter with all protected types. */
+function harmless(dim, box, a, b, n) {
+  if (!dim.containsBlock(box, NO_AIR, true)) return "air";
+  if (n > 24) return undefined;
+  for (let y = a.y; y <= b.y; y++) for (let x = a.x; x <= b.x; x++) for (let z = a.z; z <= b.z; z++) {
+    const id = idAt(dim, x, y, z);
+    if (id === undefined || classOf(id) === NEVER) return undefined;
+  }
+  return "safe";
+}
 
 /** Fills a box; costs its size, unused changes are given back. Returns the number of changed blocks, or -1 without budget. */
 export function fill(dim, a, b, what, touch, filter = undefined) {
-  const n = (b.x - a.x + 1) * (b.y - a.y + 1) * (b.z - a.z + 1);
+  const n = (b.x - a.x + 1) * (b.y - a.y + 1) * (b.z - a.z + 1), box = new BlockVolume(a, b);
   if (speed.blocks < n) return -1;
+  if (filter && filter === (what === AIR ? kept : sacred)) {
+    const is = safe(() => harmless(dim, box, a, b, n));
+    if (is === "air" && what === AIR) return 0;
+    if (is) filter = undefined;
+  }
   if (touch && !touch(a.x, a.y, a.z, b.x, b.y, b.z)) return 0;
   take(n);
   let done = 0;
   try {
-    done = dim.fillBlocks(new BlockVolume(a, b), what, { blockFilter: filter, ignoreChunkBoundErrors: true }).getCapacity();
+    done = dim.fillBlocks(box, what, { blockFilter: filter, ignoreChunkBoundErrors: true }).getCapacity();
   } catch { /* not loaded */ }
   refund(n - done);
   if (done) noteBox(a, b);

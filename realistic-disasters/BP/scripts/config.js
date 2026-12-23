@@ -21,7 +21,7 @@ export const LIMIT = {
   larvae: 12, // larvae near a player
   adults: 2, // adult worms near a player
   hosts: 8, // infected mobs at the same time
-  jobMs: 6, // milliseconds per tick for big jobs
+  jobMs: 10, // milliseconds per tick for big jobs
   tickMs: 8, // stop starting new work in a tick after this many milliseconds
   allMs: 15, // everything together: big jobs only get what the rest of the tick has left
   slowMs: 1400, // 20 ticks longer than this count as slow
@@ -142,7 +142,7 @@ export const D = {
     signs: 14, build: 8, peak: [60, 70, 80, 90, 100], fade: 14, after: 8,
     view: [24, 16, 10, 7, 5],
     push: [0.008, 0.012, 0.017, 0.022, 0.028],
-    hurtEvery: 6, // seconds between two hits without a mask or helmet
+    hurtEvery: [8, 7, 6, 5, 4], // seconds between two small hits without a mask or helmet
     layers: [4, 5, 7, 9, 11],
   },
   sinkhole: {

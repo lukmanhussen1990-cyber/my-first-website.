@@ -154,19 +154,26 @@ export class Volcano extends Disaster {
     this.tops = this.map.y.slice();
     this.low = this.map.y.slice();
     this.clean = new Uint8Array(this.tops.length);
+    /** For every column how far the foot reaches in its direction, and the shape of the ribs; worked out once. */
+    this.reach = new Float32Array(this.tops.length);
+    this.ribs = new Float32Array(this.tops.length);
   }
   /** Surface in a column when the mountain has grown to the part "k" of its size, or -999 outside of it. "i" and "j" count from the middle. */
   surface(i, j, k) {
-    const { seed, at } = this, d = Math.hypot(i, j) || 0.01, cx = i / d, cz = j / d;
-    const foot = this.foot * k ** 0.75 * (0.9 + 0.12 * noise(cx * 2.2 + 20, cz * 2.2 + 20, seed)), u = d / foot;
+    const { seed, at } = this, d = Math.hypot(i, j) || 0.01, c = this.map.index(at.x + i, at.z + j);
+    if (!this.reach[c]) {
+      const cx = i / d, cz = j / d;
+      this.reach[c] = this.foot * (0.9 + 0.12 * noise(cx * 2.2 + 20, cz * 2.2 + 20, seed));
+      this.ribs[c] = (noise(cx * 6 + 50, cz * 6 + 50, seed + 1) - 0.5) * 3.4;
+    }
+    const foot = this.reach[c] * k ** 0.75, u = d / foot;
     if (u >= 1) return -999;
     const high = this.high * k, pit = Math.min(foot * 0.5, this.pit * (0.4 + 0.6 * k)), w = pit / foot;
     let h;
     if (d < pit) h = high - (1 - (d / pit) ** 2) * (1 + pit * 0.75);
     // Ribs of old lava run down its sides.
-    else h = high * ((1 - u) / (1 - w)) ** 1.25 + (noise(cx * 6 + 50, cz * 6 + 50, seed + 1) - 0.5) * 3.4 * Math.sin((Math.PI * (u - w)) / (1 - w)) * clamp(high / 9);
-    const g = this.low[this.map.index(at.x + i, at.z + j)];
-    return Math.round(lerp(at.y, g, smooth(0.3, 1, u)) + h);
+    else h = high * ((1 - u) / (1 - w)) ** 1.25 + this.ribs[c] * Math.sin((Math.PI * (u - w)) / (1 - w)) * clamp(high / 9);
+    return Math.round(lerp(at.y, this.low[c], smooth(0.3, 1, u)) + h);
   }
   rock(x, z, i, j) {
     const { seed } = this, d = Math.hypot(i, j) || 0.01, u = d / this.foot, w = noise(x / 3, z / 3, seed + 5);
@@ -174,12 +181,12 @@ export class Volcano extends Disaster {
     if (noise((i / d) * 7 + 9, (j / d) * 7 + 9, seed + 4) > 0.6) return w < 0.55 ? BASALT : BLACK;
     return w > 0.72 ? SMOOTH : w < 0.2 ? BLACK : TUFF;
   }
-  /** Job: lets it grow in steps of two to three blocks, every step ring by ring from the middle. */
+  /** Job: lets it grow in steps of three to four blocks, every step ring by ring from the middle. */
   *grow() {
     try {
       while (!this.map.ready) yield 1;
       this.lay();
-      const { at, map } = this, steps = Math.max(5, Math.round(this.high / 2.4));
+      const { at, map } = this, steps = Math.max(5, Math.round(this.high / 3.2));
       let n = 0;
       for (let s = 1; s <= steps; s++) {
         const k = s / steps, edge = Math.ceil(this.foot * k ** 0.75 * 1.03);
@@ -187,10 +194,12 @@ export class Volcano extends Disaster {
           for (const [i, j] of ringOf(ring)) {
             const x = at.x + i, z = at.z + j, c = map.index(x, z);
             if (c < 0 || this.tops[c] === -999 || !this.inside(x, z)) continue;
+            if (++n >= 12) { n = 0; yield; }
             const goal = this.surface(i, j, k), rise = goal - this.tops[c];
-            if (goal === -999 || rise < 1 || (rise < 2 && s < steps)) continue;
+            // Thin layers wait for the last step.
+            if (goal === -999 || rise < 1 || (rise < 3 && s < steps)) continue;
             while (!this.raise(x, z, c, goal, i, j)) { yield WAIT; if (!this.breaking) return; }
-            if (++n % 4 === 0) yield;
+            n += 3;
           }
           if (!this.breaking) return;
           // Not faster than the minute allows.
@@ -333,17 +342,19 @@ export class Volcano extends Disaster {
     this.bombs.push({ e, p: from, v: { x: (x - from.x) / T, y: (y + 1 - from.y) / T + (FALL * T) / 2, z: (z - from.z) / T }, size });
   }
   moveBombs() {
+    let burst = false;
     for (let n = this.bombs.length - 1; n >= 0; n--) {
       const b = this.bombs[n], { p, v } = b;
       p.x += v.x; p.y += v.y; p.z += v.z;
       v.y -= FALL;
       steer(b.e, p, 7);
       if ((this.t + n) % 3 === 0) spark(this.dim, "rdp:meteor_trail", p, { size: 0.35 + b.size * 0.2 });
-      if (v.y > 0) continue;
+      if (v.y > 0 || burst) continue;
       const x = Math.floor(p.x), z = Math.floor(p.z), top = v.y < -0.2 && (this.t + n) % 2 === 0 ? topOf(this.dim, x, z) : undefined;
       if (!(top && p.y <= top.y + 1.4) && p.y > this.at.y - 40) continue;
       this.drop(b.e);
       this.bombs.splice(n, 1);
+      burst = true; // one per tick, the next one a moment later
       this.burst({ x: p.x, y: Math.max(p.y, (top?.y ?? p.y) + 1), z: p.z }, b.size);
     }
   }
@@ -360,18 +371,21 @@ export class Volcano extends Disaster {
       if (d < r * 0.7) safe(() => e.setOnFire(4, true));
     }
     shockWave(this, p, r + 1.5, 0.35, 0.3, movable(dim, p, r + 1.5).filter((e) => coverOf(e) < 2));
-    if (!this.breaking) return;
-    const x = Math.floor(p.x), z = Math.floor(p.z);
-    for (const [i, k] of [[0, 0], ...AROUND]) if (chance(0.75)) tear(this, x + i, z + k, power, { x: i * 0.3, y: 0.35, z: k * 0.3 }, { depth: 2, share: 0.15 });
+    if (this.breaking) this.job(this.dent(Math.floor(p.x), Math.floor(p.z)), 3);
+  }
+  /** Job: a dent with the glowing rock in it, burnt earth and fire around. */
+  *dent(x, z) {
+    const { dim, power } = this, near = [[0, 0], ...AROUND];
+    for (const [i, k] of near) if (chance(0.75)) { tear(this, x + i, z + k, power, { x: i * 0.3, y: 0.35, z: k * 0.3 }, { depth: 2, share: 0.15 }); yield; }
     const y = this.groundY(x, z);
     if (y === undefined) return;
-    // A dent with the glowing rock in it, burnt earth and fire around.
-    for (const [i, k] of [[0, 0], ...AROUND]) {
+    for (const [i, k] of near) {
       const b = blockAt(dim, x + i, y, z + k);
       if (!b || !(isGround(b.typeId) || isRock(b.typeId))) continue;
       const mid = !i && !k;
       if (mid || chance(0.45)) this.glow(x + i, y, z + k, mid ? MAGMA : TURF.test(b.typeId) ? "rdp:scorched_earth" : chance(0.5) ? BLACK : BASALT, b);
     }
+    yield;
     for (let n = 0; n < 2; n++) this.singe(x + irnd(-3, 3), z + irnd(-3, 3), 0.8);
   }
   /** Changes a surface block, but never on top of a lava stream. */
