@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "wallop:hero_handbook",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "Max's Handbook"
+      },
+      "minecraft:icon": "wallop_hero_handbook",
+      "minecraft:max_stack_size": 1,
+      "minecraft:interact_button": "Read",
+      "minecraft:rarity": "uncommon"
+    }
+  }
+}

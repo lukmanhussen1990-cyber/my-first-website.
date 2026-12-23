@@ -1,0 +1,31 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "wallop:hero_jacket",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/entity/wallop/suit",
+        "enchanted": "textures/misc/enchanted_actor_glint"
+      },
+      "geometry": {
+        "default": "geometry.wallop.suit_chest"
+      },
+      "animations": {
+        "scarf": "animation.wallop.suit.scarf"
+      },
+      "scripts": {
+        "parent_setup": "variable.chest_layer_visible = 0.0;",
+        "animate": [
+          "scarf"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.wallop.gear"
+      ]
+    }
+  }
+}

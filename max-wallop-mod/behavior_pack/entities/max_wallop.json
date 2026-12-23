@@ -1,0 +1,445 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "wallop:max_wallop",
+      "spawn_category": "creature",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "properties": {
+        "wallop:move": {
+          "type": "enum",
+          "values": [
+            "none",
+            "uppercut",
+            "storm",
+            "rush",
+            "slam",
+            "all_effort",
+            "cheer"
+          ],
+          "default": "none",
+          "client_sync": true
+        },
+        "wallop:mode": {
+          "type": "enum",
+          "values": [
+            "follow",
+            "stay"
+          ],
+          "default": "stay"
+        },
+        "wallop:fights": {
+          "type": "bool",
+          "default": true
+        }
+      }
+    },
+    "component_groups": {
+      "wallop:tamed": {
+        "minecraft:is_tamed": {}
+      },
+      "wallop:follow": {
+        "minecraft:behavior.follow_owner": {
+          "priority": 5,
+          "speed_multiplier": 1.25,
+          "start_distance": 7,
+          "stop_distance": 2.5
+        }
+      },
+      "wallop:stay": {
+        "minecraft:home": {
+          "restriction_radius": 10,
+          "restriction_type": "random_movement"
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 6,
+          "speed_multiplier": 0.7,
+          "xz_dist": 6,
+          "interval": 160
+        }
+      },
+      "wallop:calm": {
+        "minecraft:behavior.look_at_player": {
+          "priority": 8,
+          "look_distance": 8,
+          "probability": 0.04
+        },
+        "minecraft:behavior.random_look_around": {
+          "priority": 9
+        }
+      },
+      "wallop:fight": {
+        "minecraft:behavior.delayed_attack": {
+          "priority": 2,
+          "attack_once": false,
+          "track_target": true,
+          "require_complete_path": false,
+          "random_stop_interval": 0,
+          "reach_multiplier": 3.6,
+          "speed_multiplier": 1.35,
+          "attack_duration": 0.6,
+          "hit_delay_pct": 0.4
+        },
+        "minecraft:behavior.owner_hurt_by_target": {
+          "priority": 1
+        },
+        "minecraft:behavior.owner_hurt_target": {
+          "priority": 2,
+          "entity_types": [
+            {
+              "filters": {
+                "none_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "max_wallop"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "villager"
+                  }
+                ]
+              },
+              "max_dist": 24
+            }
+          ]
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 3,
+          "entity_types": [
+            {
+              "filters": {
+                "none_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "max_wallop"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "villager"
+                  }
+                ]
+              },
+              "max_dist": 24
+            }
+          ]
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 4,
+          "must_see": true,
+          "reselect_targets": true,
+          "within_radius": 16.0,
+          "must_see_forget_duration": 5.0,
+          "entity_types": [
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "monster"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "enderman"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "zombie_pigman"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "piglin"
+                  }
+                ]
+              },
+              "max_dist": 16
+            }
+          ]
+        }
+      },
+      "wallop:busy": {
+        "minecraft:movement": {
+          "value": 0.0
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "max_wallop",
+          "mob"
+        ]
+      },
+      "minecraft:nameable": {},
+      "minecraft:health": {
+        "value": 200,
+        "max": 200
+      },
+      "minecraft:attack": {
+        "damage": 8
+      },
+      "minecraft:movement": {
+        "value": 0.34
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "avoid_damage_blocks": true,
+        "can_pass_doors": true,
+        "can_open_doors": true
+      },
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:variable_max_auto_step": {
+        "base_value": 1.0625,
+        "controlled_value": 1.0625,
+        "jump_prevented_value": 0.5625
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 1.95
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:persistent": {},
+      "minecraft:fire_immune": true,
+      "minecraft:breathable": {
+        "total_supply": 30,
+        "suffocate_time": 0,
+        "breathes_water": false
+      },
+      "minecraft:knockback_resistance": {
+        "value": 0.85
+      },
+      "minecraft:follow_range": {
+        "value": 32,
+        "max": 32
+      },
+      "minecraft:tameable": {
+        "probability": 1.0,
+        "tame_event": {
+          "event": "wallop:on_tame",
+          "target": "self"
+        }
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          },
+          {
+            "on_damage": {
+              "filters": {
+                "test": "is_owner",
+                "subject": "other"
+              }
+            },
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:interact": {
+        "interactions": [
+          {
+            "on_interact": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "player"
+              }
+            },
+            "interact_text": "action.interact.wallop_talk",
+            "swing": false
+          }
+        ]
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.open_door": {
+        "priority": 7,
+        "close_door_after": true
+      },
+      "minecraft:conditional_bandwidth_optimization": {}
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "wallop:calm",
+            "wallop:fight",
+            "wallop:stay"
+          ]
+        }
+      },
+      "wallop:on_tame": {
+        "add": {
+          "component_groups": [
+            "wallop:tamed",
+            "wallop:follow"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "wallop:stay"
+          ]
+        },
+        "set_property": {
+          "wallop:mode": "follow"
+        }
+      },
+      "wallop:follow": {
+        "add": {
+          "component_groups": [
+            "wallop:follow"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "wallop:stay"
+          ]
+        },
+        "set_property": {
+          "wallop:mode": "follow"
+        }
+      },
+      "wallop:stay": {
+        "add": {
+          "component_groups": [
+            "wallop:stay"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "wallop:follow"
+          ]
+        },
+        "set_property": {
+          "wallop:mode": "stay"
+        }
+      },
+      "wallop:fight_on": {
+        "add": {
+          "component_groups": [
+            "wallop:fight"
+          ]
+        },
+        "set_property": {
+          "wallop:fights": true
+        }
+      },
+      "wallop:fight_off": {
+        "remove": {
+          "component_groups": [
+            "wallop:fight"
+          ]
+        },
+        "set_property": {
+          "wallop:fights": false
+        }
+      },
+      "wallop:start_move": {
+        "remove": {
+          "component_groups": [
+            "wallop:fight",
+            "wallop:follow",
+            "wallop:stay",
+            "wallop:calm"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "wallop:busy"
+          ]
+        }
+      },
+      "wallop:end_move": {
+        "sequence": [
+          {
+            "remove": {
+              "component_groups": [
+                "wallop:busy"
+              ]
+            },
+            "add": {
+              "component_groups": [
+                "wallop:calm"
+              ]
+            },
+            "set_property": {
+              "wallop:move": "none"
+            }
+          },
+          {
+            "filters": {
+              "test": "bool_property",
+              "domain": "wallop:fights",
+              "value": true
+            },
+            "add": {
+              "component_groups": [
+                "wallop:fight"
+              ]
+            }
+          },
+          {
+            "filters": {
+              "test": "enum_property",
+              "domain": "wallop:mode",
+              "value": "follow"
+            },
+            "add": {
+              "component_groups": [
+                "wallop:follow"
+              ]
+            }
+          },
+          {
+            "filters": {
+              "test": "enum_property",
+              "domain": "wallop:mode",
+              "value": "stay"
+            },
+            "add": {
+              "component_groups": [
+                "wallop:stay"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

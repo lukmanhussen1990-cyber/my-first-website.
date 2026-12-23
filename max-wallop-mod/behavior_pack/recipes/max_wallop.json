@@ -1,0 +1,32 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "wallop:max_wallop"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "GGG",
+      "GHG",
+      "GGG"
+    ],
+    "key": {
+      "G": {
+        "item": "minecraft:gold_ingot"
+      },
+      "H": {
+        "item": "wallop:hero_handbook"
+      }
+    },
+    "unlock": [
+      {
+        "item": "wallop:hero_handbook"
+      }
+    ],
+    "result": {
+      "item": "wallop:max_wallop_spawn_egg"
+    }
+  }
+}

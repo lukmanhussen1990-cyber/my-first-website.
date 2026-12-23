@@ -1,0 +1,27 @@
+{
+  "resource_pack_name": "max_wallop",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "wallop_power_gloves": {
+      "textures": "textures/items/wallop/power_gloves"
+    },
+    "wallop_hero_hair": {
+      "textures": "textures/items/wallop/hero_hair"
+    },
+    "wallop_hero_jacket": {
+      "textures": "textures/items/wallop/hero_jacket"
+    },
+    "wallop_hero_pants": {
+      "textures": "textures/items/wallop/hero_pants"
+    },
+    "wallop_hero_boots": {
+      "textures": "textures/items/wallop/hero_boots"
+    },
+    "wallop_hero_handbook": {
+      "textures": "textures/items/wallop/handbook"
+    },
+    "wallop_max_wallop": {
+      "textures": "textures/items/wallop/max_portrait"
+    }
+  }
+}

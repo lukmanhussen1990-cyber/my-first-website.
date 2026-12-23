@@ -1,0 +1,27 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:crafting_items_catalog": {
+    "categories": [
+      {
+        "category_name": "items",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "wallop:power_gloves",
+              "name": "wallop:itemGroup.name.max_wallop"
+            },
+            "items": [
+              "wallop:max_wallop_spawn_egg",
+              "wallop:power_gloves",
+              "wallop:hero_handbook",
+              "wallop:hero_hair",
+              "wallop:hero_jacket",
+              "wallop:hero_pants",
+              "wallop:hero_boots"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

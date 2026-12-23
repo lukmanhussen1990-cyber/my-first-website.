@@ -1,0 +1,14 @@
+{
+  "entity_sounds": {
+    "entities": {
+      "wallop:max_wallop": {
+        "volume": 1.0,
+        "pitch": 1.0,
+        "events": {
+          "hurt": "game.player.hurt",
+          "death": "game.player.die"
+        }
+      }
+    }
+  }
+}

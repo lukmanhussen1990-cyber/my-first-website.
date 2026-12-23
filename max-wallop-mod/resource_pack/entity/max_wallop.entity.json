@@ -1,0 +1,73 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "wallop:max_wallop",
+      "materials": {
+        "default": "entity_emissive_alpha"
+      },
+      "textures": {
+        "default": "textures/entity/wallop/max"
+      },
+      "geometry": {
+        "default": "geometry.wallop.max"
+      },
+      "animations": {
+        "idle": "animation.wallop.max.idle",
+        "walk": "animation.wallop.max.walk",
+        "look": "animation.wallop.max.look",
+        "guard": "animation.wallop.max.guard",
+        "scarf": "animation.wallop.max.scarf",
+        "punch_right": "animation.wallop.max.punch_right",
+        "punch_left": "animation.wallop.max.punch_left",
+        "uppercut": "animation.wallop.max.uppercut",
+        "storm": "animation.wallop.max.storm",
+        "rush": "animation.wallop.max.rush",
+        "slam": "animation.wallop.max.slam",
+        "all_effort": "animation.wallop.max.all_effort",
+        "cheer": "animation.wallop.max.cheer",
+        "moves": "controller.animation.wallop.max.moves"
+      },
+      "scripts": {
+        "initialize": [
+          "v.calm = 1.0;",
+          "v.gait = 0.0;",
+          "v.alert = 0.0;",
+          "v.left_next = 0.0;"
+        ],
+        "pre_animation": [
+          "t.busy = q.is_delayed_attacking || q.property('wallop:move') != 'none';",
+          "t.k = math.min(1.0, q.delta_time * 12.0);",
+          "v.calm = math.lerp(v.calm, t.busy ? 0.0 : 1.0, t.k);",
+          "v.gait = math.lerp(v.gait, math.clamp(q.modified_move_speed * 1.5, 0.0, 1.0), t.k);",
+          "v.alert = math.lerp(v.alert, q.has_target && !t.busy ? 1.0 : 0.0, math.min(1.0, q.delta_time * 6.0));"
+        ],
+        "animate": [
+          {
+            "idle": "v.calm"
+          },
+          {
+            "walk": "v.calm"
+          },
+          {
+            "look": "v.calm"
+          },
+          {
+            "scarf": "v.calm"
+          },
+          {
+            "guard": "v.calm * v.alert"
+          },
+          "moves"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.wallop.max"
+      ],
+      "spawn_egg": {
+        "texture": "wallop_max_wallop",
+        "texture_index": 0
+      }
+    }
+  }
+}

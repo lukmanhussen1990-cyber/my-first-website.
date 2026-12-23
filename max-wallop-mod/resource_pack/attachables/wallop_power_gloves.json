@@ -1,0 +1,32 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "wallop:power_gloves",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/entity/wallop/power_gloves",
+        "enchanted": "textures/misc/enchanted_actor_glint"
+      },
+      "geometry": {
+        "default": "geometry.wallop.power_gloves"
+      },
+      "animations": {
+        "third_person": "animation.wallop.gloves.third_person"
+      },
+      "scripts": {
+        "animate": [
+          {
+            "third_person": "context.is_first_person == 0.0"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.wallop.gear"
+      ]
+    }
+  }
+}

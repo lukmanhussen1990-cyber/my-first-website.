@@ -1,0 +1,162 @@
+{
+ "format_version": "1.20.20",
+ "sound_definitions": {
+  "wallop.whoosh": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/whoosh1",
+     "volume": 0.55
+    },
+    {
+     "name": "sounds/wallop/whoosh2",
+     "volume": 0.55
+    },
+    {
+     "name": "sounds/wallop/whoosh3",
+     "volume": 0.55
+    }
+   ]
+  },
+  "wallop.dash": {
+   "category": "player",
+   "min_distance": 4.0,
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/dash",
+     "volume": 0.8
+    }
+   ]
+  },
+  "wallop.jab": {
+   "category": "player",
+   "min_distance": 4.0,
+   "max_distance": 28.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/jab1",
+     "volume": 0.62
+    },
+    {
+     "name": "sounds/wallop/jab2",
+     "volume": 0.62
+    },
+    {
+     "name": "sounds/wallop/jab3",
+     "volume": 0.62
+    },
+    {
+     "name": "sounds/wallop/jab4",
+     "volume": 0.62
+    }
+   ]
+  },
+  "wallop.punch": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 40.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/punch1",
+     "volume": 0.95
+    },
+    {
+     "name": "sounds/wallop/punch2",
+     "volume": 0.95
+    },
+    {
+     "name": "sounds/wallop/punch3",
+     "volume": 0.95
+    }
+   ]
+  },
+  "wallop.heavy": {
+   "category": "player",
+   "min_distance": 8.0,
+   "max_distance": 56.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/heavy1",
+     "volume": 1.0
+    },
+    {
+     "name": "sounds/wallop/heavy2",
+     "volume": 1.0
+    }
+   ]
+  },
+  "wallop.smash": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 44.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/smash1",
+     "volume": 0.9
+    },
+    {
+     "name": "sounds/wallop/smash2",
+     "volume": 0.9
+    }
+   ]
+  },
+  "wallop.slam": {
+   "category": "player",
+   "min_distance": 10.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/slam",
+     "volume": 1.0
+    }
+   ]
+  },
+  "wallop.charge": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 40.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/charge",
+     "volume": 0.9
+    }
+   ]
+  },
+  "wallop.blast": {
+   "category": "player",
+   "min_distance": 16.0,
+   "max_distance": 96.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/blast",
+     "volume": 1.0
+    }
+   ]
+  },
+  "wallop.equip": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/equip",
+     "volume": 0.7
+    }
+   ]
+  },
+  "wallop.ready": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 12.0,
+   "sounds": [
+    {
+     "name": "sounds/wallop/ready",
+     "volume": 0.5
+    }
+   ]
+  }
+ }
+}

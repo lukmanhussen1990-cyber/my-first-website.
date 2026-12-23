@@ -1,0 +1,133 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.wallop.max.moves": {
+      "initial_state": "calm",
+      "states": {
+        "calm": {
+          "transitions": [
+            {
+              "uppercut": "q.property('wallop:move') == 'uppercut'"
+            },
+            {
+              "storm": "q.property('wallop:move') == 'storm'"
+            },
+            {
+              "rush": "q.property('wallop:move') == 'rush'"
+            },
+            {
+              "slam": "q.property('wallop:move') == 'slam'"
+            },
+            {
+              "all_effort": "q.property('wallop:move') == 'all_effort'"
+            },
+            {
+              "cheer": "q.property('wallop:move') == 'cheer'"
+            },
+            {
+              "punch_left": "q.is_delayed_attacking && v.left_next"
+            },
+            {
+              "punch_right": "q.is_delayed_attacking"
+            }
+          ],
+          "blend_transition": 0.1
+        },
+        "uppercut": {
+          "animations": [
+            "uppercut"
+          ],
+          "transitions": [
+            {
+              "calm": "q.property('wallop:move') != 'uppercut'"
+            }
+          ],
+          "blend_transition": 0.18
+        },
+        "storm": {
+          "animations": [
+            "storm"
+          ],
+          "transitions": [
+            {
+              "calm": "q.property('wallop:move') != 'storm'"
+            }
+          ],
+          "blend_transition": 0.18
+        },
+        "rush": {
+          "animations": [
+            "rush"
+          ],
+          "transitions": [
+            {
+              "calm": "q.property('wallop:move') != 'rush'"
+            }
+          ],
+          "blend_transition": 0.18
+        },
+        "slam": {
+          "animations": [
+            "slam"
+          ],
+          "transitions": [
+            {
+              "calm": "q.property('wallop:move') != 'slam'"
+            }
+          ],
+          "blend_transition": 0.18
+        },
+        "all_effort": {
+          "animations": [
+            "all_effort"
+          ],
+          "transitions": [
+            {
+              "calm": "q.property('wallop:move') != 'all_effort'"
+            }
+          ],
+          "blend_transition": 0.18
+        },
+        "cheer": {
+          "animations": [
+            "cheer"
+          ],
+          "transitions": [
+            {
+              "calm": "q.property('wallop:move') != 'cheer'"
+            }
+          ],
+          "blend_transition": 0.18
+        },
+        "punch_right": {
+          "on_entry": [
+            "v.left_next = 1.0;"
+          ],
+          "animations": [
+            "punch_right"
+          ],
+          "transitions": [
+            {
+              "calm": "q.all_animations_finished || q.property('wallop:move') != 'none'"
+            }
+          ],
+          "blend_transition": 0.1
+        },
+        "punch_left": {
+          "on_entry": [
+            "v.left_next = 0.0;"
+          ],
+          "animations": [
+            "punch_left"
+          ],
+          "transitions": [
+            {
+              "calm": "q.all_animations_finished || q.property('wallop:move') != 'none'"
+            }
+          ],
+          "blend_transition": 0.1
+        }
+      }
+    }
+  }
+}

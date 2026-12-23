@@ -1,0 +1,84 @@
+{
+ "format_version": "1.10.0",
+ "particle_effect": {
+  "description": {
+   "identifier": "wallop:aura",
+   "basic_render_parameters": {
+    "material": "particles_add",
+    "texture": "textures/particle/wallop_fx"
+   }
+  },
+  "components": {
+   "minecraft:emitter_initialization": {
+    "creation_expression": "v.size = v.size ?? 1.0;v.r = v.r ?? 0.3;v.g = v.g ?? 0.85;v.b = v.b ?? 1.0;"
+   },
+   "minecraft:emitter_rate_instant": {
+    "num_particles": 5
+   },
+   "minecraft:emitter_lifetime_once": {
+    "active_time": 0.05
+   },
+   "minecraft:emitter_shape_disc": {
+    "radius": "0.75 * v.size",
+    "surface_only": false,
+    "direction": [
+     0,
+     1,
+     0
+    ],
+    "plane_normal": [
+     0,
+     1,
+     0
+    ]
+   },
+   "minecraft:particle_lifetime_expression": {
+    "max_lifetime": "math.random(0.30, 0.65)"
+   },
+   "minecraft:particle_initial_speed": "math.random(2.0, 5.2)",
+   "minecraft:particle_motion_dynamic": {
+    "linear_acceleration": [
+     0,
+     2,
+     0
+    ],
+    "linear_drag_coefficient": 0
+   },
+   "minecraft:particle_appearance_billboard": {
+    "size": [
+     0.34,
+     0.045
+    ],
+    "facing_camera_mode": "lookat_direction",
+    "direction": {
+     "mode": "custom",
+     "custom_direction": [
+      0,
+      1,
+      0
+     ]
+    },
+    "uv": {
+     "texture_width": 512,
+     "texture_height": 256,
+     "uv": [
+      448,
+      96
+     ],
+     "uv_size": [
+      64,
+      16
+     ]
+    }
+   },
+   "minecraft:particle_appearance_tinting": {
+    "color": [
+     "v.r",
+     "v.g",
+     "v.b",
+     "0.75 * math.sin((v.particle_age / v.particle_lifetime) * 180.0)"
+    ]
+   }
+  }
+ }
+}

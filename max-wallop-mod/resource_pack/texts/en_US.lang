@@ -1,0 +1,4 @@
+entity.wallop:max_wallop.name=Max Wallop
+item.spawn_egg.entity.wallop:max_wallop.name=Max Wallop (Hero)
+action.interact.wallop_talk=Talk to Max
+wallop:itemGroup.name.max_wallop=Max Wallop

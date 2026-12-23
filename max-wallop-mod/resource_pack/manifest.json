@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Max Wallop - One-Punch Hero (Resources)",
+    "description": "Models, animations, effects and sounds for the Max Wallop add-on.",
+    "uuid": "2b88439a-84b6-464f-a5f1-add527cf5a72",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "1dc67ca4-18f6-42e8-a6ec-3807dfdced24",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}
