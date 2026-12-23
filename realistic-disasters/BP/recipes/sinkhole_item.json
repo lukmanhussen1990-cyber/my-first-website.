@@ -1,0 +1,35 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "rdp:sinkhole_item"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "ASA",
+      "SCS",
+      "ASA"
+    ],
+    "key": {
+      "A": {
+        "item": "minecraft:gravel"
+      },
+      "S": {
+        "item": "minecraft:pointed_dripstone"
+      },
+      "C": {
+        "item": "rdp:disaster_core"
+      }
+    },
+    "unlock": [
+      {
+        "item": "rdp:disaster_core"
+      }
+    ],
+    "result": {
+      "item": "rdp:sinkhole_item"
+    }
+  }
+}

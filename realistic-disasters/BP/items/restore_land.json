@@ -1,0 +1,19 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "rdp:restore_land",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "rdp_restore_land",
+      "minecraft:display_name": {
+        "value": "item.rdp:restore_land"
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:interact_button": "RESTORE"
+    }
+  }
+}

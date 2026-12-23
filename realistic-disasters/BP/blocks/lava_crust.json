@@ -1,0 +1,39 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "rdp:lava_crust",
+      "menu_category": {
+        "category": "none"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "rdp_lava_crust",
+          "render_method": "opaque",
+          "face_dimming": false,
+          "ambient_occlusion": false
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 4
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 10
+      },
+      "minecraft:light_emission": 14,
+      "minecraft:map_color": "#d8571a",
+      "minecraft:loot": "loot_tables/blocks/rdp/lava_crust.json",
+      "minecraft:tick": {
+        "interval_range": [
+          160,
+          420
+        ],
+        "looping": true
+      },
+      "rdp:cools": {}
+    }
+  }
+}

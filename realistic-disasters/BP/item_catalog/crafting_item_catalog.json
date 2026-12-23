@@ -1,0 +1,61 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:crafting_items_catalog": {
+    "categories": [
+      {
+        "category_name": "items",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "rdp:tornado_item",
+              "name": "rdp:itemGroup.name.disasters"
+            },
+            "items": [
+              "rdp:tornado_item",
+              "rdp:earthquake_item",
+              "rdp:tsunami_item",
+              "rdp:flash_flood_item",
+              "rdp:volcano_item",
+              "rdp:meteor_item",
+              "rdp:thunderstorm_item",
+              "rdp:hurricane_item",
+              "rdp:wildfire_item",
+              "rdp:blizzard_item",
+              "rdp:sandstorm_item",
+              "rdp:sinkhole_item",
+              "rdp:control_book",
+              "rdp:calm_stone",
+              "rdp:restore_land",
+              "rdp:weather_radio",
+              "rdp:gas_mask",
+              "rdp:disaster_core"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "rdp:worm_pills",
+              "name": "rdp:itemGroup.name.parasite"
+            },
+            "items": [
+              "rdp:tweezers",
+              "rdp:bitter_tea",
+              "rdp:worm_pills",
+              "rdp:surgery_kit",
+              "rdp:serum",
+              "rdp:blood_test",
+              "rdp:egg_cluster",
+              "rdp:nest_flesh",
+              "rdp:slime_threads",
+              "rdp:infected_meat",
+              "rdp:seared_meat",
+              "rdp:worm_gland",
+              "rdp:worm_teeth",
+              "rdp:larva_spawn_egg",
+              "rdp:adult_worm_spawn_egg"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

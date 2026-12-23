@@ -1,0 +1,39 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "rdp:hot_meteorite",
+      "menu_category": {
+        "category": "none"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "rdp_hot_meteorite",
+          "render_method": "opaque",
+          "face_dimming": false,
+          "ambient_occlusion": false
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 6
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 12
+      },
+      "minecraft:light_emission": 13,
+      "minecraft:map_color": "#c2571b",
+      "minecraft:loot": "loot_tables/blocks/rdp/hot_meteorite.json",
+      "minecraft:tick": {
+        "interval_range": [
+          500,
+          1200
+        ],
+        "looping": true
+      },
+      "rdp:core_cools": {}
+    }
+  }
+}

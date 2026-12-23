@@ -1,0 +1,71 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "rdp:lava_bomb",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "rdp:size": {
+          "type": "float",
+          "range": [
+            0.4,
+            3.0
+          ],
+          "default": 1.0,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "rdp_effect"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.5,
+        "height": 0.5
+      },
+      "minecraft:health": {
+        "value": 1,
+        "max": 1
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:breathable": {
+        "breathes_water": true,
+        "breathes_air": true,
+        "breathes_lava": true,
+        "breathes_solids": true
+      },
+      "minecraft:projectile": {
+        "on_hit": {},
+        "power": 1.0,
+        "gravity": 0.045,
+        "uncertainty_base": 0,
+        "anchor": 0,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "inertia": 0.995,
+        "liquid_inertia": 0.7,
+        "should_bounce": false
+      }
+    }
+  }
+}

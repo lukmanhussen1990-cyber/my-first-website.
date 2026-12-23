@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "rdp:worm_teeth",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "rdp_worm_teeth",
+      "minecraft:display_name": {
+        "value": "item.rdp:worm_teeth"
+      },
+      "minecraft:max_stack_size": 64
+    }
+  }
+}

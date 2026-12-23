@@ -1,0 +1,35 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "rdp:wildfire_item"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "ASA",
+      "SCS",
+      "ASA"
+    ],
+    "key": {
+      "A": {
+        "item": "minecraft:coal"
+      },
+      "S": {
+        "item": "minecraft:fire_charge"
+      },
+      "C": {
+        "item": "rdp:disaster_core"
+      }
+    },
+    "unlock": [
+      {
+        "item": "rdp:disaster_core"
+      }
+    ],
+    "result": {
+      "item": "rdp:wildfire_item"
+    }
+  }
+}

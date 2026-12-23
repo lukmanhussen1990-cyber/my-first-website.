@@ -1,0 +1,35 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "rdp:flash_flood_item"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "ASA",
+      "SCS",
+      "ASA"
+    ],
+    "key": {
+      "A": {
+        "item": "minecraft:clay_ball"
+      },
+      "S": {
+        "item": "minecraft:waterlily"
+      },
+      "C": {
+        "item": "rdp:disaster_core"
+      }
+    },
+    "unlock": [
+      {
+        "item": "rdp:disaster_core"
+      }
+    ],
+    "result": {
+      "item": "rdp:flash_flood_item"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "rdp:blizzard_item"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "ASA",
+      "SCS",
+      "ASA"
+    ],
+    "key": {
+      "A": {
+        "item": "minecraft:snow"
+      },
+      "S": {
+        "item": "minecraft:packed_ice"
+      },
+      "C": {
+        "item": "rdp:disaster_core"
+      }
+    },
+    "unlock": [
+      {
+        "item": "rdp:disaster_core"
+      }
+    ],
+    "result": {
+      "item": "rdp:blizzard_item"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "rdp:hurricane_item"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "ASA",
+      "SCS",
+      "ASA"
+    ],
+    "key": {
+      "A": {
+        "item": "minecraft:prismarine_crystals"
+      },
+      "S": {
+        "item": "minecraft:wind_charge"
+      },
+      "C": {
+        "item": "rdp:disaster_core"
+      }
+    },
+    "unlock": [
+      {
+        "item": "rdp:disaster_core"
+      }
+    ],
+    "result": {
+      "item": "rdp:hurricane_item"
+    }
+  }
+}

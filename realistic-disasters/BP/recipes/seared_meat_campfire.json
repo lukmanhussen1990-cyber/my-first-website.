@@ -1,0 +1,18 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_furnace": {
+    "description": {
+      "identifier": "rdp:seared_meat_campfire"
+    },
+    "tags": [
+      "campfire"
+    ],
+    "input": "rdp:infected_meat",
+    "output": "rdp:seared_meat",
+    "unlock": [
+      {
+        "item": "rdp:infected_meat"
+      }
+    ]
+  }
+}

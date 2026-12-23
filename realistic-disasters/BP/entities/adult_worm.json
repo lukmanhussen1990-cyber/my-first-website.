@@ -1,0 +1,621 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "rdp:adult_worm",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "spawn_category": "monster",
+      "properties": {
+        "rdp:state": {
+          "type": "enum",
+          "values": [
+            "idle",
+            "burrow",
+            "dive",
+            "ambush",
+            "bite",
+            "swallow"
+          ],
+          "default": "idle",
+          "client_sync": true
+        },
+        "rdp:fed": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "rdp:under": {
+        "minecraft:physics": {
+          "has_collision": false,
+          "has_gravity": false
+        },
+        "minecraft:movement": {
+          "value": 0.0
+        }
+      },
+      "rdp:above": {
+        "minecraft:physics": {},
+        "minecraft:movement": {
+          "value": 0.26
+        },
+        "minecraft:behavior.float": {
+          "priority": 0
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 1
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 2,
+          "must_see": false,
+          "within_radius": 24,
+          "reselect_targets": true,
+          "entity_types": [
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "rdp_parasite"
+                  }
+                ]
+              },
+              "max_dist": 24
+            },
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "cow"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "rdp_parasite"
+                  }
+                ]
+              },
+              "max_dist": 14
+            },
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "pig"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "rdp_parasite"
+                  }
+                ]
+              },
+              "max_dist": 14
+            },
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "sheep"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "rdp_parasite"
+                  }
+                ]
+              },
+              "max_dist": 14
+            },
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "chicken"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "rdp_parasite"
+                  }
+                ]
+              },
+              "max_dist": 14
+            },
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "villager"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "rdp_parasite"
+                  }
+                ]
+              },
+              "max_dist": 14
+            },
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "zombie"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "rdp_parasite"
+                  }
+                ]
+              },
+              "max_dist": 10
+            }
+          ]
+        },
+        "minecraft:behavior.melee_box_attack": {
+          "priority": 3,
+          "speed_multiplier": 1.3,
+          "track_target": true,
+          "cooldown_time": 1.6,
+          "horizontal_reach": 1.6
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 6,
+          "speed_multiplier": 0.8
+        },
+        "minecraft:behavior.random_look_around": {
+          "priority": 8
+        }
+      },
+      "rdp:scale_50": {
+        "minecraft:scale": {
+          "value": 0.5
+        }
+      },
+      "rdp:scale_60": {
+        "minecraft:scale": {
+          "value": 0.6
+        }
+      },
+      "rdp:scale_70": {
+        "minecraft:scale": {
+          "value": 0.7
+        }
+      },
+      "rdp:scale_80": {
+        "minecraft:scale": {
+          "value": 0.8
+        }
+      },
+      "rdp:scale_90": {
+        "minecraft:scale": {
+          "value": 0.9
+        }
+      },
+      "rdp:scale_100": {
+        "minecraft:scale": {
+          "value": 1.0
+        }
+      },
+      "rdp:scale_110": {
+        "minecraft:scale": {
+          "value": 1.1
+        }
+      },
+      "rdp:scale_120": {
+        "minecraft:scale": {
+          "value": 1.2
+        }
+      },
+      "rdp:scale_130": {
+        "minecraft:scale": {
+          "value": 1.3
+        }
+      },
+      "rdp:scale_140": {
+        "minecraft:scale": {
+          "value": 1.4
+        }
+      },
+      "rdp:scale_150": {
+        "minecraft:scale": {
+          "value": 1.5
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "rdp_parasite",
+          "monster",
+          "mob"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 1.6,
+        "height": 1.4
+      },
+      "minecraft:health": {
+        "value": 120,
+        "max": 120
+      },
+      "minecraft:attack": {
+        "damage": 7
+      },
+      "minecraft:movement.basic": {
+        "max_turn": 14
+      },
+      "minecraft:jump.static": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "avoid_damage_blocks": true
+      },
+      "minecraft:breathable": {
+        "breathes_water": true,
+        "breathes_air": true,
+        "breathes_solids": true
+      },
+      "minecraft:knockback_resistance": {
+        "value": 0.8
+      },
+      "minecraft:persistent": {},
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:follow_range": {
+        "value": 32,
+        "max": 48
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "suffocation",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "fire",
+            "damage_multiplier": 2.0
+          },
+          {
+            "cause": "fire_tick",
+            "damage_multiplier": 2.0
+          },
+          {
+            "cause": "lava",
+            "damage_multiplier": 2.0
+          }
+        ]
+      },
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 25 + Math.random_integer(0, 15) : 0"
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/entities/rdp/adult_worm.json"
+      },
+      "minecraft:rideable": {
+        "seat_count": 1,
+        "family_types": [
+          "player",
+          "mob"
+        ],
+        "interact_text": "",
+        "pull_in_entities": false,
+        "seats": {
+          "position": [
+            0,
+            0.3,
+            1.0
+          ],
+          "lock_rider_rotation": 30
+        }
+      },
+      "minecraft:conditional_bandwidth_optimization": {}
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "rdp:above"
+          ]
+        }
+      },
+      "rdp:burrow": {
+        "remove": {
+          "component_groups": [
+            "rdp:above"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:under"
+          ]
+        }
+      },
+      "rdp:surface": {
+        "remove": {
+          "component_groups": [
+            "rdp:under"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:above"
+          ]
+        }
+      },
+      "rdp:size_50": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_50"
+          ]
+        }
+      },
+      "rdp:size_60": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_60"
+          ]
+        }
+      },
+      "rdp:size_70": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_70"
+          ]
+        }
+      },
+      "rdp:size_80": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_80"
+          ]
+        }
+      },
+      "rdp:size_90": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_90"
+          ]
+        }
+      },
+      "rdp:size_100": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_100"
+          ]
+        }
+      },
+      "rdp:size_110": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_110"
+          ]
+        }
+      },
+      "rdp:size_120": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_130",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_120"
+          ]
+        }
+      },
+      "rdp:size_130": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_140",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_130"
+          ]
+        }
+      },
+      "rdp:size_140": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_150"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_140"
+          ]
+        }
+      },
+      "rdp:size_150": {
+        "remove": {
+          "component_groups": [
+            "rdp:scale_50",
+            "rdp:scale_60",
+            "rdp:scale_70",
+            "rdp:scale_80",
+            "rdp:scale_90",
+            "rdp:scale_100",
+            "rdp:scale_110",
+            "rdp:scale_120",
+            "rdp:scale_130",
+            "rdp:scale_140"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:scale_150"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "rdp:wildfire",
+      "menu_category": {
+        "category": "none"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.rdp.wildfire",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "rdp_wildfire",
+          "render_method": "alpha_test",
+          "face_dimming": false,
+          "ambient_occlusion": false
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 0
+      },
+      "minecraft:collision_box": false,
+      "minecraft:light_dampening": 0,
+      "minecraft:selection_box": false,
+      "minecraft:light_emission": 14,
+      "minecraft:map_color": "#e2701c",
+      "minecraft:replaceable": {},
+      "minecraft:loot": "loot_tables/blocks/rdp/wildfire.json",
+      "minecraft:tick": {
+        "interval_range": [
+          40,
+          90
+        ],
+        "looping": true
+      },
+      "rdp:burns_out": {}
+    }
+  }
+}

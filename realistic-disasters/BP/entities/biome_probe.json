@@ -1,0 +1,397 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "rdp:biome_probe",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "rdp:land": {
+          "type": "enum",
+          "values": [
+            "unknown",
+            "desert",
+            "cold",
+            "swamp",
+            "ocean",
+            "mountain",
+            "forest",
+            "other"
+          ],
+          "default": "unknown",
+          "client_sync": false
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "rdp_effect"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.1,
+        "height": 0.1
+      },
+      "minecraft:health": {
+        "value": 1,
+        "max": 1
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:physics": {
+        "has_collision": false,
+        "has_gravity": false
+      },
+      "minecraft:environment_sensor": {
+        "triggers": [
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "any_of": [
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "desert"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "mesa"
+                    }
+                  ]
+                },
+                {
+                  "test": "enum_property",
+                  "subject": "self",
+                  "operator": "==",
+                  "value": "unknown",
+                  "domain": "rdp:land"
+                }
+              ]
+            },
+            "event": "rdp:is_desert"
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "any_of": [
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "frozen"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "cold"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "ice"
+                    }
+                  ]
+                },
+                {
+                  "test": "enum_property",
+                  "subject": "self",
+                  "operator": "==",
+                  "value": "unknown",
+                  "domain": "rdp:land"
+                }
+              ]
+            },
+            "event": "rdp:is_cold"
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "any_of": [
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "swamp"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "mangrove_swamp"
+                    }
+                  ]
+                },
+                {
+                  "test": "enum_property",
+                  "subject": "self",
+                  "operator": "==",
+                  "value": "unknown",
+                  "domain": "rdp:land"
+                }
+              ]
+            },
+            "event": "rdp:is_swamp"
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "any_of": [
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "ocean"
+                    }
+                  ]
+                },
+                {
+                  "test": "enum_property",
+                  "subject": "self",
+                  "operator": "==",
+                  "value": "unknown",
+                  "domain": "rdp:land"
+                }
+              ]
+            },
+            "event": "rdp:is_ocean"
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "any_of": [
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "mountain"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "mountains"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "extreme_hills"
+                    }
+                  ]
+                },
+                {
+                  "test": "enum_property",
+                  "subject": "self",
+                  "operator": "==",
+                  "value": "unknown",
+                  "domain": "rdp:land"
+                }
+              ]
+            },
+            "event": "rdp:is_mountain"
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "any_of": [
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "forest"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "taiga"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "jungle"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "subject": "self",
+                      "operator": "==",
+                      "value": "roofed"
+                    }
+                  ]
+                },
+                {
+                  "test": "enum_property",
+                  "subject": "self",
+                  "operator": "==",
+                  "value": "unknown",
+                  "domain": "rdp:land"
+                }
+              ]
+            },
+            "event": "rdp:is_forest"
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "desert"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "mesa"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "frozen"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "cold"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "ice"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "swamp"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "mangrove_swamp"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "ocean"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "mountain"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "mountains"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "extreme_hills"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "forest"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "taiga"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "jungle"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "subject": "self",
+                  "operator": "!=",
+                  "value": "roofed"
+                },
+                {
+                  "test": "enum_property",
+                  "subject": "self",
+                  "operator": "==",
+                  "value": "unknown",
+                  "domain": "rdp:land"
+                }
+              ]
+            },
+            "event": "rdp:is_other"
+          }
+        ]
+      }
+    },
+    "events": {
+      "rdp:is_desert": {
+        "set_property": {
+          "rdp:land": "desert"
+        }
+      },
+      "rdp:is_cold": {
+        "set_property": {
+          "rdp:land": "cold"
+        }
+      },
+      "rdp:is_swamp": {
+        "set_property": {
+          "rdp:land": "swamp"
+        }
+      },
+      "rdp:is_ocean": {
+        "set_property": {
+          "rdp:land": "ocean"
+        }
+      },
+      "rdp:is_mountain": {
+        "set_property": {
+          "rdp:land": "mountain"
+        }
+      },
+      "rdp:is_forest": {
+        "set_property": {
+          "rdp:land": "forest"
+        }
+      },
+      "rdp:is_other": {
+        "set_property": {
+          "rdp:land": "other"
+        }
+      }
+    }
+  }
+}

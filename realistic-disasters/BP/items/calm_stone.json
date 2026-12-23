@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "rdp:calm_stone",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "rdp_calm_stone",
+      "minecraft:display_name": {
+        "value": "item.rdp:calm_stone"
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:interact_button": "CALM",
+      "minecraft:glint": true
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Realistic Disasters and Parasite",
+    "description": "Models, textures, particles, fog and sounds for the add-on. Resource pack.",
+    "uuid": "585030d5-b117-464f-89f1-bbf233802f54",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      100
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b11ae23d-2e6b-4036-b963-1a6ecc74b469",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

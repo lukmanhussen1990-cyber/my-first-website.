@@ -1,0 +1,25 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "rdp:teeth_to_meal"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "rdp:worm_teeth"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "rdp:worm_teeth"
+      }
+    ],
+    "result": {
+      "item": "minecraft:bone_meal",
+      "count": 3
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "rdp:wet_sand",
+      "menu_category": {
+        "category": "none"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "rdp_wet_sand",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.7
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 0.5
+      },
+      "minecraft:map_color": "#b39a68",
+      "minecraft:friction": 0.45,
+      "minecraft:loot": "loot_tables/blocks/rdp/wet_sand.json",
+      "minecraft:tick": {
+        "interval_range": [
+          600,
+          1600
+        ],
+        "looping": true
+      },
+      "rdp:dries": {}
+    }
+  }
+}

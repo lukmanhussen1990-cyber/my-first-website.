@@ -1,0 +1,313 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "rdp:larva",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "spawn_category": "monster",
+      "properties": {
+        "rdp:clinging": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "rdp:grip": {
+        "minecraft:type_family": {
+          "family": [
+            "rdp_parasite",
+            "monster",
+            "mob",
+            "parrot_tame"
+          ]
+        }
+      },
+      "rdp:no_grip": {
+        "minecraft:type_family": {
+          "family": [
+            "rdp_parasite",
+            "monster",
+            "mob"
+          ]
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "rdp_parasite",
+          "monster",
+          "mob"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.45,
+        "height": 0.3
+      },
+      "minecraft:health": {
+        "value": 8,
+        "max": 8
+      },
+      "minecraft:attack": {
+        "damage": 1
+      },
+      "minecraft:movement": {
+        "value": 0.3
+      },
+      "minecraft:movement.basic": {
+        "max_turn": 40
+      },
+      "minecraft:jump.static": {},
+      "minecraft:navigation.climb": {
+        "can_path_over_water": true,
+        "avoid_damage_blocks": true
+      },
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:breathable": {
+        "breathes_water": true,
+        "breathes_air": true
+      },
+      "minecraft:underwater_movement": {
+        "value": 0.25
+      },
+      "minecraft:despawn": {
+        "despawn_from_distance": {}
+      },
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 3 : 0"
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/entities/rdp/larva.json"
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "fire",
+            "damage_multiplier": 2.0
+          },
+          {
+            "cause": "fire_tick",
+            "damage_multiplier": 2.0
+          },
+          {
+            "cause": "suffocation",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.avoid_block": {
+        "priority": 1,
+        "tick_interval": 5,
+        "search_range": 5,
+        "search_height": 2,
+        "walk_speed_modifier": 1.2,
+        "sprint_speed_modifier": 1.4,
+        "target_selection_method": "nearest",
+        "target_blocks": [
+          "minecraft:fire",
+          "minecraft:soul_fire",
+          "minecraft:lava",
+          "minecraft:flowing_lava",
+          "minecraft:campfire",
+          "minecraft:magma",
+          "rdp:wildfire",
+          "rdp:lava_crust"
+        ]
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 2
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 3,
+        "must_see": false,
+        "within_radius": 20,
+        "reselect_targets": true,
+        "entity_types": [
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "player"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "rdp_parasite"
+                }
+              ]
+            },
+            "max_dist": 20
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "cow"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "rdp_parasite"
+                }
+              ]
+            },
+            "max_dist": 12
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "pig"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "rdp_parasite"
+                }
+              ]
+            },
+            "max_dist": 12
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "sheep"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "rdp_parasite"
+                }
+              ]
+            },
+            "max_dist": 12
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "villager"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "rdp_parasite"
+                }
+              ]
+            },
+            "max_dist": 12
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "zombie"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "rdp_parasite"
+                }
+              ]
+            },
+            "max_dist": 8
+          }
+        ]
+      },
+      "minecraft:behavior.leap_at_target": {
+        "priority": 4,
+        "yd": 0.42,
+        "must_be_on_ground": true
+      },
+      "minecraft:behavior.melee_box_attack": {
+        "priority": 5,
+        "speed_multiplier": 1.3,
+        "track_target": true,
+        "cooldown_time": 1.2
+      },
+      "minecraft:behavior.flee_sun": {
+        "priority": 6,
+        "speed_multiplier": 1.2
+      },
+      "minecraft:behavior.random_stroll": {
+        "priority": 7,
+        "speed_multiplier": 0.7
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 8,
+        "look_distance": 6,
+        "probability": 0.02
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 9
+      }
+    },
+    "events": {
+      "rdp:grab": {
+        "remove": {
+          "component_groups": [
+            "rdp:no_grip"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:grip"
+          ]
+        }
+      },
+      "rdp:let_go": {
+        "remove": {
+          "component_groups": [
+            "rdp:grip"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "rdp:no_grip"
+          ]
+        }
+      }
+    }
+  }
+}
