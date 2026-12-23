@@ -1,0 +1,4 @@
+{ "name": "what-is-tax", "version": "1.0.0", "private": true, "type": "module",
+  "description": "Hand-coded 2D animated explainer: What is tax? Every frame is drawn in JavaScript.",
+  "scripts": { "render": "node render.mjs" },
+  "dependencies": { "@napi-rs/canvas": "^1.2.1" } }
