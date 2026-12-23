@@ -4,7 +4,7 @@ import { ActionFormData } from '@minecraft/server-ui';
 import { burst, fx, groundBurst, groundTint, shake, sound } from './fx.js';
 import { hurt, isFlying, push, strike } from './launch.js';
 import { windUp, wave, STRIKE } from './moves.js';
-import { foesAhead, foesNear, isFriend, isMob, isTough, MAX, middle } from './targets.js';
+import { foesAhead, foesNear, isFriend, isMob, isMonster, isTough, MAX, middle } from './targets.js';
 import { health, timeline } from './tasks.js';
 import { add, along, clamp, flat, len, mul, rand, rightOf, shift, sub, unit } from './vec.js';
 
@@ -55,7 +55,7 @@ export function perform(max, move, towards, o = {}) {
   const owner = ownerOf(max) ?? max;
   const f = flat(sub(towards, max.getHeadLocation())), r = rightOf(f);
   /** @param {Entity} e @param {Vec} v @param {number} tough @param {number} [size] */
-  const hit = (e, v, tough, size = 1.7) => { if (!o.show && !isFlying(e)) strike(e, v, tough, { by: owner, size }); };
+  const hit = (e, v, tough, size = 1.7) => { if (!o.show && !isFlying(e) && isMonster(e)) strike(e, v, tough, { by: owner, size }); };
   timeline(max, LENGTH[move], (t) => {
     const dim = max.dimension, p = max.location, eye = max.getHeadLocation(), chest = shift(p, 0, 1.35, 0);
     if (t < 3) max.setRotation({ x: 0, y: Math.atan2(-f.x, f.z) * 180 / Math.PI });
@@ -73,7 +73,7 @@ export function perform(max, move, towards, o = {}) {
         fx(dim, 'storm_fist', add(along(shift(chest, 0, rand(-0.45, 0.4), 0), f, 1), mul(r, side * rand(0.1, 0.6))), { dir: f, size: rand(1, 1.35) });
         if (t % 2) sound(dim, 'whoosh', eye, rand(1, 1.3), 0.5);
         if (t % 2) for (const e of foesAhead(max, f, 5.5, 0.6)) {
-          if (o.show || isFlying(e)) continue;
+          if (o.show || isFlying(e) || !isMonster(e)) continue;
           fx(dim, 'flash', shift(middle(e), rand(-0.3, 0.3), rand(-0.3, 0.4), rand(-0.3, 0.3)), { size: 0.9 });
           if (t % 6 === 1) sound(dim, 'jab', e.location);
           if (t % 10 === 1) hurt(e, 1, owner);
@@ -122,7 +122,7 @@ export function perform(max, move, towards, o = {}) {
         shake(dim, p, 40, 0.9, 0.6);
         // Max is careful: his blast never breaks blocks, and a show does not hit anyone.
         if (o.show) for (let i = 1; i < 6; i++) fx(dim, 'wave_ring', along(fist, dir, i * 1.6), { dir, size: 1.6 + i * 0.35 });
-        else wave(dim, fist, dir, { by: owner, breaks: false, length: 26, power: 0.8 });
+        else wave(dim, fist, dir, { by: owner, breaks: false, length: 26, power: 0.8, only: isMonster });
       }
     }
     return false;
@@ -154,7 +154,7 @@ export function think() {
     const hp = max.getComponent('minecraft:health');
     if (hp && hp.currentValue > 0 && hp.currentValue < hp.effectiveMax) hp.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + 1));
     if (acting.has(max.id) || !max.getProperty('wallop:fights') || (nextSpecial.get(max.id) ?? 0) > system.currentTick) continue;
-    const foes = foesNear(max.dimension, max.location, 10).filter((e) => !isFlying(e) && e.getComponent('minecraft:type_family')?.hasTypeFamily('monster'));
+    const foes = foesNear(max.dimension, max.location, 10).filter((e) => !isFlying(e) && isMonster(e));
     if (!foes.length) continue;
     const near = foes.map((e) => ({ e, d: len(sub(e.location, max.location)) })).sort((a, b) => a.d - b.d);
     const boss = near.find((n) => isTough(n.e)), first = near[0];

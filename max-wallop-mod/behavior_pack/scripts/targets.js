@@ -27,6 +27,9 @@ export function isFriend(e) {
 /** Bosses and other giants shrug off a normal punch. @param {Entity} e */
 export const isTough = (e) => (e.getComponent('minecraft:health')?.effectiveMax ?? 0) > 100;
 
+/** @param {Entity} e */
+export const isMonster = (e) => !!e.getComponent('minecraft:type_family')?.hasTypeFamily('monster');
+
 /** Middle of the body. @param {Entity} e @returns {Vec} */
 export function middle(e) {
   const p = e.location;

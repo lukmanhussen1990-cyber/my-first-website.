@@ -7,6 +7,9 @@
         "calm": {
           "transitions": [
             {
+              "punch": "q.property('wallop:move') == 'punch'"
+            },
+            {
               "uppercut": "q.property('wallop:move') == 'uppercut'"
             },
             {
@@ -123,6 +126,17 @@
           "transitions": [
             {
               "calm": "q.all_animations_finished || q.property('wallop:move') != 'none'"
+            }
+          ],
+          "blend_transition": 0.1
+        },
+        "punch": {
+          "animations": [
+            "punch_right"
+          ],
+          "transitions": [
+            {
+              "calm": "q.property('wallop:move') != 'punch'"
             }
           ],
           "blend_transition": 0.1

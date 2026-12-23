@@ -275,11 +275,13 @@ def write_particles():
     out = f"(1.0 - math.pow(1.0 - {AGE}, 3.0))"            # fast start, slow finish
     ground = ["v.r * (0.80 + 0.35 * v.particle_random_1)", "v.g * (0.80 + 0.35 * v.particle_random_1)",
               "v.b * (0.80 + 0.35 * v.particle_random_1)"]
+    # dust in the air is paler than the ground it came from
+    dust = [f"(v.{c} * 0.62 + 0.36) * (0.88 + 0.24 * v.particle_random_1)" for c in "rgb"]
     soft = f"math.clamp(1.15 - {AGE} * 1.15, 0.0, 1.0)"
     bounce = {"collision_drag": 6.0, "coefficient_of_restitution": 0.28, "collision_radius": 0.06}
 
     # hit
-    particle("flash", "flash", "add", 1, 0.16, f"v.size * (0.55 + 0.75 * {out})", spin=("math.random(0, 360)", 0),
+    particle("flash", "flash", "add", 1, 0.20, f"v.size * (0.55 + 0.75 * {out})", spin=("math.random(0, 360)", 0),
              tint=fade((0, 1, 1, 1, 1), (0.35, 0.75, 0.97, 1, 0.95), (1, 0.15, 0.55, 0.85, 0)))
     particle("glow", "glow", "add", 1, 0.30, f"v.size * (1.0 - 0.45 * {AGE})",
              tint=["v.r", "v.g", "v.b", f"0.85 * (1.0 - {AGE})"], defaults={"r": 0.35, "g": 0.85, "b": 1.0})
@@ -299,12 +301,12 @@ def write_particles():
     particle("ground_ring", "shock", "blend", 1, "v.life", f"v.size * (0.10 + 0.98 * {out})", facing="emitter_transform_xz",
              tint=["v.r", "v.g", "v.b", f"0.85 * (1.0 - {AGE} * {AGE})"], lit=True, defaults={"life": 0.45})
     particle("dust_ring", "puff", "blend", "v.count", "math.random(0.55, 1.15)",
-             f"(0.30 + 0.30 * v.particle_random_2) * (0.55 + 1.2 * {out}) * (0.6 + 0.12 * v.size)",
+             f"(0.36 + 0.34 * v.particle_random_2) * (0.6 + 1.25 * {out}) * (0.65 + 0.15 * v.size)",
              shape=disc("0.3 + 0.12 * v.size"), speed="v.size * math.random(1.7, 2.6)", accel=[0, 1.0, 0], drag=2.5,
-             lit=True, spin=("math.random(0, 360)", "math.random(-40, 40)"), tint=[*ground, f"0.80 * {soft}"],
+             lit=True, spin=("math.random(0, 360)", "math.random(-40, 40)"), tint=[*dust, f"0.80 * {soft}"],
              defaults={"count": 24, "size": 3})
     particle("debris", "rock", "alpha", "v.count", "math.random(0.8, 1.7)",
-             "0.045 + 0.13 * v.particle_random_2 * v.particle_random_2",
+             "(0.06 + 0.17 * v.particle_random_2 * v.particle_random_2) * (0.85 + 0.09 * v.size)",
              shape=point(["v.dx * 1.2 + math.random(-1, 1)", "v.dy + math.random(0.25, 1.5)", "v.dz * 1.2 + math.random(-1, 1)"],
                          ["math.random(-0.4, 0.4) * v.size", 0.1, "math.random(-0.4, 0.4) * v.size"]),
              speed="math.random(2.5, 8.5) * (0.6 + 0.2 * v.size)", accel=[0, -17, 0], drag=0.4, lit=True, collide=bounce,
@@ -321,14 +323,14 @@ def write_particles():
     particle("speed_line", "streak", "add", 1, 0.20, ["v.size * 0.9", 0.05], facing="lookat_direction", direction=DIR,
              shape=point(DIR), speed=2, accel=[0, 0, 0], tint=["v.r", "v.g", "v.b", f"0.55 * (1.0 - {AGE})"],
              defaults={"r": 0.75, "g": 0.95, "b": 1.0})
-    particle("charge", "streak", "add", 5, 0.30, [f"0.05 + 0.22 * {AGE}", 0.03], facing="lookat_direction",
+    particle("charge", "streak", "add", 5, 0.30, [f"0.08 + 0.30 * {AGE}", 0.045], facing="lookat_direction",
              shape=sphere("1.5 * v.size", True, "inwards"), speed="4.4 * v.size", accel=[0, 0, 0],
              tint=fade((0, 0.15, 0.75, 1, 0), (0.5, 0.35, 0.9, 1, 0.9), (1, 1, 1, 1, 1)))
     particle("aura", "streak", "add", 5, "math.random(0.30, 0.65)", [0.34, 0.045], facing="lookat_direction",
              direction=[0, 1, 0], shape=disc("0.75 * v.size", edge=False, direction=[0, 1, 0]),
              speed="math.random(2.0, 5.2)", accel=[0, 2, 0],
              tint=["v.r", "v.g", "v.b", f"0.75 * math.sin({AGE} * 180.0)"], defaults={"r": 0.3, "g": 0.85, "b": 1.0})
-    particle("lift", "rock", "alpha", 4, "math.random(0.6, 1.2)", "0.03 + 0.07 * v.particle_random_2",
+    particle("lift", "rock", "alpha", 4, "math.random(0.6, 1.2)", "0.035 + 0.07 * v.particle_random_2",
              shape=disc("2.1 * v.size", edge=False, direction=[0, 1, 0]), speed="math.random(0.8, 2.8)", accel=[0, 0.8, 0],
              lit=True, spin=("math.random(0, 360)", "math.random(-140, 140)"), tint=[*ground, 1.0])
 
@@ -336,9 +338,9 @@ def write_particles():
     particle("wave_ring", "shock", "add", 1, 0.42, f"v.size * (0.55 + 0.60 * {out})", facing="direction_z", direction=DIR,
              tint=fade((0, 0.90, 1, 1, 0.95), (0.4, 0.45, 0.85, 1, 0.60), (1, 0.10, 0.35, 0.6, 0)), spin=("math.random(0, 360)", 0))
     particle("wave_dust", "puff", "blend", "v.count", "math.random(0.6, 1.35)",
-             f"(0.38 + 0.13 * v.size) * (0.7 + 0.5 * v.particle_random_2) * (0.6 + 1.0 * {out})",
+             f"(0.42 + 0.15 * v.size) * (0.6 + 0.8 * v.particle_random_2) * (0.6 + 1.1 * {out})",
              shape=disc("v.size * 0.85", DIR), speed="math.random(1.5, 5.0)", accel=[0, 0.8, 0], drag=2.2, lit=True,
-             spin=("math.random(0, 360)", "math.random(-45, 45)"), tint=[*ground, f"0.78 * {soft}"], defaults={"count": 9})
+             spin=("math.random(0, 360)", "math.random(-45, 45)"), tint=[*dust, f"(0.45 + 0.25 * v.particle_random_1) * {soft}"], defaults={"count": 9})
     particle("wave_line", "streak", "add", "v.count", 0.24, ["1.1 + 1.2 * v.particle_random_1", 0.06], facing="lookat_direction",
              direction=DIR, shape=disc("v.size * 0.9", DIR, edge=False, direction=DIR), speed=16, accel=[0, 0, 0],
              tint=fade((0, 0.6, 0.95, 1, 0), (0.3, 0.8, 1, 1, 0.8), (1, 0.2, 0.6, 1, 0)), defaults={"count": 5})

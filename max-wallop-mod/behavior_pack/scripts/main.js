@@ -3,7 +3,7 @@ import { EntityInitializationCause, EquipmentSlot, system, world } from '@minecr
 import { HANDBOOK, openHandbook, welcome } from './handbook.js';
 import { stepFlights } from './launch.js';
 import { landed, meet, remember, talk, think } from './max.js';
-import { busyWith, buttonMove, forget, GLOVES, press, rechargeLeft, tap } from './moves.js';
+import { busyWith, buttonMove, forget, GLOVES, press, rechargeDone, rechargeLeft, tap } from './moves.js';
 import { settings } from './settings.js';
 import { refreshSuit, watchFall } from './suit.js';
 import { MAX, PLAYER } from './targets.js';
@@ -13,6 +13,9 @@ import { runTasks } from './tasks.js';
 
 /** @param {Player} player */
 const holdsGloves = (player) => player.getComponent('minecraft:equippable')?.getEquipment(EquipmentSlot.Mainhand)?.typeId === GLOVES;
+
+/** Leaving the game while a menu is open is fine. @param {any} e */
+const menuClosed = (e) => { if (!/quit/i.test(String(e))) console.error(`[Max Wallop] ${e}`); };
 
 world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: who, hitEntity: target }) => {
   if (!who.isValid || !target.isValid) return;
@@ -25,11 +28,11 @@ world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: who, hitEntity: t
 
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   if (itemStack.typeId === GLOVES) press(source);
-  else if (itemStack.typeId === HANDBOOK) openHandbook(source);
+  else if (itemStack.typeId === HANDBOOK) openHandbook(source).catch(menuClosed);
 });
 
 world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
-  if (target.typeId === MAX) talk(player, target);
+  if (target.typeId === MAX) talk(player, target).catch(menuClosed);
 });
 
 world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
@@ -60,10 +63,10 @@ const shown = new Map();
 
 /** Say which punch the button will do, but only when that changes. @param {Player} player */
 function hint(player) {
-  const move = holdsGloves(player) ? buttonMove(player) : '';
-  if (busyWith(player) || move === 'slam' || shown.get(player.id) === move) return;
+  const move = holdsGloves(player) ? buttonMove(player) : '', before = shown.get(player.id);
+  if (busyWith(player) || move === 'slam' || before === move) return;
   shown.set(player.id, move);
-  if (!move || !settings().hints) return;
+  if (!move || (move === 'storm' && before) || !settings().hints) return;    // the normal punch is only named once
   const wait = move === 'all_effort' ? rechargeLeft(player) : 0;
   player.onScreenDisplay.setActionBar(wait ? `§7All-Effort Punch is recharging: §f${Math.ceil(wait / 20)} s` : NAMES[move]);
 }
@@ -80,6 +83,10 @@ world.afterEvents.worldLoad.subscribe(() => {
       watchFall(player);
       if (tick % 10 === 0) refreshSuit(player);
       if (tick % 5 === 0) hint(player);
+      if (tick % 5 === 0 && rechargeDone(player) && holdsGloves(player)) {
+        player.playSound('wallop.ready');
+        player.onScreenDisplay.setActionBar('§6All-Effort Punch is ready!');
+      }
     }
     if (tick % 10 === 5) think();
   }, 1);

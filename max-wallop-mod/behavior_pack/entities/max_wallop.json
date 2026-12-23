@@ -11,6 +11,7 @@
           "type": "enum",
           "values": [
             "none",
+            "punch",
             "uppercut",
             "storm",
             "rush",
@@ -60,6 +61,9 @@
         }
       },
       "wallop:calm": {
+        "minecraft:movement": {
+          "value": 0.34
+        },
         "minecraft:behavior.look_at_player": {
           "priority": 8,
           "look_distance": 8,

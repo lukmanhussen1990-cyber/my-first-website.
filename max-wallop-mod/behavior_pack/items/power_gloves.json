@@ -29,6 +29,10 @@
             "speed": 9
           }
         ]
+      },
+      "minecraft:cooldown": {
+        "category": "wallop_gloves",
+        "duration": 0.2
       }
     }
   }

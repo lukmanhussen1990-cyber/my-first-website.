@@ -53,8 +53,8 @@
    },
    "minecraft:particle_appearance_billboard": {
     "size": [
-     "0.045 + 0.13 * v.particle_random_2 * v.particle_random_2",
-     "0.045 + 0.13 * v.particle_random_2 * v.particle_random_2"
+     "(0.06 + 0.17 * v.particle_random_2 * v.particle_random_2) * (0.85 + 0.09 * v.size)",
+     "(0.06 + 0.17 * v.particle_random_2 * v.particle_random_2) * (0.85 + 0.09 * v.size)"
     ],
     "facing_camera_mode": "lookat_xyz",
     "uv": {

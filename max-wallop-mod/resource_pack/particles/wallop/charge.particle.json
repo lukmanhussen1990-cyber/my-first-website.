@@ -37,8 +37,8 @@
    },
    "minecraft:particle_appearance_billboard": {
     "size": [
-     "0.05 + 0.22 * (v.particle_age / v.particle_lifetime)",
-     0.03
+     "0.08 + 0.30 * (v.particle_age / v.particle_lifetime)",
+     0.045
     ],
     "facing_camera_mode": "lookat_direction",
     "uv": {

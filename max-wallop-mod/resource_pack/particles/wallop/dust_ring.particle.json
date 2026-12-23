@@ -46,8 +46,8 @@
    },
    "minecraft:particle_appearance_billboard": {
     "size": [
-     "(0.30 + 0.30 * v.particle_random_2) * (0.55 + 1.2 * (1.0 - math.pow(1.0 - (v.particle_age / v.particle_lifetime), 3.0))) * (0.6 + 0.12 * v.size)",
-     "(0.30 + 0.30 * v.particle_random_2) * (0.55 + 1.2 * (1.0 - math.pow(1.0 - (v.particle_age / v.particle_lifetime), 3.0))) * (0.6 + 0.12 * v.size)"
+     "(0.36 + 0.34 * v.particle_random_2) * (0.6 + 1.25 * (1.0 - math.pow(1.0 - (v.particle_age / v.particle_lifetime), 3.0))) * (0.65 + 0.15 * v.size)",
+     "(0.36 + 0.34 * v.particle_random_2) * (0.6 + 1.25 * (1.0 - math.pow(1.0 - (v.particle_age / v.particle_lifetime), 3.0))) * (0.65 + 0.15 * v.size)"
     ],
     "facing_camera_mode": "lookat_xyz",
     "uv": {
@@ -65,9 +65,9 @@
    },
    "minecraft:particle_appearance_tinting": {
     "color": [
-     "v.r * (0.80 + 0.35 * v.particle_random_1)",
-     "v.g * (0.80 + 0.35 * v.particle_random_1)",
-     "v.b * (0.80 + 0.35 * v.particle_random_1)",
+     "(v.r * 0.62 + 0.36) * (0.88 + 0.24 * v.particle_random_1)",
+     "(v.g * 0.62 + 0.36) * (0.88 + 0.24 * v.particle_random_1)",
+     "(v.b * 0.62 + 0.36) * (0.88 + 0.24 * v.particle_random_1)",
      "0.80 * math.clamp(1.15 - (v.particle_age / v.particle_lifetime) * 1.15, 0.0, 1.0)"
     ]
    },

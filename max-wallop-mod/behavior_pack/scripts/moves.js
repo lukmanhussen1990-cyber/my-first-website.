@@ -29,6 +29,10 @@ export const busyWith = (/** @type {Entity} */ p) => {
   return b && b.until > system.currentTick ? b.move : undefined;
 };
 export const rechargeLeft = (/** @type {Entity} */ p) => Math.max(0, (recharge.get(p.id) ?? 0) - system.currentTick);
+/** True once, when the All-Effort Punch can be used again. */
+export function rechargeDone(/** @type {Entity} */ p) {
+  return recharge.has(p.id) && rechargeLeft(p) === 0 && recharge.delete(p.id);
+}
 export function forget(/** @type {string} */ id) {
   busy.delete(id);
   recharge.delete(id);
@@ -95,6 +99,7 @@ function uppercut(player, target) {
 // ------------------------------------------------------------------ the Punch button
 /** Which punch the button will do right now. @param {Player} player */
 export function buttonMove(player) {
+  if (player.hasComponent('minecraft:riding')) return 'storm';
   if (player.isSneaking) return 'all_effort';
   if (!player.isOnGround && !player.isInWater && !player.isClimbing) return 'slam';
   if (player.isSprinting) return 'rush';
@@ -238,31 +243,35 @@ function slam(player) {
     return true;
   }, () => {
     busy.set(player.id, { until: system.currentTick + 14, move: 'slam' });
-    if (player.isValid) player.startItemCooldown(COOLDOWN, 14);
+    if (!player.isValid) return;
+    player.startItemCooldown(COOLDOWN, 14);
+    system.runTimeout(() => { if (player.isValid) player.removeEffect('resistance'); }, 10);
   });
 }
 
 /** @param {Player} player @param {Dimension} dim @param {Vec} p @param {number} power 0 to 1, from the height of the fall */
 function slamLand(player, dim, p, power) {
   act(player, 'meteor_land');
-  const radius = 6.5 + 3 * power, tint = groundTint(dim, p);
+  const radius = 6.5 + 3 * power, tint = groundTint(dim, p), digs = settings().bigBreak && mayBreak(player);
   const front = along(p, flat(player.getViewDirection()), 0.9);
   burst(dim, shift(front, 0, 0.4, 0), { x: 0, y: 1, z: 0 }, 2.4 + power);
   groundBurst(dim, front, radius, tint);
-  fx(dim, 'crack', shift(front, 0, 0.05, 0), { size: 2.6 + power * 1.6, life: 3.5 });
+  if (!digs) fx(dim, 'crack', shift(front, 0, 0.05, 0), { size: 2.6 + power * 1.6, life: 3.5 });
   sound(dim, 'slam', p);
   shake(dim, p, 26, 0.75 + 0.35 * power, 0.45);
   for (const e of foesNear(dim, p, radius)) {
     const away = sub(e.location, p), near = 1 - clamp(len(away) / radius, 0, 1), out = flat(away);
     strike(e, { x: out.x * (0.7 + near * 0.8), y: 0.75 + near * 0.55, z: out.z * (0.7 + near * 0.8) }, 80, { by: player, size: 1.8 });
   }
-  if (!settings().bigBreak || !mayBreak(player)) return;
+  if (!digs) return;
   const wide = 2.4 + power * 1.8, deep = 1.5 + power * 1.3, crater = newCrater(dim);
   const c = { x: Math.floor(front.x), y: Math.floor(p.y - 0.3), z: Math.floor(front.z) }, r = Math.ceil(wide);
   for (let y = 2; y >= -Math.ceil(deep); y--) for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) {
     const side = (x * x + z * z) / (wide * wide), rough = 1 + 0.22 * Math.sin(x * 12.9 + z * 78.2);
     if (side + (y < 0 ? (y * y) / (deep * deep) : 0) <= rough && (y < 0 || side < 0.8)) crumble(crater, shift(c, x, y, z));
   }
+  const floor = dim.getBlockBelow(shift(front, 0, 0.5, 0), { maxDistance: 8 });
+  if (floor) fx(dim, 'crack', { x: front.x, y: floor.location.y + 1.05, z: front.z }, { size: wide * 0.8, life: 3.5 });
 }
 
 // ------------------------------------------------------------------ All-Effort Punch
@@ -276,8 +285,10 @@ function allEffort(player) {
   act(player, 'all_effort');
   player.addEffect('slowness', FINISH - 8, { amplifier: 6, showParticles: false });
   noFallDamage(player, FINISH + 20);
-  const look = player.getViewDirection();
-  const dir = unit({ ...flat(look), y: clamp(look.y, -0.42, 0.75) }), f = flat(look), r = rightOf(f);
+  const look = player.getViewDirection(), f = flat(look), r = rightOf(f);
+  // Players mostly look a little down at mobs. The blast still goes straight ahead then, unless the aim is clearly up or down.
+  const tilt = look.y > 0.14 ? look.y : look.y < -0.45 ? look.y + 0.45 : 0;
+  const dir = unit({ x: f.x, y: clamp(tilt, -0.42, 0.9), z: f.z });
   const film = settings().cinematic;
   sound(player.dimension, 'charge', player.location);
   if (film) shoot(player, f, r, 0);
@@ -329,11 +340,10 @@ function shoot(player, f, r, t) {
     ...(time ? { easeOptions: { easeTime: time, easeType } } : {}),
   });
   const spot = (/** @type {number} */ ahead, /** @type {number} */ side, /** @type {number} */ up) => add(along(shift(p, 0, up, 0), f, ahead), mul(r, side));
-  if (t === 0) aim(spot(3.3, 2.3, 1.7), spot(0, 0, 1.35), 0.45);
-  else if (t === 10) aim(spot(2.3, 1.7, 1.45), spot(-0.1, 0.1, 1.4), 1.05);
-  else if (t === STRIKE) aim(spot(-4.6, 1.9, 2.7), spot(9, 0, 1.2));
-  else if (t === STRIKE + 1) aim(spot(-6.4, 2.3, 4.2), spot(16, 0, 0.6), 1.0, 'OutQuad');
-  else if (t === FINISH - 6) aim(shift(player.getHeadLocation(), 0, 0.05, 0), add(player.getHeadLocation(), mul(f, 6)), 0.28);
+  if (t === 0) aim(spot(3.0, 2.3, 0.75), spot(0, 0, 1.25));
+  else if (t === 1) aim(spot(2.0, 1.75, 1.05), spot(0, 0.1, 1.4), 1.5);
+  else if (t === STRIKE + 2) aim(spot(-3.3, 1.7, 2.1), spot(8, -0.6, 1.1));
+  else if (t === STRIKE + 3) aim(spot(-5.4, 2.0, 4.3), spot(17, -0.2, -1), 1.15, 'OutQuad');
 }
 
 /** Pull the camera in front of any wall. @param {Dimension} dim @param {Vec} from @param {Vec} to @returns {Vec} */
@@ -348,7 +358,7 @@ function clearView(dim, from, to) {
 /**
  * The shock wave. It runs on its own once the fist has landed.
  * @param {Dimension} dim @param {Vec} from @param {Vec} dir
- * @param {{by: Entity, breaks: boolean, length: number, power?: number}} o
+ * @param {{by: Entity, breaks: boolean, length: number, power?: number, only?: (e: Entity) => boolean}} o
  */
 export function wave(dim, from, dir, o) {
   const STEP = 2, hit = new Set(), crater = o.breaks ? newCrater(dim) : undefined, power = o.power ?? 1;
@@ -365,7 +375,7 @@ export function wave(dim, from, dir, o) {
     if (t % 5 === 2) sound(dim, 'smash', c, 0.8, 1);
     if (t % 4 === 0) shake(dim, c, 30, 0.35, 0.3);
     for (const e of foesNear(dim, c, radius + 1.6)) {
-      if (hit.has(e.id)) continue;
+      if (hit.has(e.id) || (o.only && !o.only(e))) continue;
       hit.add(e.id);
       const out = sub(middle(e), c), side = unit(along(out, dir, -dot(out, dir)));
       burst(dim, middle(e), dir, 1.8);
@@ -387,7 +397,7 @@ function carve(crater, from, dir, r, u, d, step, radius) {
   for (let x = cx - n; x <= cx + n; x++) for (let y = cy + n; y >= cy - n; y--) for (let z = cz - n; z <= cz + n; z++) {
     const q = { x: x + 0.5 - from.x, y: y + 0.5 - from.y, z: z + 0.5 - from.z }, a = dot(q, dir);
     if (a < d - step / 2 || a >= d + step / 2) continue;
-    const b = dot(q, r), h = dot(q, u) * (y < cy ? 1.45 : 1);     // flatter below, so the trench is wide rather than deep
+    const b = dot(q, r), h = dot(q, u) * (y < cy ? 1.12 : 1);     // a little flatter below
     const rough = 0.86 + 0.14 * Math.sin(x * 1.7 + z * 2.3 + y * 1.1);
     if (b * b + h * h <= radius * radius * rough) crumble(crater, { x, y, z });
   }
