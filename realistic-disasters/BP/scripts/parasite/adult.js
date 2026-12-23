@@ -3,7 +3,7 @@ import { EntityDamageCause, InputMode, InputPermissionCategory, system, world } 
 import { ADULT, INFECTION, LIMIT } from "../config.js";
 import { HUD, bar, hide, show } from "../core/hud.js";
 import { dustOf, sound, spark } from "../core/fx.js";
-import { alive, coverOf, hurt, living, mortal, open, push } from "../core/people.js";
+import { alive, hurt, living, mortal, open, push } from "../core/people.js";
 import { flash, jolt, wantFog, wantShake } from "../core/senses.js";
 import { drop, effect, lock, unlock } from "../core/cleanup.js";
 import { pressesSince } from "../core/presses.js";
@@ -14,7 +14,7 @@ import { TAU, chance, clamp, dist, flat, irnd, rnd, safe, toward, tr } from "../
 import { mayBreak } from "../core/settings.js";
 import { raining, running } from "../core/disaster.js";
 import { fightForm } from "../ui/fight.js";
-import { daylight } from "./larva.js";
+import { daylight, sunny } from "./larva.js";
 import { infect, killBy } from "./infection.js";
 import { startNest } from "./nest.js";
 
@@ -147,7 +147,7 @@ function step(w, tick) {
 /** Things that need a look only once per second: sun, cold, growing up, the home. */
 function slow(w, p, dim, tick) {
   const { e } = w, outside = w.state === "above" || w.state === "burst" || w.state === "bite";
-  if (outside && dim.id === "minecraft:overworld" && daylight() && !raining() && !e.isInWater && coverOf(e) === 0) {
+  if (outside && sunny(e)) {
     hurt(e, ADULT.sunDamage, EntityDamageCause.temperature);
     spark(dim, "rdp:steam", { x: p.x, y: p.y + 0.9, z: p.z }, { size: 0.5 });
     if (!e.isValid) return;
@@ -304,7 +304,7 @@ function above(w, p, dim, tick) {
     }
     if (chance(0.05)) sound(dim, "rdp.worm.breathe", p, 0.9, 1.1 - w.size * 0.15);
   }
-  const burning = daylight() && !raining() && coverOf(w.e) === 0;
+  const burning = sunny(w.e);
   if (tick < w.up && !(burning && tick - w.since > 50)) return;
   if (tick % 10) return;
   // Back into the ground where it is soft.

@@ -184,6 +184,9 @@ export function watchWeather() {
   });
 }
 export const raining = () => wet.on || wet.before !== "Clear";
+const DARK = new Set(["blizzard", "sandstorm", "hurricane", "thunderstorm", "tornado", "flash_flood"]);
+/** Is the sun hidden here by storm clouds, dust or volcanic ash? */
+export const gloomy = (at) => running.some((d) => d.part !== "signs" && d.part !== "eye" && (DARK.has(d.kind) || (/** @type {any} */ (d).ash ?? 0) > 0.3) && flat(at, d.at) < d.radius + 40);
 
 // ---------------------------------------------------------------- manager
 /** Set while Restore Land works. */

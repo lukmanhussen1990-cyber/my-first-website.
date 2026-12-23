@@ -7,7 +7,7 @@ import { sound, spark } from "../core/fx.js";
 import { armourOf, coverOf, hurt, living, mortal, push } from "../core/people.js";
 import { pressesSince } from "../core/presses.js";
 import { TAU, chance, dist, rnd, safe, tr } from "../core/util.js";
-import { raining } from "../core/disaster.js";
+import { gloomy, raining } from "../core/disaster.js";
 import { immune, infect } from "./infection.js";
 import { canHost, infectHost } from "./hosts.js";
 
@@ -124,13 +124,15 @@ function tickCling(c, tick) {
 
 // ---------------------------------------------------------------- free larvae
 export const daylight = () => { const t = world.getTimeOfDay(); return t < 12300 || t > 23700; };
+/** Does the sun shine on it? */
+export const sunny = (e) => e.dimension.id === "minecraft:overworld" && daylight() && !raining() && !e.isInWater && coverOf(e) === 0 && !gloomy(e.location);
 
 function tickFree(e, tick, players) {
   const p = e.location, { dimension: dim } = e;
   if (tick % 40 < 10) {
     // Sun dries it out, water and darkness make it strong.
-    const wetPlace = e.isInWater, sun = !wetPlace && dim.id === "minecraft:overworld" && daylight() && !raining() && coverOf(e) === 0;
-    if (sun) {
+    const wetPlace = e.isInWater;
+    if (sunny(e)) {
       hurt(e, LARVA.sunDamage, EntityDamageCause.fire);
       spark(dim, "rdp:steam", { x: p.x, y: p.y + 0.2, z: p.z }, { size: 0.25 });
       if (!e.isValid) return;
