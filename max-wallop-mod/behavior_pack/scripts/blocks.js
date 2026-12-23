@@ -38,11 +38,18 @@ export const lastCrater = () => craters.findLast((c) => c.blocks.length > 0);
 /** @param {import('@minecraft/server').Player} player */
 export const mayBreak = (player) => [GameMode.Survival, GameMode.Creative].includes(player.getGameMode());
 
+/** The block at a place, or nothing if that place is not loaded or outside the world. @param {Dimension} dim @param {Vec} at */
+function blockAt(dim, at) {
+  try {
+    return dim.getBlock(at);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Remove one block if that is allowed. @param {Crater} crater @param {Vec} at @returns {string | undefined} what broke */
 export function crumble(crater, at) {
-  const { min, max } = crater.dim.heightRange;
-  if (at.y < min || at.y >= max) return undefined;
-  const block = crater.dim.getBlock(at);
+  const block = blockAt(crater.dim, at);
   if (!block || block.isAir || block.isLiquid || !isBreakable(block.typeId)) return undefined;
   const id = block.typeId;
   crater.blocks.push([block.location, block.permutation]);
@@ -60,13 +67,7 @@ export function smashSpot(dim, at, radius, by) {
   let broken = 0;
   for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) {
     if (x * x + y * y + z * z > radius * radius) continue;
-    const spot = shift(at, x, y, z);
-    let block;
-    try {
-      block = dim.getBlock(spot);
-    } catch {
-      continue; // above or below the world
-    }
+    const spot = shift(at, x, y, z), block = blockAt(dim, spot);
     if (!block || block.isAir || block.isLiquid || !isBreakable(block.typeId)) continue;
     if (!broken++) fx(dim, 'debris', shift(spot, 0.5, 0.5, 0.5), { size: radius, count: 12, tint: tintOf(block.typeId) });
     const { x: bx, y: by_, z: bz } = block.location;
@@ -77,7 +78,8 @@ export function smashSpot(dim, at, radius, by) {
 }
 
 /** Put the newest crater back. Only fills places that are still empty, so later builds are never overwritten.
- * @param {(restored: number, skipped: number) => void} report */
+ * Blocks that are too far away to be loaded stay on the list for another try.
+ * @param {(restored: number, skipped: number, far: number) => void} report */
 export function undoCrater(report) {
   const crater = lastCrater();
   if (!crater) return false;
@@ -85,9 +87,13 @@ export function undoCrater(report) {
   const todo = crater.blocks.slice().sort((a, b) => a[0].y - b[0].y);
   system.runJob((function* () {
     let restored = 0, skipped = 0;
+    /** @type {Crater['blocks']} */
+    const far = [];
     for (const [at, was] of todo) {
-      const block = crater.dim.getBlock(at);
-      if (block && (block.isAir || block.isLiquid)) {
+      const block = blockAt(crater.dim, at);
+      if (!block) {
+        far.push([at, was]);
+      } else if (block.isAir || block.isLiquid) {
         block.setPermutation(was);
         restored++;
       } else {
@@ -95,7 +101,8 @@ export function undoCrater(report) {
       }
       yield;
     }
-    report(restored, skipped);
+    if (far.length) craters.push({ ...crater, blocks: far });
+    report(restored, skipped, far.length);
   })());
   return true;
 }

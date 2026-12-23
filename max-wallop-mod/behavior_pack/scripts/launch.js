@@ -87,23 +87,30 @@ function sendLoot(dim, at, by) {
 /** Move every flight on by one tick. */
 export function stepFlights() {
   for (const [id, f] of flights) {
-    const { e } = f;
-    if (health(e) <= 0) {
-      flights.delete(id);
-      continue;
+    try {
+      if (health(f.e) > 0) stepFlight(f);
+      else flights.delete(id);
+    } catch (e) {
+      flights.delete(id);                      // never let one mob stop the others
+      console.error(`[Max Wallop] ${e}`);
     }
-    f.t++;
-    const v = e.getVelocity(), speed = len(v), at = middle(e), dim = e.dimension;
-    if (speed > 0.3) fx(dim, 'trail', at, { size: 1 + f.size * 0.25 });
-    const crashed = f.t > 2 && !f.apex && speed < f.speed * 0.45 && !e.isOnGround;
-    const landed = f.t > 5 && e.isOnGround;
-    if (crashed || landed) hitSomething(f, at, landed);
-    if (crashed || landed || f.t >= f.maxTicks || (f.apex && f.t > 4 && v.y <= 0.08)) {
-      sound(dim, 'heavy', at, 1.05, 0.9);
-      knockOut(e, f.dir, f.by, f.size);
-    }
-    f.speed = speed;
   }
+}
+
+/** @param {Flight} f */
+function stepFlight(f) {
+  const { e } = f;
+  f.t++;
+  const v = e.getVelocity(), speed = len(v), at = middle(e), dim = e.dimension;
+  if (speed > 0.3) fx(dim, 'trail', at, { size: 1 + f.size * 0.25 });
+  const crashed = f.t > 2 && !f.apex && speed < f.speed * 0.45 && !e.isOnGround;
+  const landed = f.t > 5 && e.isOnGround;
+  if (crashed || landed) hitSomething(f, at, landed);
+  if (crashed || landed || f.t >= f.maxTicks || (f.apex && f.t > 4 && v.y <= 0.08)) {
+    sound(dim, 'heavy', at, 1.05, 0.9);
+    knockOut(e, f.dir, f.by, f.size);
+  }
+  f.speed = speed;
 }
 
 /** The mob slams into a wall or the floor. @param {Flight} f @param {Vec} at @param {boolean} floor */

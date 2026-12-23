@@ -6,7 +6,7 @@ import { hurt, isFlying, push, strike } from './launch.js';
 import { windUp, wave, STRIKE } from './moves.js';
 import { foesAhead, foesNear, isFriend, isMob, isMonster, isTough, MAX, middle } from './targets.js';
 import { health, timeline } from './tasks.js';
-import { add, along, clamp, flat, len, mul, rand, rightOf, shift, sub, unit } from './vec.js';
+import { add, along, clamp, dot, flat, len, mul, rand, rightOf, shift, sub, unit } from './vec.js';
 
 /** @typedef {import('@minecraft/server').Player} Player */
 /** @typedef {import('@minecraft/server').Entity} Entity */
@@ -177,6 +177,12 @@ function sees(max, e) {
 }
 
 // ------------------------------------------------------------------ talking to him
+/** The player close to Max who looks at him most directly. @param {Entity} max @returns {Player | undefined} */
+export function lookingAt(max) {
+  const facing = (/** @type {Player} */ p) => dot(p.getViewDirection(), unit(sub(middle(max), p.getHeadLocation())));
+  return max.dimension.getPlayers({ location: max.location, maxDistance: 8 }).sort((a, b) => facing(b) - facing(a))[0];
+}
+
 /** @param {Player} player @param {Entity} max */
 export async function talk(player, max) {
   const owner = ownerOf(max);

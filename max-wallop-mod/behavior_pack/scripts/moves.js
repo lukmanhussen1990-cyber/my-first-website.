@@ -63,7 +63,7 @@ export function tap(player, target) {
     const hp = target.getComponent('minecraft:health');
     hp?.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + 1));
     target.clearVelocity();
-    player.onScreenDisplay.setActionBar('§aThat is a friend, so Max pulled the punch.');
+    player.onScreenDisplay.setActionBar('§aThat is a friend, so the gloves held back.');
   } else if (player.isSneaking) {
     uppercut(player, target);
   } else {
@@ -285,13 +285,10 @@ function allEffort(player) {
   act(player, 'all_effort');
   player.addEffect('slowness', FINISH - 8, { amplifier: 6, showParticles: false });
   noFallDamage(player, FINISH + 20);
-  const look = player.getViewDirection(), f = flat(look), r = rightOf(f);
-  // Players mostly look a little down at mobs. The blast still goes straight ahead then, unless the aim is clearly up or down.
-  const tilt = look.y > 0.14 ? look.y : look.y < -0.45 ? look.y + 0.45 : 0;
-  const dir = unit({ x: f.x, y: clamp(tilt, -0.42, 0.9), z: f.z });
+  const f = flat(player.getViewDirection()), r = rightOf(f), { dir, length } = blastAim(player);
   const film = settings().cinematic;
   sound(player.dimension, 'charge', player.location);
-  if (film) shoot(player, f, r, 0);
+  if (film) shoot(player, f, r, dir, 0);
   timeline(player, FINISH, (t) => {
     const dim = player.dimension, p = player.location;
     if (t < STRIKE) windUp(dim, p, f, r, t);
@@ -305,13 +302,30 @@ function allEffort(player) {
       shake(dim, p, 48, 1.1, 0.7);
       whiteFlash(player);
       player.onScreenDisplay.setTitle(' ', { subtitle: '§l§bALL-EFFORT §6PUNCH', fadeInDuration: 0, stayDuration: 22, fadeOutDuration: 12 });
-      wave(dim, fist, dir, { by: player, breaks: settings().bigBreak && mayBreak(player), length: 46 });
+      wave(dim, fist, dir, { by: player, breaks: settings().bigBreak && mayBreak(player), length });
     }
-    if (film && t > 0) shoot(player, f, r, t);
+    if (film && t > 0) shoot(player, f, r, dir, t);
     return false;
   }, () => {
     if (player.isValid && film) player.camera.clear();
   });
+}
+
+/**
+ * Where the big punch goes. Players mostly look a little down at mobs, so on level ground the blast goes straight ahead,
+ * unless the aim is clearly up or down. In the air or on a hill it goes exactly where they look.
+ * @param {Player} player @returns {{dir: Vec, length: number}}
+ */
+function blastAim(player) {
+  const look = player.getViewDirection(), f = flat(look), FAR = 46;
+  if (look.y < 0) {
+    const eye = player.getHeadLocation();
+    const seen = player.dimension.getBlockFromRay(eye, look, { maxDistance: 60, includePassableBlocks: false })?.block.location;
+    if (!seen) return { dir: look, length: FAR };
+    if (player.location.y - seen.y > 3) return { dir: look, length: Math.min(FAR, len(sub(seen, eye)) + 14) };
+  }
+  const tilt = look.y > 0.14 ? look.y : look.y < -0.45 ? look.y + 0.45 : 0;
+  return { dir: unit({ x: f.x, y: clamp(tilt, -0.42, 0.9), z: f.z }), length: FAR };
 }
 
 /** Energy streams into the fist while dust and pebbles lift off the ground.
@@ -331,8 +345,8 @@ export function windUp(dim, p, f, r, t) {
 }
 
 /** The movie camera: watch the wind-up from the front, then jump behind for the blast.
- * @param {Player} player @param {Vec} f @param {Vec} r @param {number} t */
-function shoot(player, f, r, t) {
+ * @param {Player} player @param {Vec} f @param {Vec} r @param {Vec} dir @param {number} t */
+function shoot(player, f, r, dir, t) {
   const p = player.location;
   /** @param {Vec} from @param {Vec} to @param {number} [time] @param {any} [easeType] */
   const aim = (from, to, time, easeType = 'InOutSine') => player.camera.setCamera('minecraft:free', {
@@ -342,8 +356,8 @@ function shoot(player, f, r, t) {
   const spot = (/** @type {number} */ ahead, /** @type {number} */ side, /** @type {number} */ up) => add(along(shift(p, 0, up, 0), f, ahead), mul(r, side));
   if (t === 0) aim(spot(3.0, 2.3, 0.75), spot(0, 0, 1.25));
   else if (t === 1) aim(spot(2.0, 1.75, 1.05), spot(0, 0.1, 1.4), 1.5);
-  else if (t === STRIKE + 2) aim(spot(-3.3, 1.7, 2.1), spot(8, -0.6, 1.1));
-  else if (t === STRIKE + 3) aim(spot(-5.4, 2.0, 4.3), spot(17, -0.2, -1), 1.15, 'OutQuad');
+  else if (t === STRIKE + 2) aim(spot(-3.3, 1.7, 2.1), along(spot(0, -0.6, 1.1), dir, 8));
+  else if (t === STRIKE + 3) aim(spot(-5.4, 2.0, 4.3), along(spot(0, -0.2, -1), dir, 17), 1.15, 'OutQuad');
 }
 
 /** Pull the camera in front of any wall. @param {Dimension} dim @param {Vec} from @param {Vec} to @returns {Vec} */

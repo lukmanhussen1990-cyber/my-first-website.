@@ -2,11 +2,11 @@
 import { EntityInitializationCause, EquipmentSlot, system, world } from '@minecraft/server';
 import { HANDBOOK, openHandbook, welcome } from './handbook.js';
 import { stepFlights } from './launch.js';
-import { landed, meet, remember, talk, think } from './max.js';
+import { landed, lookingAt, meet, remember, talk, think } from './max.js';
 import { busyWith, buttonMove, forget, GLOVES, press, rechargeDone, rechargeLeft, tap } from './moves.js';
 import { settings } from './settings.js';
 import { refreshSuit, watchFall } from './suit.js';
-import { MAX, PLAYER } from './targets.js';
+import { foesNear, isMonster, MAX, PLAYER } from './targets.js';
 import { runTasks } from './tasks.js';
 
 /** @typedef {import('@minecraft/server').Player} Player */
@@ -14,13 +14,19 @@ import { runTasks } from './tasks.js';
 /** @param {Player} player */
 const holdsGloves = (player) => player.getComponent('minecraft:equippable')?.getEquipment(EquipmentSlot.Mainhand)?.typeId === GLOVES;
 
+/** @param {Player} player */
+const monstersNear = (player) => foesNear(player.dimension, player.location, 12).some(isMonster);
+
 /** Leaving the game while a menu is open is fine. @param {any} e */
 const menuClosed = (e) => { if (!/quit/i.test(String(e))) console.error(`[Max Wallop] ${e}`); };
 
 world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: who, hitEntity: target }) => {
   if (!who.isValid || !target.isValid) return;
   if (who.typeId === PLAYER) {
-    if (holdsGloves(/** @type {Player} */ (who))) tap(/** @type {Player} */ (who), target);
+    const player = /** @type {Player} */ (who);
+    // On a touch screen a tap is a hit, so tapping Max opens his menu, except in the middle of a fight.
+    if (target.typeId === MAX && !busyWith(player) && !monstersNear(player)) talk(player, target).catch(menuClosed);
+    else if (holdsGloves(player)) tap(player, target);
   } else if (who.typeId === MAX) {
     landed(who, target);
   }
@@ -31,9 +37,11 @@ world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   else if (itemStack.typeId === HANDBOOK) openHandbook(source).catch(menuClosed);
 });
 
-world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
-  if (target.typeId === MAX) talk(player, target).catch(menuClosed);
-});
+// The "Talk to Max" button runs this event on Max (see his entity file).
+world.afterEvents.dataDrivenEntityTrigger.subscribe(({ entity: max }) => {
+  const player = lookingAt(max);
+  if (player) talk(player, max).catch(menuClosed);
+}, { entityTypes: [MAX], eventTypes: ['wallop:talk'] });
 
 world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
   if (!entity.isValid || entity.typeId !== MAX) return;

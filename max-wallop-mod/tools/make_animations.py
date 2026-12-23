@@ -35,7 +35,7 @@ PLAYER = Rig({"root": None, "waist": "root", "body": "waist", "head": "body", "r
              {"rightLeg": box((-3.9, 0, -2), (4, 12, 4)), "leftLeg": box((-0.1, 0, -2), (4, 12, 4)),
               "rightArm": box((-8, 12, -2), (4, 12, 4))})
 
-# Moments (in seconds) that the scripts rely on. scripts/timing.js is written from this table.
+# Moments (in seconds) that the scripts rely on: keep them the same as the ticks in moves.js and max.js (20 ticks = 1 second).
 TIMING = {
     "punch": {"length": 0.60, "hit": 0.24},
     "uppercut": {"length": 1.00, "hit": 0.30},

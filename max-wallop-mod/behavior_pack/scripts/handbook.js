@@ -37,9 +37,9 @@ export async function openHandbook(player) {
     .button('Get a new hero kit')
     .show(player);
   if (answer.canceled) return;
-  if (answer.selection === 0) howTo(player);
-  else if (answer.selection === 1) options(player);
-  else if (answer.selection === 2) undo(player);
+  if (answer.selection === 0) await howTo(player);
+  else if (answer.selection === 1) await options(player);
+  else if (answer.selection === 2) await undo(player);
   else if (answer.selection === 3) {
     if (!call(player)) player.sendMessage('§b[Max\'s Handbook]§r Max is not in the world yet. Use his egg to call him.');
   } else if (answer.selection === 4) kit(player);
@@ -48,7 +48,7 @@ export async function openHandbook(player) {
 /** @param {Player} player */
 async function howTo(player) {
   const answer = await new ActionFormData().title('How to punch').body(HOW_TO).button('Back').show(player);
-  if (answer.selection === 0) openHandbook(player);
+  if (answer.selection === 0) await openHandbook(player);
 }
 
 /** With friends in the world, only its owner (the first player who joined with this add-on) changes the options.
@@ -82,8 +82,10 @@ async function undo(player) {
     .body(`Put back the ${crater.blocks.length} blocks that were broken ${minutes < 1 ? 'just now' : `${minutes} min ago`}?\n\nPlaces where something new was built are left alone.`)
     .button1('Yes, put them back').button2('No').show(player);
   if (answer.canceled || answer.selection !== 0) return;
-  undoCrater((restored, skipped) => {
-    if (player.isValid) player.sendMessage(`§b[Max's Handbook]§r ${restored} blocks are back.${skipped ? ` ${skipped} places were already in use.` : ''}`);
+  undoCrater((restored, skipped, far) => {
+    if (!player.isValid) return;
+    player.sendMessage(`§b[Max's Handbook]§r ${restored} blocks are back.${skipped ? ` ${skipped} places were already in use.` : ''}${
+      far ? ` ${far} blocks are too far away: go closer to the crater and undo again.` : ''}`);
   });
 }
 

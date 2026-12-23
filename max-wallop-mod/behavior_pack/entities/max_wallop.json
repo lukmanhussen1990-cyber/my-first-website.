@@ -282,7 +282,9 @@
                 "test": "is_family",
                 "subject": "other",
                 "value": "player"
-              }
+              },
+              "event": "wallop:talk",
+              "target": "self"
             },
             "interact_text": "action.interact.wallop_talk",
             "swing": false
@@ -443,7 +445,8 @@
             }
           }
         ]
-      }
+      },
+      "wallop:talk": {}
     }
   }
 }
