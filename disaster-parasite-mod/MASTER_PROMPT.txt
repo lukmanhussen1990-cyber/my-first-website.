@@ -1,0 +1,755 @@
+MASTER PROMPT: REALISTIC DISASTERS AND PARASITE
+Minecraft Bedrock add-on (.mcaddon) for beta 1.21.100.23 on Android
+
+You are a senior Minecraft Bedrock add-on developer, 3D modeller, animator, sound designer and game balancer. Build one complete, finished add-on from this brief. Make the small decisions yourself and always pick the more realistic option. Ask me a question only if you cannot continue without the answer.
+
+
+==================================================
+1. WHAT I WANT
+==================================================
+
+One file, RealisticDisasters.mcaddon, with the behaviour pack (BP) and the resource pack (RP) inside it.
+
+PART A: NATURAL DISASTERS IN MY INVENTORY. Each disaster is an item. I take it from my inventory, point at a place and set it off.
+
+PART B: A REALISTIC PARASITE THAT EATS ME. A worm clings to my body, burrows in and eats me from the inside, stage by stage. If I do not cure it in time, it kills me and crawls out.
+
+Both parts must feel real. Everything starts with warning signs, builds up, reaches a peak, fades and leaves an aftermath. Land, buildings, animals and I all take real damage. It must also be fair: a player who reads the signs and prepares can survive.
+
+
+==================================================
+2. MY GAME
+==================================================
+
+- Minecraft Bedrock beta v1.21.100.23 on Android 14, touch controls, not signed in.
+- A mid-range phone: Mali-G57 graphics, 2408 x 1080 screen. The game must stay smooth (30 FPS or better).
+- I install by tapping the .mcaddon file. I do not use a computer.
+- All experimental toggles are OFF and must stay off.
+
+
+==================================================
+3. MY SETTINGS
+==================================================
+
+(I may change these lines before I send this. If a number here differs from a number further down, this one wins. Everything except the language must also be changeable inside the game.)
+
+- Disasters break blocks: YES
+- Strength when I just use the item: 3 out of 5
+- Disaster size: up to 48 blocks from the centre
+- Disasters that start by themselves: OFF
+- Parasites found in nature: ON, but rare
+- Time from infection to death if I do nothing: 12 minutes
+- Horror level: scary, some blood, no extreme gore
+- Camera shake: medium
+- Language: English
+
+
+==================================================
+4. RULES FOR MY EXACT VERSION
+==================================================
+
+The points under "What works" and "What does not work" were tested on the official server of this exact version with a scripted test player. None of them needs an experimental toggle. That server has no picture, no sound and no touch screen, so models, particles, fog, animations, audio and touch buttons still have to be checked on a phone. Section 16 has small working examples.
+
+PACK SETUP
+- Manifests: format_version 2, min_engine_version [1, 21, 100], a new UUID for every header and module, and the BP depends on the RP.
+- Script modules: "@minecraft/server" version "2.1.0" and "@minecraft/server-ui" version "2.0.0". Never use a "-beta" module.
+- format_version to use: items, blocks and entities 1.21.90; creative inventory groups 1.21.60; recipes 1.20.10; spawn rules 1.8.0; models 1.16.0; animations 1.8.0; client entities, attachables, animation controllers, render controllers and particles 1.10.0; fog 1.16.100; sound definitions 1.20.20.
+
+WHAT WORKS
+- Own groups in the creative inventory: BP/item_catalog/crafting_item_catalog.json with "minecraft:crafting_items_catalog". Group names need a namespace, for example "rdp:itemGroup.name.disasters", and a line in the language file.
+- Using an item: world.afterEvents.itemUse fires for any custom item. Also add "minecraft:interact_button" with a short word, so that I get a button on the touch screen.
+- Medicine: "minecraft:food" with nutrition 0 and can_always_eat true, plus "minecraft:use_modifiers" with use_duration 1.6. itemCompleteUse then fires after 1.6 seconds and one item is used up. It fires for normal food too, so eating raw meat can be detected.
+- A mask worn on the head: "minecraft:wearable" with slot "slot.armor.head".
+- Slash commands: register them in system.beforeEvents.startup with customCommandRegistry. The short name "stop" is already taken by the game, so use names like /rdp:calm.
+- Custom block components: register them in system.beforeEvents.startup as well. If one is missing, its block does not load.
+- Entity properties with client_sync true, so that the script can drive the model (stage, power, state).
+- Pushing things: applyImpulse works on mobs, dropped items, boats and players. applyKnockback({x, z}, up) also works on players.
+- Block edits: dimension.fillBlocks takes at most 32,768 blocks per call. Run every big job with system.runJob so the game never freezes.
+- Undo: world.structureManager.createFromWorld with saveMode Memory, then place. Cut the area into tiles of 16 x 32 x 16 and do one tile per step. In the test an area 64 wide, 64 long and 96 high was saved in 2 ticks and put back in 21 ticks, with no flood water left. Chest contents come back too. One structure can be 64 x 384 x 64 at most.
+- Flying blocks: an own "debris" entity that holds the block. Run "replaceitem entity @s slot.weapon.mainhand 0 <block> 1" on it. Its model needs a bone named rightItem, scaled up until the held block is full size.
+- Lava bombs and hail: an entity with "minecraft:projectile", launched with applyImpulse. projectileHitBlock fires when it lands.
+- A larva clinging to my body without touching the player files: the player already has two shoulder seats for animals of the family "parrot_tame". One event gives the larva this family (its grip). One tick later call player.getComponent("minecraft:rideable").addRider(larva). It stays there when I walk, jump or sneak. It bites only now and then up there, so let the script do the regular biting.
+- Tearing the larva off: a second event takes the family away again, and ejectRider follows in the same tick. With ejectRider alone it climbs straight back, because an animal with that family gets on by itself as soon as it touches me.
+- Being swallowed: give the adult worm "minecraft:rideable" (family_types "player" and "mob", pull_in_entities false) and call addRider(player) on it. Hits I make from inside still reach it (entityHitEntity fires).
+- Eaten hearts that stay empty: every tick, if my health is above the limit, call health.setCurrentValue(limit).
+- Hunger: "minecraft:player.hunger", "minecraft:player.saturation" and "minecraft:player.exhaustion" can be read and set.
+- Burrowing: one component group with "minecraft:physics" (has_collision false, has_gravity false), then move the mob under the ground with teleport. Switch suffocation damage off with "minecraft:damage_sensor". A second group brings normal physics back when it bursts out.
+- Screen and camera: player.camera.fade for colour flashes; "camerashake add @s <strength> <seconds> positional" (or rotational); "fog @s push <fog id> <name>" and "fog @s remove <name>".
+
+WHAT DOES NOT WORK (never use it)
+- "camera @s fov_set" and "camera @s fov_clear". This version answers with a syntax error.
+- Spawning "minecraft:falling_block". It is not a valid entity here. Use the debris entity.
+- Editing blocks in chunks that are not loaded. It throws an error, and getBlock returns undefined there. Check first and skip.
+
+WHERE TO LOOK THINGS UP
+- Script types: the npm packages @minecraft/server@2.1.0 and @minecraft/server-ui@2.0.0. If something is not in them, it does not exist for me. Type-check the whole script against them.
+- File schemas and vanilla examples: github.com/Mojang/bedrock-samples, tag v1.21.100.23-preview.
+- The server to test on: https://www.minecraft.net/bedrockdedicatedserver/bin-linux-preview/bedrock-server-1.21.100.23.zip
+- Never guess the name of a component, event, sound or particle. Look it up.
+
+
+==================================================
+5. SPEED LIMITS FOR MY PHONE
+==================================================
+
+- At most 250 block changes per tick, counted over the whole add-on. The only exception is Restore Land, which may place one saved tile per tick.
+- At most 40 debris entities, 12 larvae and 2 adult worms near me at the same time.
+- At most 20 spawnParticle calls per tick. Particles live 4 seconds or less. No emitter runs forever.
+- No tick spends more than 20 milliseconds in the script.
+- Only one main disaster at a time, plus the smaller ones it sets off itself.
+- Measure the speed: time 20 ticks with Date.now(). If they take longer than 1.4 seconds twice in a row, halve debris and particles until the game recovers.
+- Clean up every effect entity, fog, camera effect and input lock when a disaster ends, when I die, and when the world is opened again after it was closed in the middle of something.
+
+
+==================================================
+6. PART A: NATURAL DISASTERS IN MY INVENTORY
+==================================================
+
+6.1 HOW THE ITEMS WORK
+- In the creative inventory there is one folded group "Natural Disasters" with all 12 disasters and the tools.
+- Every item has its own detailed icon that shows the disaster. No recoloured copies.
+- Use the item: the disaster starts where I look, up to 48 blocks away. If I look at the sky, it starts 24 blocks in front of me.
+- Sneak and use: a small form with strength 1 to 5 (with the real scale names), warning time (none, short, realistic), block damage on or off, and START.
+- The action bar shows the name and the phase, for example "TORNADO EF3 - touching down".
+- In survival every item is crafted and used up. In creative it never runs out. 2 seconds cooldown.
+- Overworld only, and only one main disaster at a time. If an item cannot start, it tells me why and is not used up.
+
+6.2 RULES FOR EVERY DISASTER
+- Five phases: signs, build-up, peak, fade, aftermath. Nothing starts from one second to the next unless I chose warning time "none".
+- Block strength classes:
+  Class 1: leaves, plants, glass, snow, torches, carpets
+  Class 2: dirt, grass, sand, gravel, wool, hay
+  Class 3: logs, planks, doors, fences
+  Class 4: stone, bricks, concrete, terracotta
+  Class 5: deepslate and metal blocks
+- A disaster of strength N easily breaks the classes below N, sometimes breaks class N, and never breaks anything above it. So a wooden hut is torn apart while a stone shelter survives most storms. Craters, cracks, sinkholes and the volcano move the ground itself and ignore this table.
+- Never break: bedrock, obsidian, netherite, reinforced deepslate, barriers, portals, command and structure blocks, spawners.
+- Chests and other containers never break and never lose anything. If the ground under one is gone, it sinks down to the new ground with everything still inside.
+- Broken blocks do not drop as items. That keeps the game fast, and Restore Land cannot double them.
+- Only touch land that is loaded. If part of the area is too far away to be loaded, shrink the disaster to the loaded part.
+- About 1 in 10 broken blocks becomes flying debris. Debris hurts by speed (up to 4 hearts), stays inside the disaster area, and lands as a real block or shatters.
+- Shelter counts. Under a solid roof I am safe from hail, ash, lightning and most wind. Underground I am safe from storms, but not from floods and earthquakes.
+- Distance counts. Sound, shaking and fog get weaker with distance.
+- Animals feel it first. About 10 seconds before it hits they make noise and move away (small pushes and a speed effect, no edited vanilla files).
+- If the game rule mobGriefing is off, or block damage is switched off, no block changes but everything else still happens.
+- Before the first block changes, save the area in tiles for the Restore Land tool. Keep the last 2 disasters.
+- One disaster may set off another, one step at most: earthquake to tsunami, thunderstorm to wildfire, volcano to small earthquakes.
+- If natural disasters are switched on: one random disaster every 2 to 5 Minecraft days, strength 1 to 3, always with the full warning. It fits the place: sandstorms in deserts, blizzards in cold lands, tsunamis on coasts. The first one never comes before day 3.
+
+6.3 THE 12 DISASTERS
+
+TORNADO (strength 1 to 5 = EF1 to EF5)
+- Signs, 15 seconds: the sky turns grey-green, wind picks up, leaves and dust fly past, hail taps on the roof.
+- Peak, 60 to 120 seconds: a funnel comes down from the clouds and touches the ground. Build it as one animated entity with 6 or more stacked, see-through rings that turn at different speeds, narrow at the bottom, over 40 blocks high, swaying, with a skirt of dust at its foot. It takes the colour of the ground. Over water it becomes a white waterspout.
+- It wanders along a curved path inside the disaster area at 4 to 9 blocks per second. Everything in reach is pulled in, spun around and lifted: mobs, dropped items, boats and me. I am thrown out high and far.
+- Leaves, glass and roofs go first, then planks, then weak stone from EF4. Grass is scraped off to dirt. Trees come apart into flying logs.
+- Aftermath: a clear path of destruction, debris raining down, light rain, then silence.
+
+EARTHQUAKE (magnitude 5 to 9)
+- Signs, 10 seconds: animals panic, water ripples, a rumble comes closer.
+- First 4 seconds of fast rattling, then 10 to 25 seconds of heavy rolling shaking. Walking is hard. Glass breaks. Sand, gravel and unsupported roofs come down. Cliffs drop rocks.
+- From magnitude 7 a jagged crack opens bit by bit: 1 to 4 blocks wide, 6 to 20 deep, 30 to 60 long. At magnitude 9 lava glows at the bottom.
+- 2 to 4 weaker aftershocks in the next 2 minutes. Magnitude 8 or more near the sea sets off a tsunami.
+
+TSUNAMI (wave 3, 5, 7, 9 or 12 blocks high)
+- Signs, 15 seconds: the sea pulls back and the sea floor lies bare.
+- Then a curved wall of water (animated model with foam) races in at about 8 blocks per second with real water blocks behind it. It smashes wood and carries away mobs, boats and me. 2 or 3 waves, and low ground is flooded furthest.
+- The water drains within 40 seconds and leaves mud, wet sand, seaweed and stranded fish.
+- It needs a sea or a large lake within 40 blocks. If there is none, offer me the Flash Flood instead.
+
+FLASH FLOOD (2, 3, 4, 5 or 7 blocks deep)
+- Heavy rain. The water rises one block every 10 to 15 seconds, fills the lowest ground first and only reaches places that are really connected.
+- A strong current pushes me. Doors hold for 20 seconds, then give way. Crops, torches and redstone wash away.
+- It drains slowly and leaves mud.
+
+VOLCANO (cone 12, 16, 22, 28 or 35 blocks high)
+- Signs, 30 seconds: small quakes, steam from cracks, dying grass, the ground bulges.
+- The cone grows ring by ring within a minute, from tuff, basalt, blackstone and magma.
+- Eruption: a lava fountain, a huge ash column with lightning inside, glowing lava bombs that fly in arcs and burst, and lava streams that follow the slope. At strength 4 and 5 a burning cloud races down one side and is deadly outdoors.
+- Ash falls for minutes: grey fog, dim light, ash layers that pile up on everything.
+- Aftermath: the lava cools to basalt and obsidian, the crater smokes, and there is ore in it for brave players.
+
+METEOR (crater radius 4, 6, 8, 11 or 14 blocks)
+- Signs, 8 seconds: a bright dot in the sky grows, a distant roar.
+- A burning rock with a long smoke trail crosses the sky. White flash, a shock wave that breaks glass and throws me back, then the delayed boom.
+- It leaves a round crater with a raised rim, scorched ground, fires, and a hot core with iron and rare ore. Strength 5 also brings a shower of 8 small ones.
+
+THUNDERSTORM (6, 12, 20, 30 or 45 bolts per minute)
+- Dark clouds, gusts, hail. Bolts hit the highest blocks and metal first, split trees and start fires. Lightning rods protect.
+- Standing in water, on a hill or under a tree is dangerous. The further away the bolt, the later the thunder.
+
+HURRICANE (category 1 to 5, the longest one, about 4 minutes)
+- Outer rain bands, then the eye wall, then a calm eye with sunshine for 20 seconds, then the second wall with wind from the opposite side.
+- Sideways rain, a steady push in one direction, trees lose their leaves, roofs peel off piece by piece. Near the coast the sea rises 2 to 4 blocks.
+
+WILDFIRE (30, 50, 70, 90 or 120 burning blocks at once)
+- It starts small, follows the wind and jumps ahead with flying embers. Smoke fog, heat damage close to it, coughing without a gas mask. Animals flee.
+- Leaves burn away, logs become charred logs, grass becomes ash. Rain, water and cleared strips of land stop it.
+
+BLIZZARD (view 24, 16, 10, 7 or 5 blocks)
+- White-out, howling wind, snow layers that grow and drift against walls, water that freezes.
+- I have a body warmth value. It drops outside, faster when I am wet, and comes back near a fire or in a closed room. Leather armour slows the loss. At zero I freeze.
+
+SANDSTORM (view 24, 16, 10, 7 or 5 blocks)
+- A high brown wall of dust comes closer and swallows everything. Sand layers pile up and the wind pushes me.
+- Without a helmet or gas mask: slowness, short blindness and small damage.
+
+SINKHOLE (radius 4, 6, 8, 11 or 14 blocks)
+- Signs, 10 seconds: thin cracks in a ring, dust, creaking, the ground sags by one block.
+- Then it drops in stages into a deep pit with sloping sides, takes trees and buildings with it and opens any cave below. The edge keeps crumbling for 30 seconds.
+
+6.4 TOOLS IN THE SAME GROUP
+- Control Book: one menu with every disaster, the strength, all my settings from section 3, and switches for natural disasters and parasites.
+- Calm Stone: stops everything at once and clears weather, fog and shaking. Same as the command /rdp:calm.
+- Restore Land: puts the land back as it was before the last disaster, tile by tile, with the progress in the action bar. Ask me to confirm first, because anything I built there afterwards is lost too. A chest keeps what is in it at that moment, so items are never lost or doubled. The saved area is gone when I leave the world, so tell me that.
+- Weather Radio: beeps before a disaster and shows its type, distance, direction and the seconds left.
+- Gas Mask: worn on the head, protects from ash, smoke, sand and nest spores, wears out slowly.
+
+
+==================================================
+7. PART B: THE PARASITE THAT EATS ME
+==================================================
+
+7.1 THE ANIMAL
+Name: Hollow Worm, because it eats its host hollow. It is invented, but every detail must look as if it could be real. Base it on real parasites:
+- the round, hooked mouth of a hookworm and a lamprey
+- the burrowing and the breathing hole of a botfly larva
+- the way a tapeworm steals its host's food
+- the horsehair worm, which makes crickets jump into water
+It has pale, wet, ringed skin, a dark gut that shows through and turns red after feeding, small hooks, and a slow breathing movement.
+
+7.2 LIFE CYCLE
+Egg cluster (block), larva (small mob), inside a host (me or an animal), adult (big mob), nest with new eggs.
+
+7.3 HOW I CATCH IT
+- Larva attack: it crawls fast, climbs walls, jumps at me and clings to my body, biting. I have 5 seconds to get rid of it: sneak or jump 4 times quickly (read player.isSneaking and player.isJumping every tick), use Tweezers, or step into fire. If I fail, it burrows into me. I cannot see it in first person, so play a wet crawling sound and show "SOMETHING IS ON YOU - sneak quickly to shake it off".
+- Food: raw meat 10 percent, rotten flesh 25 percent, infected meat 60 percent.
+- Water: swimming in a swamp or in flood water with less than half health, 3 percent every 10 seconds.
+- Infected mobs: 10 percent per hit.
+- Nest spores: standing within 4 blocks of a nest without a gas mask, 5 percent every 10 seconds.
+- Full armour helps: a clinging larva needs 10 seconds instead of 5 to get in, and hits from infected mobs infect me half as often.
+
+7.4 INSIDE ME: IT EATS ME IN 5 STAGES
+The times below add up to 12 minutes. If my settings give another total, stretch or shrink all of them with it. Do not tell me the stage in plain words unless I use a Blood Test. I must notice it from the signs.
+
+Stage 1, HIDDEN (0:00 to 2:00)
+- Only an itch: a quiet scratching sound now and then and one short message, "Your skin itches." Hunger drops a little faster.
+
+Stage 2, FEEDING (2:00 to 5:00)
+- Stomach cramps every 45 seconds: a groan and half a second of slowness. Food gives me only half, because the worm takes the rest. Quiet chewing sounds. The first heart is eaten.
+
+Stage 3, EATING ME (5:00 to 8:00)
+- Every 45 seconds another heart is eaten and stays empty, down to 5 hearts. I cough blood drops, get weak and sometimes drop what I am holding. In third person my body gets visibly thinner. A heartbeat grows louder. Villagers back away and refuse to trade.
+
+Stage 4, IN CONTROL (8:00 to 10:30)
+- Every 25 seconds it takes over my legs for 1 to 2 seconds and walks me towards water, darkness or other living things. I hear steps and see larvae that are not there (only for me: player.playSound and player.spawnParticle). I cannot sleep. Three more hearts are eaten, down to 2.
+
+Stage 5, HATCHING (10:30 to 12:00)
+- The screen pulses red with my heartbeat, loud tearing and chewing, very slow walking, 1 heart left.
+- Then it bursts out. I die, a half-grown adult worm crawls out where I stood (full size after 3 minutes), and 3 to 5 larvae scatter. Message: "<my name> was eaten from the inside."
+
+More rules
+- A fed worm is a slow worm: each real meal delays the next eaten heart by 20 seconds. When my hunger bar is empty it eats twice as fast.
+- Milk does not help. A totem of undying saves me once and throws the worm back to stage 3.
+- If I die another way from stage 3 on, one larva crawls out of my body. My death always ends the infection.
+- Save the infection on the player with dynamic properties. It continues when I come back to the world, and the clock stands still while I am away.
+- Every player has their own infection in multiplayer. No infection in creative mode unless I switch it on in the Control Book.
+
+7.5 CURES AND PROTECTION
+- Tweezers: pull off a clinging larva. In the first 60 seconds of an infection they still work half of the time.
+- Bitter Tea: the worm sleeps for 3 minutes and the clock stops. Not a cure.
+- Worm Pills: cure stages 1 and 2 and throw stage 3 back to stage 2. In stages 4 and 5 they only win me 1 minute.
+- Surgery Kit: for stages 3 to 5. I stand still for 5 seconds and lose half of the hearts I have left (it never kills me), then 20 seconds of slowness. The worm comes out alive as a larva, and I have to kill it.
+- Serum: cures every stage, then 1 minute of weakness. It needs the gland of an adult worm.
+- Blood Test: shows the stage and the time left, on me, an animal or a villager.
+- After a cure the eaten hearts grow back, one every 20 seconds, and I cannot be infected again for 5 minutes.
+- Protection: cooked food, armour, a gas mask near nests, and fire.
+
+7.6 INFECTED ANIMALS AND PEOPLE
+- Cows, pigs, sheep, villagers and zombies can be hosts. Mark them with a tag and dynamic properties. Do not edit their files.
+- Signs: twitching, dripping, groaning, slower walking, standing away from the others.
+- In nature about 1 in 50 of these animals is already infected when I first meet it. A larva that finds no player attacks animals too.
+- After 5 to 8 minutes the host dies and 2 to 4 larvae come out. Infected animals drop Infected Meat.
+- Fire kills the parasite inside. At most 8 infected mobs at the same time.
+
+7.7 THE LARVA AND THE ADULT
+- Larva: 8 health, fast, climbs walls. It fears fire, dries out in sunlight, and is strong in water and darkness. In nature it is rare: 1 to 3 together, in swamps and dark caves.
+- Adult: about 5 blocks long, 120 health.
+- It hunts by vibration. Running, jumping, digging, placing blocks and fighting can be felt from 24 blocks away, sneaking only from 5.
+- It dives into soft ground (dirt, grass, sand, gravel, mud, snow). I see a mound of dirt moving towards me and hear it dig. One second before the attack the ground shakes and dust rises in a circle. Then it bursts out under me and throws me into the air.
+- It cannot come up through stone, wood or metal. A stone floor is real protection.
+- SWALLOWING ME: after an ambush, or when I have half my health or less, it can pull me into its mouth. The screen turns dark red, I hear wet chewing, and I lose one heart every 2 seconds. I have 8 seconds to fight free: 6 hits from inside, or 8 presses of jump or sneak, with a progress bar in the action bar. If touch input does not reach the script while I am inside, show a form with one big FIGHT button (4 taps).
+- If I win, it spits me out covered in slime and I have a 50 percent chance of being infected. If I lose: "<my name> was swallowed whole."
+- While I am inside, block the dismount button (InputPermissionCategory.Dismount) and put me back if I slip out too early. This part is not proven on a phone, so test it. Always unlock it afterwards.
+- It also swallows animals and grows with every meal, up to 1.5 times its size.
+- Fire does double damage. Cold makes it slow. Sunlight costs it 1 health per second, so by day it stays underground.
+- Drops: Worm Gland (for the Serum), Worm Teeth, experience.
+
+7.8 THE NEST
+- Rare in dark caves and swamps, and wherever an adult has lived for 10 minutes.
+- Blocks: flesh, slime threads and egg clusters that pulse. It grows slowly, to 40 blocks at most.
+- Eggs hatch when I come within 5 blocks without sneaking. Fire destroys the whole nest. There is some loot in the middle.
+
+
+==================================================
+8. DISASTERS AND PARASITE TOGETHER
+==================================================
+
+- When a flood or tsunami drains, 2 to 4 larvae are left in the mud.
+- 1 in 8 meteors carries an egg cluster that hatches after a minute.
+- An earthquake or sinkhole of strength 4 or 5 can break open a nest. The shaking wakes adult worms and draws them in.
+- A tornado can pick up larvae and throw them far away.
+- Wildfire, lava and hot ash kill parasites. A blizzard makes them slow.
+
+
+==================================================
+9. LOOK, ANIMATION AND SOUND
+==================================================
+
+- All art is original. Block style with a lot of detail: many small parts, real proportions, shading painted into the texture. No flat single colours, no missing faces, no flicker where faces overlap.
+- Larva with at least 10 body segments, adult with at least 16. Each segment is its own bone, so the body really crawls in a wave. The mouth has three rings of teeth that turn and open.
+- Worm animations: breathe, crawl, climb, jump, cling and chew, burrow, burst out, bite, swallow (a bulge travels down the body), hurt, die.
+- Textures: larva 128 x 128, adult 256 x 256, icons 64 x 64. Lava, embers and the worm's gut glow in the dark.
+- Funnel, wave, ash column and dust wall are see-through animated entities plus particles. Give their models large visible bounds, or they disappear when their foot is off the screen.
+- Own particle textures: smoke, dust, ash, embers, foam, rain streaks, snow, slime, blood drops.
+- One fog file per disaster in three strengths, changed step by step so that it never jumps.
+- The thinner body from stage 3: player.playAnimation with an own looping animation that scales body, arms and legs down to 80 percent.
+- Sounds for every disaster: far away, close, start, loop and end. Sounds for the worm: crawl, bite, chew, breathe, burst, scream, swallow. OGG files, mono. Make them yourself by synthesis or mixing, and never use copyrighted recordings. Phone speakers cannot play deep bass, so give every rumble some middle tones.
+- If you cannot make audio, use these vanilla sounds with changed pitch and volume. They exist in my version: ambient.weather.thunder, ambient.weather.lightning.impact, ambient.weather.rain, random.explode, elytra.loop, item.trident.riptide_3, breeze_wind_charge.burst, fire.fire, liquid.lava, liquid.lavapop, dig.stone, dig.gravel, fall.stone, random.glass, block.bell.hit, raid.horn, ambient.cave, mob.warden.heartbeat, mob.warden.dig, mob.warden.emerge, mob.ravager.bite, mob.phantom.bite, mob.slime.squish, mob.silverfish.step, random.eat, random.burp, mob.zombie.unfect.
+- Text is short. One HUD manager decides what the action bar shows, so messages never fight each other.
+
+
+==================================================
+10. SURVIVAL RECIPES
+==================================================
+
+Disaster Core: ender pearl in the middle, 4 copper ingots in the corners, 4 redstone on the sides.
+
+Every disaster item has a Disaster Core in the middle, the first item in the 4 corners and the second on the 4 sides:
+- Tornado: feather, wind charge
+- Earthquake: cobbled deepslate, iron ingot
+- Tsunami: prismarine shard, ice
+- Flash Flood: clay ball, waterlily
+- Volcano: magma block, blaze powder
+- Meteor: obsidian, fire charge
+- Thunderstorm: amethyst shard, lightning rod
+- Hurricane: prismarine crystals, wind charge
+- Wildfire: coal, fire charge
+- Blizzard: snow block, packed ice
+- Sandstorm: sandstone, feather
+- Sinkhole: gravel, pointed dripstone
+
+Tools and medicine (any order in the grid):
+- Control Book: book, redstone
+- Calm Stone: lapis block, smooth stone, feather
+- Restore Land: clock, 4 dirt, 4 glowstone dust
+- Weather Radio: note block, copper ingot, 2 redstone
+- Gas Mask: leather helmet, 2 glass panes, charcoal
+- Tweezers: 2 iron ingots, iron nugget
+- Bitter Tea: glass bottle, pumpkin seeds, oxeye daisy
+- Worm Pills: glass bottle, pumpkin seeds, sugar, glowstone dust
+- Surgery Kit: shears, string, paper, honey bottle
+- Blood Test: glass bottle, iron nugget, paper
+- Serum: Worm Gland, golden apple, ghast tear, glass bottle
+
+The parasite group in the creative inventory holds all medicine, the egg cluster, nest blocks, Infected Meat, Worm Gland, Worm Teeth, and spawn items for the larva and the adult.
+
+
+==================================================
+11. FILES AND NAMES
+==================================================
+
+- Namespace "rdp" for everything. Pack name: "Realistic Disasters and Parasite".
+- scripts/main.js only starts things. scripts/config.js holds every number from this brief, with a short comment each.
+- scripts/core: phases, debris, block strength, undo, HUD, speed control, clean-up.
+- scripts/disasters: one file per disaster. scripts/parasite: larva, infection, cures, hosts, adult, nest. scripts/ui: the Control Book.
+- All visible text goes through the language file. No raw ids on the screen.
+
+
+==================================================
+12. HOW TO WORK
+==================================================
+
+1. Give me a short plan. Then start without waiting.
+2. Build the core first, with one disaster (Tornado) and the full infection (larva, all 5 stages, cures). Test it.
+3. Then Earthquake, Meteor, Thunderstorm, Flash Flood. Test.
+4. Then Volcano, Tsunami, Hurricane, Wildfire, Blizzard, Sandstorm, Sinkhole. Test.
+5. Then the adult worm, the hosts, the nest and section 8. Test.
+6. Then polish models, sounds and balance, and pack the file.
+
+- Every step ends with a pack that works. No stubs, no "TODO", no placeholder textures, no "add your code here".
+- If you run out of room, finish fewer things completely instead of everything halfway. Stop after a complete file, tell me exactly what is still missing, and go on when I write "continue".
+- If you can run programs: make models, textures and sounds with code, type-check the script, check that every file a file points to really exists, load the pack on the server from section 4 and read its log. Render every model from several sides, look at the pictures and improve them until they look like a paid Marketplace add-on.
+- A scripted test player on that server needs the module "@minecraft/server-gametest" and the Beta APIs toggle. Use both only in a separate test copy, never in my file.
+- If you cannot create files: write out every file completely with its path, and explain how I zip them into a .mcaddon on Android.
+
+
+==================================================
+13. TESTS BEFORE YOU SAY IT IS FINISHED
+==================================================
+
+1. The pack loads with an empty error log and all experiments off.
+2. Every item is in the inventory with a name and an icon, and every recipe works.
+3. Every disaster runs through its phases, ends by itself and leaves no entity, fog, shaking or running job behind.
+4. Strength 1 and strength 5 are clearly different.
+5. The Calm Stone stops every disaster within one second.
+6. Restore Land brings back the same blocks, and no item from a chest is lost or doubled.
+7. With mobGriefing off, no block changes.
+8. A wooden hut is destroyed where a stone shelter survives.
+9. Nothing on the "never break" list is ever broken.
+10. The limits in section 5 hold at strength 5.
+11. All ways to catch the parasite work, every stage comes at the right time, and eaten hearts do not grow back before the cure.
+12. The infection is still there after I leave and open the world again.
+13. Every cure does what it says in every stage.
+14. After hatching there is an adult worm and larvae, and I respawn healthy.
+15. I can shake off a clinging larva, and Tweezers work.
+16. I can be swallowed, escape and die inside. Afterwards I can move, jump and get off a boat normally.
+17. The adult cannot come up through a stone floor.
+18. I close the world in the middle of a disaster and open it again: nothing is left over.
+19. Two players can have different stages at the same time.
+
+
+==================================================
+14. WHAT TO GIVE ME AT THE END
+==================================================
+
+- The finished RealisticDisasters.mcaddon.
+- Short install steps for Android.
+- A list of every item and what it does, in simple words.
+- An honest report: what was tested in the real game, what was only checked by programs, and what I should look at first on my phone.
+
+
+==================================================
+15. DO NOT
+==================================================
+
+- Do not use experimental toggles or beta script modules.
+- Do not replace player.json, vanilla mob files, vanilla textures or the game's own screens. My other packs must keep working.
+- Do not copy names, models, textures or sounds from other mods or games.
+- Do not lose my items or damage the world outside the chosen area.
+- Do not say that something works if you did not test it.
+
+
+==================================================
+16. WORKING EXAMPLES
+==================================================
+
+Every file below was loaded on the official server of my version, and every function in the script ran there without an error. Copy the structure. Names and numbers are only examples, and the real add-on needs much more than this.
+
+FILE: BP/manifest.json
+{
+  "format_version": 2,
+  "header": {
+    "name": "Realistic Disasters and Parasite BP",
+    "description": "Natural disasters and a parasite that eats you",
+    "uuid": "NEW-UUID-1",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 100]
+  },
+  "modules": [
+    { "type": "data", "uuid": "NEW-UUID-2", "version": [1, 0, 0] },
+    { "type": "script", "language": "javascript", "uuid": "NEW-UUID-3", "version": [1, 0, 0], "entry": "scripts/main.js" }
+  ],
+  "dependencies": [
+    { "uuid": "HEADER-UUID-OF-THE-RP", "version": [1, 0, 0] },
+    { "module_name": "@minecraft/server", "version": "2.1.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.0.0" }
+  ]
+}
+
+FILE: BP/items/tornado_item.json
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": { "identifier": "rdp:tornado_item", "menu_category": { "category": "items" } },
+    "components": {
+      "minecraft:icon": "rdp_tornado_item",
+      "minecraft:display_name": { "value": "item.rdp:tornado_item" },
+      "minecraft:max_stack_size": 16,
+      "minecraft:interact_button": "START",
+      "minecraft:cooldown": { "category": "rdp_disaster", "duration": 2.0 }
+    }
+  }
+}
+
+FILE: BP/items/worm_pills.json
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": { "identifier": "rdp:worm_pills", "menu_category": { "category": "items" } },
+    "components": {
+      "minecraft:icon": "rdp_worm_pills",
+      "minecraft:display_name": { "value": "item.rdp:worm_pills" },
+      "minecraft:max_stack_size": 16,
+      "minecraft:food": { "nutrition": 0, "saturation_modifier": 0, "can_always_eat": true },
+      "minecraft:use_modifiers": { "use_duration": 1.6, "movement_modifier": 0.4 },
+      "minecraft:use_animation": "drink"
+    }
+  }
+}
+
+FILE: BP/item_catalog/crafting_item_catalog.json
+{
+  "format_version": "1.21.60",
+  "minecraft:crafting_items_catalog": {
+    "categories": [
+      {
+        "category_name": "items",
+        "groups": [
+          {
+            "group_identifier": { "icon": "rdp:tornado_item", "name": "rdp:itemGroup.name.disasters" },
+            "items": ["rdp:tornado_item"]
+          },
+          {
+            "group_identifier": { "icon": "rdp:worm_pills", "name": "rdp:itemGroup.name.parasite" },
+            "items": ["rdp:worm_pills"]
+          }
+        ]
+      }
+    ]
+  }
+}
+
+FILE: BP/blocks/nest_flesh.json
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": { "identifier": "rdp:nest_flesh", "menu_category": { "category": "nature" } },
+    "components": {
+      "minecraft:destructible_by_mining": { "seconds_to_destroy": 1.2 },
+      "minecraft:light_emission": 3,
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": { "*": { "texture": "rdp_nest_flesh", "render_method": "opaque" } },
+      "minecraft:tick": { "interval_range": [100, 200], "looping": true },
+      "rdp:nest_grow": { "limit": 40 }
+    }
+  }
+}
+
+FILE: BP/entities/debris.json
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": { "identifier": "rdp:debris", "is_spawnable": false, "is_summonable": true },
+    "components": {
+      "minecraft:type_family": { "family": ["rdp_effect"] },
+      "minecraft:collision_box": { "width": 0.6, "height": 0.6 },
+      "minecraft:health": { "value": 1, "max": 1 },
+      "minecraft:damage_sensor": { "triggers": [{ "cause": "all", "deals_damage": "no" }] },
+      "minecraft:physics": {},
+      "minecraft:pushable": { "is_pushable": false, "is_pushable_by_piston": false }
+    }
+  }
+}
+
+FILE: BP/entities/larva.json
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "rdp:larva",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "properties": { "rdp:clinging": { "type": "bool", "default": false, "client_sync": true } }
+    },
+    "component_groups": {
+      "rdp:grip": { "minecraft:type_family": { "family": ["rdp_parasite", "monster", "mob", "parrot_tame"] } },
+      "rdp:no_grip": { "minecraft:type_family": { "family": ["rdp_parasite", "monster", "mob"] } }
+    },
+    "events": {
+      "rdp:grab": { "remove": { "component_groups": ["rdp:no_grip"] }, "add": { "component_groups": ["rdp:grip"] } },
+      "rdp:let_go": { "remove": { "component_groups": ["rdp:grip"] }, "add": { "component_groups": ["rdp:no_grip"] } }
+    },
+    "components": {
+      "minecraft:type_family": { "family": ["rdp_parasite", "monster", "mob"] },
+      "minecraft:collision_box": { "width": 0.45, "height": 0.3 },
+      "minecraft:health": { "value": 8, "max": 8 },
+      "minecraft:attack": { "damage": 1 },
+      "minecraft:movement": { "value": 0.3 },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:navigation.climb": { "can_path_over_water": true },
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:pushable": {},
+      "minecraft:breathable": { "breathes_water": true, "breathes_air": true },
+      "minecraft:despawn": { "despawn_from_distance": {} },
+      "minecraft:behavior.float": { "priority": 0 },
+      "minecraft:behavior.hurt_by_target": { "priority": 1 },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 2,
+        "must_see": false,
+        "within_radius": 20,
+        "entity_types": [{ "filters": { "test": "is_family", "subject": "other", "value": "player" }, "max_dist": 20 }]
+      },
+      "minecraft:behavior.leap_at_target": { "priority": 2, "yd": 0.4, "must_be_on_ground": true },
+      "minecraft:behavior.melee_box_attack": { "priority": 3, "speed_multiplier": 1.3, "track_target": true },
+      "minecraft:behavior.random_stroll": { "priority": 6 }
+    }
+  }
+}
+
+FILE: BP/entities/adult_worm.json
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "rdp:adult_worm",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "properties": {
+        "rdp:state": { "type": "enum", "values": ["idle", "burrow", "ambush", "swallow"], "default": "idle", "client_sync": true }
+      }
+    },
+    "component_groups": {
+      "rdp:under": { "minecraft:physics": { "has_collision": false, "has_gravity": false } },
+      "rdp:above": { "minecraft:physics": {} }
+    },
+    "events": {
+      "rdp:burrow": { "remove": { "component_groups": ["rdp:above"] }, "add": { "component_groups": ["rdp:under"] } },
+      "rdp:surface": { "remove": { "component_groups": ["rdp:under"] }, "add": { "component_groups": ["rdp:above"] } }
+    },
+    "components": {
+      "minecraft:type_family": { "family": ["rdp_parasite", "monster", "mob"] },
+      "minecraft:collision_box": { "width": 1.6, "height": 1.4 },
+      "minecraft:health": { "value": 120, "max": 120 },
+      "minecraft:attack": { "damage": 7 },
+      "minecraft:movement": { "value": 0.3 },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:navigation.walk": { "can_path_over_water": true },
+      "minecraft:physics": {},
+      "minecraft:breathable": { "breathes_water": true, "breathes_air": true },
+      "minecraft:knockback_resistance": { "value": 0.8 },
+      "minecraft:damage_sensor": { "triggers": [{ "cause": "suffocation", "deals_damage": "no" }] },
+      "minecraft:rideable": {
+        "seat_count": 1,
+        "family_types": ["player", "mob"],
+        "interact_text": "",
+        "pull_in_entities": false,
+        "seats": { "position": [0, 0.3, 1.0], "lock_rider_rotation": 30 }
+      },
+      "minecraft:behavior.melee_box_attack": { "priority": 3, "speed_multiplier": 1.3, "track_target": true },
+      "minecraft:behavior.random_stroll": { "priority": 6 }
+    }
+  }
+}
+
+FILE: BP/scripts/main.js
+import { world, system, BlockVolume, CommandPermissionLevel, InputPermissionCategory, StructureSaveMode } from "@minecraft/server";
+
+// Block components and commands can only be registered here.
+system.beforeEvents.startup.subscribe((start) => {
+  start.blockComponentRegistry.registerCustomComponent("rdp:nest_grow", {
+    onTick: ({ block }, { params }) => growNest(block, params),
+  });
+  start.customCommandRegistry.registerCommand(
+    { name: "rdp:calm", description: "Stops every disaster", permissionLevel: CommandPermissionLevel.GameDirectors, cheatsRequired: false },
+    () => { system.run(calmEverything); return { status: 0 }; },
+  );
+});
+
+export const running = new Set(); // one stop function per running disaster
+export function calmEverything() { for (const stop of running) stop(); running.clear(); }
+
+// The nest eats into one neighbour block at a time and stops at its limit.
+export function growNest(block, params) {
+  const { x, y, z } = block.location;
+  const area = new BlockVolume({ x: x - 8, y: y - 4, z: z - 8 }, { x: x + 8, y: y + 4, z: z + 8 });
+  if (block.dimension.getBlocks(area, { includeTypes: ["rdp:nest_flesh"] }, true).getCapacity() >= params.limit) return;
+  const sides = [block.north(), block.south(), block.east(), block.west(), block.above(), block.below()];
+  const side = sides[Math.floor(Math.random() * sides.length)];
+  if (/^minecraft:(dirt|grass_block|mud|stone|deepslate)$/.test(side?.typeId ?? "")) side.setType("rdp:nest_flesh");
+}
+
+// Using a disaster item: start where the player looks, or 24 blocks ahead.
+world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
+  if (itemStack.typeId === "rdp:tornado_item") source.sendMessage(`Start at ${JSON.stringify(targetOf(source))}`);
+});
+export function targetOf(player) {
+  const hit = player.getBlockFromViewDirection({ maxDistance: 48, includeLiquidBlocks: true });
+  if (hit) return hit.block.location;
+  const from = player.location, look = player.getViewDirection();
+  return { x: Math.floor(from.x + look.x * 24), y: Math.floor(from.y), z: Math.floor(from.z + look.z * 24) };
+}
+
+// Finished eating or drinking: medicine and raw meat both arrive here.
+world.afterEvents.itemCompleteUse.subscribe(({ source, itemStack }) => {
+  if (itemStack.typeId === "rdp:worm_pills") source.sendMessage("The worm lets go.");
+});
+
+// Undo: save the land tile by tile, put it back tile by tile. Each tile is 16 x 32 x 16.
+export function saveLand(dimension, tiles, whenDone) {
+  overTiles(tiles, whenDone, (corner, id) => {
+    const far = { x: corner.x + 15, y: corner.y + 31, z: corner.z + 15 };
+    world.structureManager.delete(id);
+    world.structureManager.createFromWorld(id, dimension, corner, far, { includeEntities: false, saveMode: StructureSaveMode.Memory });
+  });
+}
+export function restoreLand(dimension, tiles, whenDone) {
+  overTiles(tiles, whenDone, (corner, id) => world.structureManager.place(id, dimension, corner, { includeEntities: false }));
+}
+function overTiles(tiles, whenDone, work) {
+  system.runJob((function* () {
+    for (let i = 0; i < tiles.length; i++) { work(tiles[i], `rdp:undo_${i}`); yield; }
+    whenDone();
+  })());
+}
+
+// Flying debris: an entity that holds the real block in its hand.
+export function throwBlock(block, push) {
+  const debris = block.dimension.spawnEntity("rdp:debris", block.center());
+  debris.runCommand(`replaceitem entity @s slot.weapon.mainhand 0 ${block.typeId} 1`);
+  block.setType("minecraft:air");
+  debris.applyImpulse(push);
+  return debris;
+}
+
+// A larva clings to the player. The grip event needs one tick before the larva can get on.
+export function cling(larva, player) {
+  larva.triggerEvent("rdp:grab");
+  larva.setProperty("rdp:clinging", true);
+  system.run(() => {
+    if (!larva.isValid || !player.isValid) return;
+    const seats = player.getComponent("minecraft:rideable");
+    if (!seats.getRiders().some((rider) => rider.id === larva.id)) seats.addRider(larva);
+  });
+}
+// Take the grip away first, or it climbs straight back.
+export function tearOff(larva, player) {
+  larva.triggerEvent("rdp:let_go");
+  larva.setProperty("rdp:clinging", false);
+  player.getComponent("minecraft:rideable").ejectRider(larva);
+}
+
+// Eaten hearts stay empty: call this every tick.
+export function holdHealth(player, heartsLeft) {
+  const health = player.getComponent("minecraft:health");
+  if (health.currentValue > heartsLeft * 2) health.setCurrentValue(heartsLeft * 2);
+}
+
+// The adult worm dives, comes up, swallows and spits out.
+export function dive(worm, depth) {
+  worm.triggerEvent("rdp:burrow");
+  worm.setProperty("rdp:state", "burrow");
+  worm.teleport({ x: worm.location.x, y: worm.location.y - depth, z: worm.location.z });
+}
+export function comeUp(worm, place) {
+  worm.teleport(place);
+  worm.triggerEvent("rdp:surface");
+  worm.setProperty("rdp:state", "ambush");
+}
+export function swallow(worm, player) {
+  player.inputPermissions.setPermissionCategory(InputPermissionCategory.Dismount, false);
+  player.camera.fade({ fadeColor: { red: 0.35, green: 0, blue: 0 }, fadeTime: { fadeInTime: 0.2, holdTime: 0.5, fadeOutTime: 0.6 } });
+  player.runCommand("camerashake add @s 0.6 1.5 positional");
+  return worm.getComponent("minecraft:rideable").addRider(player);
+}
+export function spitOut(worm, player) {
+  worm.getComponent("minecraft:rideable").ejectRider(player);
+  player.inputPermissions.setPermissionCategory(InputPermissionCategory.Dismount, true);
+}
+
+// The infection is saved on the player.
+export const saveInfection = (player, data) => player.setDynamicProperty("rdp:infection", JSON.stringify(data));
+export const loadInfection = (player) => JSON.parse(player.getDynamicProperty("rdp:infection") ?? "null");
