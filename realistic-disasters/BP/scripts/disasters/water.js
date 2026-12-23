@@ -3,14 +3,16 @@
 // every layer is looked through once more after it rose, and it drains in whole rows from one side to the other.
 // Every layer is written down with the world: a world that was closed in the middle of a flood dries up by itself.
 import { BlockVolume, world } from "@minecraft/server";
-import { AIR, blockAt, fill, isDoor, isOpen, isWater, isWeak, noteBox, put } from "../core/blocks.js";
+import { AIR, allowed, blockAt, fill, isDoor, isOpen, isWater, isWeak, noteBox, put } from "../core/blocks.js";
 import { sound, spark } from "../core/fx.js";
 import { job, WAIT } from "../core/jobs.js";
 import { refund, speed, take } from "../core/speed.js";
 import { shatter } from "../core/debris.js";
-import { chance, noise, rnd, safe } from "../core/util.js";
+import { chance, irnd, noise, pick, rnd, safe } from "../core/util.js";
 
 const WATER = "minecraft:water", WATERS = ["minecraft:water", "minecraft:flowing_water"];
+/** Plants that hold water as long as they stand. */
+const SOAKED = [...WATERS, "minecraft:bubble_column", "minecraft:seagrass", "minecraft:kelp", "minecraft:sea_pickle"];
 const WET = "rdp:wet_", DRY = "rdp:dry_";
 /** What is known about a cell. */
 const LOOKED = 1, OURS = 2, NATURAL = 3, TAKEN = 4;
@@ -46,6 +48,8 @@ export class Water {
     this.doors = new Map();
     this.waiting = false;
     this.draining = false;
+    /** Cells of the sea that lie dry. */
+    this.dry = 0;
   }
   index(x, y, z) {
     const i = x - this.x0, j = y - this.y0, k = z - this.z0;
@@ -57,12 +61,6 @@ export class Water {
   get wet() { return this.count > 0; }
   /** Number of layers with water. */
   get layers() { let n = 0; for (const s of this.sizes) if (s) n++; return n; }
-  /** Columns under water at a height. */
-  columns(y) {
-    const out = [];
-    for (const [x, l] of this.rows(y)) for (const [z, n] of l) for (let k = 0; k < n; k++) out.push([x, z + k]);
-    return out;
-  }
   /** Water of one height in rows: [x, [[z, length], ...]], from the lowest x to the highest. */
   rows(y, kind = OURS) {
     const out = [], j = y - this.y0;
@@ -249,8 +247,8 @@ export class Water {
   dryUp(x, y, a, b) {
     if (speed.blocks < b - a + 1) return false;
     if (!this.d.touch(x, y - 1, a, x, y - 1, b)) return true;
-    fill(this.dim, { x, y, z: a }, { x, y, z: b }, AIR, this.d.touch, { includeTypes: WATERS });
-    for (let z = a; z <= b; z++) { const i = this.index(x, y, z); if (i >= 0) this.cells[i] = TAKEN; }
+    fill(this.dim, { x, y, z: a }, { x, y, z: b }, AIR, this.d.touch, { includeTypes: SOAKED });
+    for (let z = a; z <= b; z++) { const i = this.index(x, y, z); if (i >= 0 && this.cells[i] !== TAKEN) { this.cells[i] = TAKEN; this.dry++; } }
     return true;
   }
   /** Job: the sea comes back, from the bottom to the top. */
@@ -263,6 +261,75 @@ export class Water {
       for (let i = j * this.wx * this.wz; i < (j + 1) * this.wx * this.wz; i++) if (this.cells[i] === TAKEN) this.cells[i] = NATURAL;
       safe(() => world.setDynamicProperty(DRY + (y + 64), undefined));
     }
+    this.dry = 0;
+  }
+
+  /** Is there water at this place, new or old? */
+  wetAt(x, y, z) {
+    const i = this.index(x, y, z), c = i < 0 ? 0 : this.cells[i];
+    if (c === OURS || c === NATURAL) return true;
+    return c !== TAKEN && y <= this.map.water(x, z) && y > this.map.ground(x, z);
+  }
+  /**
+   * Job: the front of a wave moves on by one row. It fills everything open that is connected with the water behind it.
+   * @param {number[][]} lanes places [x, z] of the row, side by side
+   * @param {number} dx @param {number} dz direction of the wave
+   * @param {(u: number) => number} level height of the water by lane number
+   * @param {(b: any) => boolean} gives does a block that is in the way give in?
+   */
+  *front(lanes, dx, dz, level, gives) {
+    const { map, y0, cells } = this, W = lanes.length;
+    let top = y0;
+    for (let u = 0; u < W; u++) top = Math.max(top, level(u));
+    const H = Math.min(top - y0 + 1, this.high);
+    if (H <= 0) return;
+    while (speed.blocks < 80) yield WAIT;
+    /** 1 open, 2 water, 3 to be filled, 4 water runs through without filling it */
+    const state = new Uint8Array(W * H), queue = [];
+    let looked = 0;
+    for (let u = 0; u < W; u++) {
+      const [x, z] = lanes[u], g = map.ground(x, z), high = map.highest(x, z), max = Math.min(level(u), y0 + H - 1);
+      if (g === -999) continue;
+      for (let y = Math.max(g + 1, y0); y <= max; y++) {
+        const i = this.index(x, y, z), k = (y - y0) * W + u;
+        if (i < 0) continue;
+        if (this.wetAt(x, y, z)) { state[k] = 2; queue.push(k); continue; }
+        if (cells[i] !== TAKEN && y <= high) {
+          const b = blockAt(this.dim, x, y, z);
+          if (++looked % 24 === 0) { yield; while (speed.blocks < 80) yield WAIT; }
+          if (!b) continue;
+          const id = b.typeId;
+          if (leaky(b)) state[k] = 4;
+          else if (isOpen(id) || isWeak(id) || gives(b)) state[k] = 1;
+        } else state[k] = 1;
+        if (state[k] && this.wetAt(x - dx, y, z - dz)) queue.push(k);
+      }
+    }
+    // From the water behind into this row, then sideways and down.
+    for (let q = 0; q < queue.length; q++) {
+      const k = queue[q], u = k % W, j = (k - u) / W;
+      if (state[k] === 1) state[k] = 3;
+      for (const [i, n] of [[u - 1, j], [u + 1, j], [u, j - 1]]) {
+        const m = n * W + i;
+        if (i < 0 || i >= W || n < 0 || state[m] !== 1) { if (i >= 0 && i < W && n >= 0 && state[m] === 4) { state[m] = 2; queue.push(m); } continue; }
+        state[m] = 3;
+        queue.push(m);
+      }
+    }
+    for (let j = 0; j < H; j++) for (let u = 0; u < W; u++) {
+      if (state[j * W + u] !== 3) continue;
+      let v = u;
+      while (v + 1 < W && state[j * W + v + 1] === 3) v++;
+      const [ax, az] = lanes[u], [bx, bz] = lanes[v], y = y0 + j, a = { x: Math.min(ax, bx), y, z: Math.min(az, bz) }, b = { x: Math.max(ax, bx), y, z: Math.max(az, bz) };
+      this.d.touch(a.x, y - 1, a.z, b.x, y - 1, b.z);
+      while (fill(this.dim, a, b, WATER, this.d.touch, allowed()) < 0) yield WAIT;
+      for (let w = u; w <= v; w++) {
+        const [x, z] = lanes[w], i = this.index(x, y, z);
+        if (cells[i] === TAKEN) { cells[i] = NATURAL; this.dry--; } else this.mark(i, y);
+      }
+      u = v;
+    }
+    this.level = Math.max(this.level, top);
   }
 
   /** Job: drains from the top to the bottom. "pause" is the time between two layers in ticks. */
@@ -357,11 +424,11 @@ export function repairWater() {
 export const openRepairs = () => world.getDynamicPropertyIds().filter((id) => id.startsWith(WET) || id.startsWith(DRY)).length;
 
 // ---------------------------------------------------------------- what it leaves behind
-/** Job: leaves mud behind. "sea" also leaves wet sand and seaweed. */
-export function* leaveMud(d, columns, sea = false) {
+/** Job: leaves mud behind, in rows as given by Water.rows(). "sea" also leaves wet sand and seaweed. */
+export function* leaveMud(d, rows, sea = false) {
   const seed = Math.floor(rnd(1e5));
   let n = 0;
-  for (const [x, z] of columns) {
+  for (const [x, l] of rows) for (const [from, length] of l) for (let z = from; z < from + length; z++) {
     if (++n % 20 === 0) yield;
     if (!d.breaking) return;
     const v = noise(x / 5, z / 5, seed);
@@ -376,6 +443,11 @@ export function* leaveMud(d, columns, sea = false) {
     else continue;
     if (sea && up.typeId === AIR && chance(0.05)) put(d.dim, x, y + 1, z, "rdp:seaweed", d.touch, up);
   }
+}
+/** A random column of such rows. */
+export function anyOf(rows) {
+  const [x, l] = pick(rows), [z, n] = pick(l);
+  return { x, z: z + irnd(0, n - 1) };
 }
 /** Foam and drops where water breaks something or runs fast. */
 export function splash(dim, p, size = 1) { spark(dim, "rdp:foam", p, { size, power: 0.6 }); }

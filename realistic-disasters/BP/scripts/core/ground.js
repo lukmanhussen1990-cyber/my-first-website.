@@ -50,13 +50,15 @@ export class HeightMap {
   ground(x, z) { const i = this.index(x, z); return i < 0 ? -999 : this.y[i]; }
   water(x, z) { const i = this.index(x, z); return i < 0 ? -999 : this.sea[i]; }
   highest(x, z) { const i = this.index(x, z); return i < 0 ? -999 : this.top[i]; }
-  /** Job: measures every column, from the centre outwards. */
-  *measure() {
+  /** Job: measures every column, from the centre outwards. "box" [x1, z1, x2, z2] leaves out everything outside of it. */
+  *measure(box = undefined) {
     let n = 0;
     for (let ring = 0; ring <= this.r; ring++) {
       for (const [dx, dz] of ringOf(ring)) {
         if (!this.square && dx * dx + dz * dz > (this.r + 0.5) * (this.r + 0.5)) continue;
-        this.look(this.cx + dx, this.cz + dz);
+        const x = this.cx + dx, z = this.cz + dz;
+        if (box && (x < box[0] || z < box[1] || x > box[2] || z > box[3])) continue;
+        this.look(x, z);
         if (++n % 12 === 0) yield;
       }
     }

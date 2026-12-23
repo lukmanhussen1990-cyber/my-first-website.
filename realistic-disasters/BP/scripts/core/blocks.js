@@ -180,7 +180,12 @@ export function put(dim, x, y, z, what, touch, block = undefined) {
 /** @type {any} */
 let kept;
 /** Filter for fills that leaves air, containers and everything that never breaks alone. */
-export const breakable = () => (kept ??= { excludeTypes: [AIR, ...BlockTypes.getAll().map((t) => t.id).filter((id) => classOf(id) === NEVER)] });
+export const breakable = () => (kept ??= { excludeTypes: [AIR, ...protectedTypes()] });
+/** @type {any} */
+let sacred;
+/** Filter for fills that leaves only containers and what never breaks alone. */
+export const allowed = () => (sacred ??= { excludeTypes: protectedTypes() });
+const protectedTypes = () => BlockTypes.getAll().map((t) => t.id).filter((id) => classOf(id) === NEVER);
 
 /** Fills a box; costs its size, unused changes are given back. Returns the number of changed blocks, or -1 without budget. */
 export function fill(dim, a, b, what, touch, filter = undefined) {

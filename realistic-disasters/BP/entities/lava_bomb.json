@@ -24,8 +24,8 @@
         ]
       },
       "minecraft:collision_box": {
-        "width": 0.5,
-        "height": 0.5
+        "width": 1.2,
+        "height": 1.2
       },
       "minecraft:health": {
         "value": 1,
@@ -39,7 +39,10 @@
           }
         ]
       },
-      "minecraft:physics": {},
+      "minecraft:physics": {
+        "has_collision": false,
+        "has_gravity": false
+      },
       "minecraft:pushable": {
         "is_pushable": false,
         "is_pushable_by_piston": false
@@ -51,20 +54,18 @@
         "breathes_lava": true,
         "breathes_solids": true
       },
-      "minecraft:projectile": {
-        "on_hit": {},
-        "power": 1.0,
-        "gravity": 0.045,
-        "uncertainty_base": 0,
-        "anchor": 0,
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "inertia": 0.995,
-        "liquid_inertia": 0.7,
-        "should_bounce": false
+      "minecraft:custom_hit_test": {
+        "hitboxes": [
+          {
+            "width": 0.0,
+            "height": 0.0,
+            "pivot": [
+              0,
+              200,
+              0
+            ]
+          }
+        ]
       }
     }
   }

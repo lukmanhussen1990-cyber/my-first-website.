@@ -53,7 +53,8 @@ export class Disaster {
     this.stopped = false;
     /** @type {Set<any>} */
     this.effects = new Set();
-    this.land = remember(dim, this.at, this.radius, kind);
+    /** A disaster that was set off by another one belongs to it: Restore Land puts both back together. */
+    this.land = o.parent?.land ?? remember(dim, this.at, this.radius, kind);
     /** Saves a block for Restore Land before it is changed. */
     this.touch = this.land.touch;
     /** @type {any[]} players near enough to notice it, refreshed every tick */
@@ -76,14 +77,14 @@ export class Disaster {
   get span() { return [this.at.y - 24, this.at.y + 40]; }
   get left() { return Math.max(0, Math.ceil((this.hitsAt - system.currentTick) / 20)); }
 
-  /** Runs a phase for some seconds and calls "each" every tick with the progress (0 to 1) and the tick number. */
+  /** Runs a phase for some seconds and calls "each" every tick with the progress (0 to 1) and the tick number. "end" as an answer ends it early. */
   *phase(name, seconds, each = undefined) {
     this.part = name;
     this.line();
     const n = Math.max(1, Math.round(seconds * 20));
     for (let i = 0; i < n; i++) {
       this.k = i / n;
-      each?.(this.k, i);
+      if (each?.(this.k, i) === "end") return;
       yield;
     }
   }
@@ -122,7 +123,7 @@ export class Disaster {
   }
   /** Sets off another disaster. One step only: a child never has children of its own. */
   chain(kind, at, power, o = {}) {
-    if (this.parent || this.done || running.some((d) => d.kind === kind)) return undefined;
+    if (!KINDS[kind] || this.parent || this.done || running.some((d) => d.kind === kind)) return undefined;
     return begin(kind, this.dim, at, power, { warn: "real", breaking: this.wantsBreak, ...o, parent: this });
   }
 
@@ -204,7 +205,7 @@ export function begin(kind, dim, at, power, o = {}) {
   /** @type {Disaster} */
   const d = new KINDS[kind](kind, dim, { x: at.x, y, z: at.z }, power, o);
   running.push(d);
-  if (d.wantsBreak) d.job(d.land.saveAll(d.span[0], d.span[1]));
+  if (d.wantsBreak) d.job(d.land.saveAll(d.span[0], d.span[1], d.at, d.radius));
   return d;
 }
 

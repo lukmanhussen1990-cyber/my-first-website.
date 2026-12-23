@@ -7,9 +7,9 @@ import { spark } from "../core/fx.js";
 import { coverOf, movable, push } from "../core/people.js";
 import { settings } from "../core/settings.js";
 import { wantFog, wantLoop, wantShake } from "../core/senses.js";
-import { TAU, clamp, irnd, noise, pick, rnd } from "../core/util.js";
+import { TAU, clamp, irnd, noise, rnd } from "../core/util.js";
 import { releaseLarvae } from "../parasite/larva.js";
-import { Water, leaveMud } from "./water.js";
+import { Water, anyOf, leaveMud } from "./water.js";
 
 export class FlashFlood extends Disaster {
   get span() { return [this.at.y - 16, this.at.y + 16]; }
@@ -62,11 +62,11 @@ export class FlashFlood extends Disaster {
 
     // It drains slowly and leaves mud.
     let drained = false;
-    const columns = this.water.columns(this.base + 1), pause = Math.max(4, (cfg.drain * 20) / Math.max(1, this.water.layers) - 20);
-    this.job((function* (d) { yield* d.water.drain(pause); yield* leaveMud(d, columns); drained = true; })(this));
+    const under = this.water.rows(this.base + 1), pause = Math.max(4, (cfg.drain * 20) / Math.max(1, this.water.layers) - 20);
+    this.job((function* (d) { yield* d.water.drain(pause); yield* leaveMud(d, under); drained = true; })(this));
     yield* this.phase("fade", cfg.drain, (k) => { this.wet = 1 - k; this.level = this.base + depth * (1 - k); this.current(0.6); });
     for (let n = 0; !drained && n < 2400; n++) yield;
-    if (columns.length && settings.parasites) this.leaveLarvae(columns);
+    if (under.length && settings.parasites) this.leaveLarvae(under);
     yield* this.phase("after", cfg.after, () => { this.wet = 0; });
   }
   finish(stopped) {
@@ -106,10 +106,10 @@ export class FlashFlood extends Disaster {
     if (this.t % 5) return;
     for (const p of this.crowd.slice(0, 3)) if (coverOf(p) < 2) spark(this.dim, "rdp:rain", { x: p.location.x, y: p.location.y + 7, z: p.location.z }, { dx: 0.12, dz: 0.05, k });
   }
-  leaveLarvae(columns) {
+  leaveLarvae(rows) {
     const n = irnd(CROSS.mudLarvae[0], CROSS.mudLarvae[1]);
     for (let j = 0; j < n; j++) {
-      const [x, z] = pick(columns), y = this.groundY(x, z);
+      const { x, z } = anyOf(rows), y = this.groundY(x, z);
       if (y !== undefined) releaseLarvae(this.dim, { x: x + 0.5, y: y + 1, z: z + 0.5 }, 1, { scatter: 0.05 });
     }
   }

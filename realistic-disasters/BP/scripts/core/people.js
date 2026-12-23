@@ -32,6 +32,17 @@ export function hurt(e, amount, cause = EntityDamageCause.override, by = undefin
 /** A push that works for mobs and players alike. */
 export const push = (e, x, y, z) => safe(() => e.applyImpulse({ x, y, z }));
 
+/** Is there no wall between two living things? */
+export function open(a, b) {
+  const p = a.location, q = b.location, d = Math.hypot(q.x - p.x, q.z - p.z, q.y - p.y);
+  if (d < 1) return true;
+  for (const h of [0.9, 1.6]) {
+    const dir = { x: (q.x - p.x) / d, y: (q.y - p.y) / d, z: (q.z - p.z) / d };
+    if (!safe(() => a.dimension.getBlockFromRay({ x: p.x, y: p.y + h, z: p.z }, dir, { maxDistance: d - 0.4, includePassableBlocks: false }))) return true;
+  }
+  return false;
+}
+
 // ---------------------------------------------------------------- shelter
 /** @type {Map<string, {at: number, x: number, y: number, z: number, cover: number}>} */
 const seen = new Map();
@@ -99,6 +110,13 @@ export function blow(dim, center, radius, dir, force, every = 4) {
 /** What somebody wears on the head. */
 export const headgear = (player) => safe(() => player.getComponent("minecraft:equippable")?.getEquipment("Head")?.typeId);
 export const masked = (player) => headgear(player) === "rdp:gas_mask";
+/** Pieces of leather clothing, 0 to 4. */
+export function leatherOf(player) {
+  const gear = safe(() => player.getComponent("minecraft:equippable"));
+  let n = 0;
+  if (gear) for (const slot of ["Head", "Chest", "Legs", "Feet"]) if (safe(() => gear.getEquipment(slot))?.typeId.startsWith("minecraft:leather_")) n++;
+  return n;
+}
 /** Pieces of armour, 0 to 4. */
 export function armourOf(player) {
   const gear = safe(() => player.getComponent("minecraft:equippable"));

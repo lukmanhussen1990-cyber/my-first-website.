@@ -286,7 +286,7 @@ def entities():
     shutil.rmtree(f"{BP}/spawn_rules", ignore_errors=True)
     # Flying things
     effect("debris", {"spin": num(0, 3, 1)}, (0.6, 0.6), {})
-    effect("lava_bomb", {"size": num(0.4, 3, 1)}, (0.5, 0.5), {}, {"minecraft:projectile": {"on_hit": {}, "power": 1.0, "gravity": 0.045, "uncertainty_base": 0, "anchor": 0, "offset": [0, 0, 0], "inertia": 0.995, "liquid_inertia": 0.7, "should_bounce": False}})
+    effect("lava_bomb", {"size": num(0.4, 3, 1)}, far=(1.2, 1.2))
     effect("hailstone", {"size": num(0.3, 2, 1)}, (0.25, 0.25), {}, {"minecraft:projectile": {"on_hit": {}, "power": 1.0, "gravity": 0.06, "uncertainty_base": 0, "anchor": 0, "offset": [0, 0, 0], "inertia": 0.99, "liquid_inertia": 0.7}})
     # Big see-through shapes
     effect("tornado", {"power": whole(1, 5, 3), "down": num(0, 1, 0), "tint": whole(0, 5, 0)}, far=(4, 12))

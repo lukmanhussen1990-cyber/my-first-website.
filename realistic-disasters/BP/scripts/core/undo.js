@@ -92,12 +92,11 @@ export class Land {
     return safe(() => t.copy.getBlockPermutation({ x: x - t.x, y: y - t.y, z: z - t.z })?.type.id ?? AIR);
   }
 
-  /** Job: saves everything around the centre before the disaster hits. */
-  *saveAll(yLow, yHigh) {
-    const r = Math.ceil((this.radius + RULES.undoMargin) / TILE), ci = this.center.x >> 4, ck = this.center.z >> 4;
-    const reach = this.radius + RULES.undoMargin;
+  /** Job: saves everything around the centre before the disaster hits. A disaster that was set off by another one saves its own place in the same land. */
+  *saveAll(yLow, yHigh, center = this.center, radius = this.radius) {
+    const reach = radius + RULES.undoMargin, r = Math.ceil(reach / TILE), ci = center.x >> 4, ck = center.z >> 4;
     for (let ring = 0; ring <= r; ring++) for (const [di, dk] of ringOf(ring)) {
-      const dx = Math.max(0, Math.abs((ci + di) * 16 + 8 - this.center.x) - 8), dz = Math.max(0, Math.abs((ck + dk) * 16 + 8 - this.center.z) - 8);
+      const dx = Math.max(0, Math.abs((ci + di) * 16 + 8 - center.x) - 8), dz = Math.max(0, Math.abs((ck + dk) * 16 + 8 - center.z) - 8);
       if (dx * dx + dz * dz > reach * reach) continue;
       for (let j = (Math.max(LOW, yLow) - LOW) >> 5; j <= (Math.min(319, yHigh) - LOW) >> 5; j++) {
         this.tile(ci + di, j, ck + dk);
@@ -183,7 +182,8 @@ export class Land {
         if (n) out.set(id, n);
       }
     }
-    return [...out.values()].sort((p, q) => q.y - p.y || Math.hypot(p.x - this.center.x, p.z - this.center.z) - Math.hypot(q.x - this.center.x, q.z - this.center.z));
+    // From the bottom up: sand and plants need the ground below them first.
+    return [...out.values()].sort((p, q) => p.y - q.y || Math.hypot(p.x - this.center.x, p.z - this.center.z) - Math.hypot(q.x - this.center.x, q.z - this.center.z));
   }
 
   restoreTile(t) {

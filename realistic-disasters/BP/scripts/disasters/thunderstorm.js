@@ -1,14 +1,15 @@
 // THUNDERSTORM: dark clouds, gusts and hail. Bolts look for metal and for the highest place, split trees and start fires.
-import { BlockVolume, EntityDamageCause, system } from "@minecraft/server";
+import { BlockVolume, EntityDamageCause } from "@minecraft/server";
 import { Disaster } from "../core/disaster.js";
 import { AIR, blockAt, breaks, burns, classOf, isGround, isLeaves, isLog, isMetal, isWater, put, topOf } from "../core/blocks.js";
+import { bolt } from "../core/bolts.js";
 import { ignite } from "../core/flames.js";
 import { fly } from "../core/debris.js";
-import { boom, hear, sound, spark } from "../core/fx.js";
+import { hear, sound, spark } from "../core/fx.js";
 import { blow, coverOf, hurt, living, mortal } from "../core/people.js";
-import { jolt, lightUp, wantFog, wantLoop } from "../core/senses.js";
+import { wantFog, wantLoop } from "../core/senses.js";
 import { smash } from "../core/wreck.js";
-import { TAU, angle, chance, clamp, dist, flat, noise, rnd, safe } from "../core/util.js";
+import { TAU, angle, chance, clamp, flat, noise, rnd, safe } from "../core/util.js";
 
 export class Thunderstorm extends Disaster {
   get span() { return [this.at.y - 8, this.at.y + 40]; }
@@ -25,7 +26,6 @@ export class Thunderstorm extends Disaster {
     this.rods = [];
     /** @type {{e: any, born: number, near: any[]}[]} */
     this.stones = [];
-    this.lit = new Map();
     /** Where a tree was hit. @type {{x: number, y: number, z: number} | undefined} */
     this.wood = undefined;
     this.job(this.findRods());
@@ -91,29 +91,10 @@ export class Thunderstorm extends Disaster {
     const rod = this.rods.find((r) => Math.hypot(r.x - c.x, r.z - c.z) < 26 && r.y >= this.at.y - 20 && blockAt(this.dim, r.x, r.y, r.z)?.typeId === "minecraft:lightning_rod");
     const at = rod ? { x: rod.x + 0.5, y: rod.y + 1, z: rod.z + 0.5 } : { x: c.x + 0.5, y: c.y + 1, z: c.z + 0.5 };
     this.last = { ...at, id: c.id, rod: !!rod };
-    this.bolt(at);
+    bolt(this, at, { tall: clamp((this.at.y + 70 - at.y) / 48, 0.6, 2), delay: this.cfg.delay });
     if (rod) { spark(this.dim, "rdp:sparks", at, { n: 14 }); sound(this.dim, "random.fizz", at, 1, 1.4); return; }
     this.shocks(at, c);
     if (this.breaking) this.burnIn(c);
-  }
-  /** Light at once, thunder later: the further away, the later. */
-  bolt(at) {
-    const e = this.spawn("rdp:bolt", at);
-    if (e) {
-      safe(() => e.setProperty("rdp:shape", Math.floor(rnd(4))));
-      safe(() => e.setProperty("rdp:tall", clamp((this.at.y + 70 - at.y) / 48, 0.6, 2)));
-      this.later(9, () => this.drop(e));
-    }
-    spark(this.dim, "rdp:sparks", at, { n: 20 });
-    for (const p of this.crowd) {
-      const cover = coverOf(p), d = dist(p.location, at);
-      if (cover === 3) continue;
-      if ((this.lit.get(p.id) ?? -99) + 12 > this.t) continue; // no strobe light
-      this.lit.set(p.id, this.t);
-      lightUp(p, d < 24 ? 4 : 2);
-    }
-    boom(this.dim, at, { near: "rdp.thunder.near", far: "rdp.thunder.far", reach: 220, delay: this.cfg.delay, volume: 1, pitch: rnd(0.9, 1.1) });
-    for (const p of this.crowd) { const d = dist(p.location, at); if (d < 30) system.runTimeout(() => { if (p.isValid) jolt(p, 1.1 * (1 - d / 32), 0.45); }, 1 + Math.round(d * 0.2)); }
   }
   /** People and animals near the place. Water carries it further. */
   shocks(at, c) {
@@ -123,7 +104,8 @@ export class Thunderstorm extends Disaster {
       if (cover >= 2 && d > 1.2) continue;
       const k = water && e.isInWater ? 1 - d / 13 : 1 - d / 4.2;
       if (k <= 0 || (e.typeId === "minecraft:player" && !mortal(e))) continue;
-      hurt(e, Math.max(1, Math.round(this.cfg.damage * k)), EntityDamageCause.lightning);
+      // The cause "lightning" does nothing to players when a script uses it.
+      hurt(e, Math.max(1, Math.round(this.cfg.damage * k)), e.typeId === "minecraft:player" ? EntityDamageCause.override : EntityDamageCause.lightning);
       if (k > 0.6) safe(() => e.setOnFire(3, true));
       if (e.typeId === "minecraft:player") { safe(() => e.addEffect("slowness", 50, { amplifier: 2, showParticles: false })); hear(e, "random.fizz", at, 0.8, 0.8); }
     }

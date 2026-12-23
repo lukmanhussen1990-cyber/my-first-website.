@@ -167,8 +167,9 @@ export const CORE = {
     world.gameRules.mobGriefing = false;
     const q = await t.player("Out", { x: -3.5, y: 1, z: -14.5 });
     q.addEffect("resistance", 20000, { amplifier: 2, showParticles: false });
+    await t.loaded();
     const land = await t.surface(56);
-    await t.main(`M.disaster.begin("${t.args.kind ?? "tornado"}", world.getDimension("overworld"), { x: -7, y: 1, z: -7 }, 5, { warn: "none" }); return 1`);
+    await t.main(`for (const k of ["tickMs", "jobMs", "allMs"]) M.config.LIMIT[k] *= ${t.plan.speed}; ${t.args.code ?? ""}; M.disaster.begin("${t.args.kind ?? "tornado"}", world.getDimension("overworld"), { x: -7, y: 1, z: -7 }, 5, { warn: "none" }); return 1`);
     let high = 0;
     const f = await t.follow(6000, async () => { if (q.isValid) high = Math.max(high, q.location.y); });
     world.gameRules.mobGriefing = true;

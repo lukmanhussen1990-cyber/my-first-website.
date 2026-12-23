@@ -3,7 +3,7 @@ import { EntityDamageCause, InputMode, InputPermissionCategory, system, world } 
 import { ADULT, INFECTION, LIMIT } from "../config.js";
 import { HUD, bar, hide, show } from "../core/hud.js";
 import { dustOf, sound, spark } from "../core/fx.js";
-import { alive, coverOf, hurt, living, mortal, push } from "../core/people.js";
+import { alive, coverOf, hurt, living, mortal, open, push } from "../core/people.js";
 import { flash, jolt, wantFog, wantShake } from "../core/senses.js";
 import { drop, effect, lock, unlock } from "../core/cleanup.js";
 import { pressesSince } from "../core/presses.js";
@@ -282,7 +282,7 @@ function burst(w, at, dim) {
   for (let i = 0; i < 4; i++) { const a = rnd(TAU); fly(area, Math.floor(at.x), Math.floor(at.y), Math.floor(at.z), id, Math.cos(a) * 0.22, 0.45, Math.sin(a) * 0.22, false); }
   for (const p of dim.getPlayers({ location: at, maxDistance: 14 })) jolt(p, 1.4 * (1 - dist(p.location, at) / 16), 0.5);
   for (const m of living(dim, at, ADULT.burstReach + 0.6)) {
-    if (m.id === e.id || m.typeId.startsWith("rdp:")) continue;
+    if (m.id === e.id || m.typeId.startsWith("rdp:") || !open(e, m)) continue;
     hurt(m, ADULT.burstDamage * clamp(w.size, 0.6, 1.4), EntityDamageCause.entityAttack, e);
     const a = toward(at, m.location);
     if (m.typeId === "minecraft:player") safe(() => /** @type {any} */ (m).applyKnockback({ x: a.x * 0.35, z: a.z * 0.35 }, ADULT.burstLift));
@@ -299,7 +299,7 @@ function above(w, p, dim, tick) {
     sense(w, p, dim, tick);
     if (maybeSwallow(w, false)) return;
     if (w.meal < tick) {
-      const m = living(dim, p, 2.2 + w.size).find((o) => o.id !== w.e.id && edible(o));
+      const m = living(dim, p, 2.2 + w.size).find((o) => o.id !== w.e.id && edible(o) && open(w.e, o));
       if (m) { gulp(w, m, dim, tick); return; }
     }
     if (chance(0.05)) sound(dim, "rdp.worm.breathe", p, 0.9, 1.1 - w.size * 0.15);
@@ -331,7 +331,7 @@ function gulp(w, m, dim, tick) {
 function maybeSwallow(w, ambush) {
   const t = w.target, tick = system.currentTick;
   if (!t?.isValid || w.prey || !alive(t) || !mortal(t) || w.meal > tick || w.size < 0.8) return false;
-  if (dist(t.location, w.e.location) > (ambush ? 6 : 2.4 + w.size)) return false;
+  if (dist(t.location, w.e.location) > (ambush ? 6 : 2.4 + w.size) || !open(w.e, t)) return false; // never through a wall
   const weak = t.getComponent("minecraft:health").currentValue <= ADULT.swallowBelow;
   if (!weak && !(ambush && chance(ADULT.swallowChance))) return false;
   return swallow(w, t);

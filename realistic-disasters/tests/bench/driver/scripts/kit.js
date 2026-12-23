@@ -69,6 +69,11 @@ export class T {
     const s = JSON.stringify({ a, b, pal: [...pal.keys()], runs }), size = 8000, total = Math.ceil(s.length / size);
     for (let i = 0; i < total; i++) { console.warn(`##D ${name} ${i} ${total} ${s.slice(i * size, (i + 1) * size)}`); if (i % 10 === 9) await this.wait(1); }
   }
+  /** Waits until all the land around a place is loaded. */
+  loaded(x = 0, z = 0, r = 60) {
+    const there = (i, k) => { try { return !!this.dim.getBlock({ x: i, y: 60, z: k }); } catch { return false; } };
+    return this.until(() => { for (let i = -r; i <= r; i += 15) for (let k = -r; k <= r; k += 15) if (!there(x + i, z + k)) return false; return true; }, 1200, 5);
+  }
   /** Highest block of every column around a place: a quick picture of the land. */
   async surface(r = 56, cx = 0, cz = 0) {
     const out = new Map();
@@ -120,6 +125,7 @@ export class T {
         for (let i = x; i <= e.x; i++) for (let k = z; k <= e.z; k++) for (let y = from.y; y <= to.y; y++) {
           const p = s.getBlockPermutation({ x: i - from.x, y: y - from.y, z: k - from.z }), q = this.dim.getBlock({ x: i, y, z: k });
           const was = p ? p.type.id : "minecraft:air", is = q.typeId;
+          if (/water$/.test(was) && /water$/.test(is) && this.plan.world === "normal") continue; // natural rivers and caves are never still
           if (was === is && (!p || JSON.stringify({ ...p.getAllStates(), update_bit: 0 }) === JSON.stringify({ ...q.permutation.getAllStates(), update_bit: 0 }))) continue;
           n++;
           if (bad.length < 6) bad.push(`${i},${y},${k}: ${was} -> ${is}`);

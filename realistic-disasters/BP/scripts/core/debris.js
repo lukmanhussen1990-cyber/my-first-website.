@@ -83,6 +83,8 @@ export function tickDebris(tick) {
     const dx = at.x - d.at.x, dz = at.z - d.at.z, far = Math.hypot(dx, dz);
     if (far > d.radius - 1 && v.x * dx + v.z * dz > 0) safe(() => e.applyImpulse({ x: -v.x - (dx / far) * 0.15, y: 0, z: -v.z - (dz / far) * 0.15 }));
     p.still = e.isOnGround || quick < 0.04 ? p.still + 1 : 0;
+    // When the disaster is over, whatever still flies comes down soon.
+    if (d.done && tick - p.born < 220) p.born = tick - 220;
     const age = tick - p.born;
     if (p.still < 3 && age < 260) continue;
     if (p.still >= 3 && age > 0 && p.lands && chance(0.55) && far < d.radius) land(p, at);

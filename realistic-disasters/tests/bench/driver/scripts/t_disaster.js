@@ -4,7 +4,7 @@ const A = { x: -44, y: -16, z: -44 }, B = { x: 44, y: 16, z: 44 };
 /** The order of the phases. Earthquakes have two to four aftershocks. */
 const PARTS = {
   earthquake: /^signs,build,peak,fade(,after,shock){2,4},after$/, hurricane: /^signs,build,peak,eye,wall2,fade,after$/,
-  other: /^signs,build,peak,fade,after$/,
+  tsunami: /^signs,(build,peak,){2,3}fade,after$/, other: /^signs,build,peak,fade,after$/,
 };
 
 /** A small village on a flat world: houses of wood and stone, trees, a hill with a cliff, a pond, a cave, chests, animals. */
@@ -27,6 +27,7 @@ export async function village(t, { hill = true, pond = true, cave = true, trees 
   t.fill({ x: 16, y: 1, z: 18 }, { x: 16, y: 5, z: 18 }, "minecraft:oak_fence");
   if (animals) for (const [id, x, z] of [["cow", -4, 4], ["pig", 4, -8], ["cow", -8, 8], ["chicken", 2, 14]]) t.dim.spawnEntity("minecraft:" + id, { x, y: 1, z });
   await t.wait(10);
+  await t.loaded();
   return { wood, stone, cave: { x: -1.5, y: -12, z: 24.5 } };
 }
 export const DISASTER = {
@@ -38,6 +39,7 @@ export const DISASTER = {
     for (const x of [q]) x.addEffect("resistance", 20000, { amplifier: 1, showParticles: false });
     const before = await t.snap("before", A, B), land = await t.surface(60), chests = t.chests(A, B), had = t.sum(A, B);
     await t.main(`M.config.LIMIT.tickMs *= ${t.plan.speed}; M.config.LIMIT.jobMs *= ${t.plan.speed}; M.config.LIMIT.allMs *= ${t.plan.speed}; ${t.args.quick ? `const c = M.config.D.${kind}; if (Array.isArray(c.peak)) c.peak = c.peak.map(() => ${t.args.quick});` : ""} ${t.args.code ?? ""}; globalThis.dis = M.disaster.begin("${kind}", world.getDimension("overworld"), ${text(at)}, ${power}, { warn: "${t.args.warn ?? "short"}" }); return 1`);
+    if (t.args.then) { await t.wait(3); await t.main(`${t.args.then}; return 1`); }
     if (t.args.methods) await t.profile(t.args.cls ?? `M.disaster.KINDS.${kind}`, t.args.methods.split("+"));
     const hud = [], fog = new Set(), loops = new Set(), slow = [], names = new Set(), seen = {}, low = { Inside: 20, Out: 20, Deep: 20 }, dead = new Set();
     let high = 0;
@@ -88,6 +90,7 @@ export const DISASTER = {
   async calm(t) {
     await village(t);
     const p = await t.player("Alex", { x: -3.5, y: 1, z: -14.5 }, GameMode.Creative);
+    await t.main(`for (const k of ["tickMs", "jobMs", "allMs"]) M.config.LIMIT[k] *= ${t.plan.speed}; return 1`);
     for (const kind of t.args.kinds.split("+")) for (const part of (t.args.part ?? "signs+build+peak+fade").split("+")) {
       await t.main(`const c = M.config.D.${kind}; if (Array.isArray(c.peak)) c.peak = c.peak.map(() => 6); if (Array.isArray(c.rise)) c.rise = c.rise.map(() => 2); M.disaster.begin("${kind}", world.getDimension("overworld"), { x: 0, y: 1, z: 0 }, ${t.args.power ?? 5}, { warn: "short" }); return 1`);
       const ok = await t.until(async () => (await t.main("return M.disaster.running[0]?.part")) === part, 2400, 4);
@@ -106,6 +109,41 @@ export const DISASTER = {
       await t.wait(10);
     }
     t.check(p.isValid, "the player is still there");
+  },
+  /** A disaster in a natural world (run with --world normal): pictures and Restore Land. Arguments: kind, power, x, z, dump. */
+  async nature(t) {
+    const kind = t.args.kind, power = Number(t.args.power ?? 3), x = Number(t.args.x ?? 0), z = Number(t.args.z ?? 0);
+    const p = await t.player("Alex", undefined, GameMode.Creative), top = (i, k) => t.dim.getBlockBelow({ x: i, y: 319, z: k }, { includeLiquidBlocks: true, includePassableBlocks: true })?.y ?? 64;
+    let low = 400, high = -99;
+    for (let i = -44; i <= 44; i += 8) for (let k = -44; k <= 44; k += 8) { const y = top(x + i, z + k); low = Math.min(low, y); high = Math.max(high, y); }
+    const y = top(x, z);
+    t.log("land from", low, "to", high, "middle", y, t.block(x, y, z));
+    p.teleport({ x: x + 0.5, y: Math.min(300, high + 12), z: z + 20.5 });
+    await t.loaded(x, z);
+    const A = { x: x - 48, y: low - Number(t.args.deep ?? 14), z: z - 48 }, B = { x: x + 48, y: Math.min(high + Number(t.args.up ?? 6), low + 50), z: z + 48 };
+    await t.wait(20);
+    // Fresh land settles first: sand and gravel fall, water runs.
+    let before = await t.snap("nature", A, B);
+    for (let i = 0; i < 8; i++) { await t.wait(60); if ((await t.same(before, 1)).n === 0) break; before = await t.snap("nature", A, B); t.log("land is still settling"); }
+    const land = await t.surface(60, x, z), had = t.sum(A, B);
+    if (t.args.dumpbefore) await t.dump(`${kind}_before`, A, B);
+    if (t.args.idle) { await t.wait(Number(t.args.idle)); const d = await t.same(before, 260); t.log("without a disaster", d.n, "blocks change", d.some.join(" / ")); return; }
+    const why = await t.main(`for (const k of ["tickMs", "jobMs", "allMs"]) M.config.LIMIT[k] *= ${t.plan.speed}; const D = world.getDimension("overworld"), c = { x: ${x}, y: ${y} + 1, z: ${z} }, why = M.disaster.whyNot("${kind}", D, c, ${power}); ${t.args.code ?? ""}; if (!why) globalThis.dis = M.disaster.begin("${kind}", D, c, ${power}, { warn: "short" }); return why ?? 0`);
+    if (why) { t.check(false, `refused: ${text(why)}`); return; }
+    const f = await t.follow(Number(t.args.max ?? 7000), async (s) => {
+      if (t.args.dumpat && s.list[0]?.part === t.args.dumpat && s.list[0].k > Number(t.args.k ?? 0.6)) { const d = t.args.dumpat; t.args.dumpat = ""; await t.dump(`${kind}_${d}`, A, B); }
+    });
+    t.log("follow", { parts: f.parts.join(), ticks: f.ticks, most: f.most, ms: f.ms });
+    await t.wait(60);
+    const has = t.sum(A, B), parts = [];
+    for (const id of new Set([...Object.keys(had), ...Object.keys(has)])) if (Math.abs((had[id] ?? 0) - (has[id] ?? 0)) > 3) parts.push(`${id} ${had[id] ?? 0}>${has[id] ?? 0}`);
+    t.log("changed", parts.join(", "));
+    if (t.args.dump) await t.dump(`${kind}_after`, A, B);
+    await t.main("M.book.startRestore(world.getAllPlayers()[0]); return 1");
+    await t.until(async () => !(await t.main("return M.disaster.busy.restoring")), 1500, 5);
+    await t.wait(30);
+    const d = await t.same(before, 260), s = t.diff(land, await t.surface(60, x, z));
+    t.check(d.n === 0 && s.n === 0, `Restore Land: ${d.n} blocks and ${s.n} columns differ ${d.some.concat(s.some).join(" / ")}`);
   },
 };
 
