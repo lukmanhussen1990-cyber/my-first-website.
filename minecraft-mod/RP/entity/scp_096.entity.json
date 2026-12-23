@@ -1,0 +1,27 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "scpguard:scp_096",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/scpguard/scp_096" },
+      "geometry": { "default": "geometry.scpguard.scp_096" },
+      "animations": {
+        "docile": "animation.scpguard.scp096.docile",
+        "walk": "animation.scpguard.scp096.walk",
+        "look": "animation.scpguard.scp096.look",
+        "distress": "animation.scpguard.scp096.distress",
+        "shiver": "animation.scpguard.scp096.shiver",
+        "run": "animation.scpguard.scp096.run",
+        "attack": "animation.scpguard.scp096.attack",
+        "crying": "animation.scpguard.scp096.crying",
+        "main": "controller.animation.scpguard.scp096.main"
+      },
+      "scripts": {
+        "animate": [ "main" ]
+      },
+      "render_controllers": [ "controller.render.scpguard.default" ],
+      "spawn_egg": { "texture": "scpguard_egg_scp_096", "texture_index": 0 }
+    }
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "format_version": "1.20.20",
+  "sound_definitions": {
+    "scpguard.gun.shot": {
+      "category": "neutral",
+      "min_distance": 6.0,
+      "max_distance": 64.0,
+      "sounds": [
+        {
+          "name": "sounds/scpguard/gun_shot1",
+          "volume": 0.85,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/gun_shot2",
+          "volume": 0.85,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/gun_shot3",
+          "volume": 0.85,
+          "load_on_low_memory": true
+        }
+      ]
+    },
+    "scpguard.gun.reload": {
+      "category": "neutral",
+      "max_distance": 16.0,
+      "sounds": [
+        {
+          "name": "sounds/scpguard/gun_reload",
+          "volume": 0.8,
+          "load_on_low_memory": true
+        }
+      ]
+    },
+    "scpguard.scp096.cry": {
+      "category": "hostile",
+      "max_distance": 20.0,
+      "sounds": [
+        {
+          "name": "sounds/scpguard/scp096_cry1",
+          "volume": 0.8,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/scp096_cry2",
+          "volume": 0.8,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/scp096_cry3",
+          "volume": 0.8,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/mob/ghast/moan2",
+          "volume": 0.35,
+          "pitch": 0.62,
+          "weight": 1
+        },
+        {
+          "name": "sounds/mob/ghast/moan5",
+          "volume": 0.35,
+          "pitch": 0.62,
+          "weight": 1
+        }
+      ]
+    },
+    "scpguard.scp096.panic": {
+      "category": "hostile",
+      "min_distance": 8.0,
+      "max_distance": 64.0,
+      "sounds": [
+        {
+          "name": "sounds/scpguard/scp096_panic",
+          "volume": 1.0,
+          "load_on_low_memory": true
+        }
+      ]
+    },
+    "scpguard.scp096.scream": {
+      "category": "hostile",
+      "min_distance": 8.0,
+      "max_distance": 64.0,
+      "sounds": [
+        {
+          "name": "sounds/scpguard/scp096_scream1",
+          "volume": 0.9,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/scp096_scream2",
+          "volume": 0.9,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/scp096_scream3",
+          "volume": 0.9,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/mob/ghast/scream1",
+          "volume": 0.8,
+          "pitch": 0.58,
+          "weight": 1
+        },
+        {
+          "name": "sounds/mob/ghast/scream3",
+          "volume": 0.8,
+          "pitch": 0.58,
+          "weight": 1
+        },
+        {
+          "name": "sounds/mob/ghast/scream5",
+          "volume": 0.8,
+          "pitch": 0.58,
+          "weight": 1
+        }
+      ]
+    },
+    "scpguard.scp096.shriek": {
+      "category": "hostile",
+      "min_distance": 8.0,
+      "max_distance": 64.0,
+      "sounds": [
+        {
+          "name": "sounds/mob/ghast/scream2",
+          "volume": 0.9,
+          "pitch": 0.52,
+          "weight": 1
+        },
+        {
+          "name": "sounds/mob/ghast/scream4",
+          "volume": 0.9,
+          "pitch": 0.52,
+          "weight": 1
+        },
+        {
+          "name": "sounds/mob/endermen/scream1",
+          "volume": 0.9,
+          "pitch": 0.6,
+          "weight": 1
+        },
+        {
+          "name": "sounds/mob/endermen/scream3",
+          "volume": 0.9,
+          "pitch": 0.6,
+          "weight": 1
+        }
+      ]
+    },
+    "scpguard.scp096.sting": {
+      "category": "hostile",
+      "sounds": [
+        {
+          "name": "sounds/scpguard/scp096_sting",
+          "volume": 0.8,
+          "load_on_low_memory": true
+        }
+      ]
+    },
+    "scpguard.scp096.smash": {
+      "category": "hostile",
+      "max_distance": 32.0,
+      "sounds": [
+        {
+          "name": "sounds/scpguard/scp096_smash1",
+          "volume": 0.9,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/scp096_smash2",
+          "volume": 0.9,
+          "load_on_low_memory": true
+        }
+      ]
+    },
+    "scpguard.scp096.step": {
+      "category": "hostile",
+      "max_distance": 24.0,
+      "sounds": [
+        {
+          "name": "sounds/scpguard/scp096_step1",
+          "volume": 0.7,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/scp096_step2",
+          "volume": 0.7,
+          "load_on_low_memory": true
+        }
+      ]
+    },
+    "scpguard.scp096.hurt": {
+      "category": "hostile",
+      "max_distance": 32.0,
+      "sounds": [
+        {
+          "name": "sounds/scpguard/scp096_hurt1",
+          "volume": 0.8,
+          "load_on_low_memory": true
+        },
+        {
+          "name": "sounds/scpguard/scp096_hurt2",
+          "volume": 0.8,
+          "load_on_low_memory": true
+        }
+      ]
+    }
+  }
+}

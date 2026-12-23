@@ -1,0 +1,35 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "SCP-096 + Bodyguard (Resources)",
+    "description": "Models, textures and sounds for the SCP-096 + Bodyguard add-on.",
+    "uuid": "c0897743-7fc6-4252-b356-d9976e2d6d40",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "c7b9fc8b-ce11-4066-bc4b-bec541728e9a",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "SCP-096 + Bodyguard add-on"
+    ],
+    "license": "CC BY-SA 3.0"
+  }
+}

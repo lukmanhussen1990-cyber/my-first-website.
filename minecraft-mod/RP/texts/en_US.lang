@@ -1,0 +1,20 @@
+## Mobs
+entity.scpguard:scp_096.name=SCP-096
+entity.scpguard:bodyguard.name=Bodyguard
+entity.scpguard:bullet.name=Bullet
+
+## Creative inventory
+item.spawn_egg.entity.scpguard:scp_096.name=SCP-096 Spawn Egg
+item.spawn_egg.entity.scpguard:bodyguard.name=Bodyguard Spawn Egg
+
+## Interact button
+action.interact.scpguard.stay=Stay here
+action.interact.scpguard.follow=Follow me
+
+## Messages
+scpguard.msg.hired=§aBodyguard hired.§r He follows you and shoots anything that attacks you.
+scpguard.msg.stay=Your bodyguard stays here and keeps watch.
+scpguard.msg.follow=Your bodyguard follows you.
+scpguard.msg.saw_face=§cYou saw its face.§r Run.
+scpguard.msg.creative=You saw its face. In Creative mode it cannot hunt you.
+scpguard.msg.peaceful=You saw its face. On Peaceful difficulty it cannot hunt you.

@@ -1,0 +1,82 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.scpguard.bodyguard.main": {
+   "initial_state": "ready",
+   "states": {
+    "ready": {
+     "animations": [
+      "ready",
+      "look"
+     ],
+     "transitions": [
+      {
+       "reload": "query.property('scpguard:reloading')"
+      },
+      {
+       "aim": "variable.alert > 0"
+      },
+      {
+       "stay": "query.property('scpguard:staying')"
+      }
+     ],
+     "blend_transition": 0.2,
+     "blend_via_shortest_path": true
+    },
+    "stay": {
+     "animations": [
+      "stay",
+      "look"
+     ],
+     "transitions": [
+      {
+       "reload": "query.property('scpguard:reloading')"
+      },
+      {
+       "aim": "variable.alert > 0"
+      },
+      {
+       "ready": "!query.property('scpguard:staying')"
+      }
+     ],
+     "blend_transition": 0.25,
+     "blend_via_shortest_path": true
+    },
+    "aim": {
+     "animations": [
+      "aim",
+      "look_aim"
+     ],
+     "transitions": [
+      {
+       "reload": "query.property('scpguard:reloading')"
+      },
+      {
+       "stay": "!(variable.alert > 0) && query.property('scpguard:staying')"
+      },
+      {
+       "ready": "!(variable.alert > 0)"
+      }
+     ],
+     "blend_transition": 0.25,
+     "blend_via_shortest_path": true
+    },
+    "reload": {
+     "animations": [
+      "reload"
+     ],
+     "transitions": [
+      {
+       "aim": "!query.property('scpguard:reloading') && variable.alert > 0"
+      },
+      {
+       "ready": "!query.property('scpguard:reloading')"
+      }
+     ],
+     "blend_transition": 0.15,
+     "blend_via_shortest_path": true
+    }
+   }
+  }
+ }
+}

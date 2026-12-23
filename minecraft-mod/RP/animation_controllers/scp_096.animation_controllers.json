@@ -1,0 +1,46 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.scpguard.scp096.main": {
+      "initial_state": "docile",
+      "states": {
+        "docile": {
+          "animations": [ "docile", "walk", "look" ],
+          "transitions": [
+            { "distress": "query.property('scpguard:state') == 1" },
+            { "rage": "query.property('scpguard:state') == 2" },
+            { "crying": "query.property('scpguard:state') == 3" }
+          ],
+          "blend_transition": 0.15
+        },
+        "distress": {
+          "animations": [ "distress", "shiver" ],
+          "transitions": [
+            { "rage": "query.property('scpguard:state') == 2" },
+            { "crying": "query.property('scpguard:state') == 3" },
+            { "docile": "query.property('scpguard:state') == 0" }
+          ],
+          "blend_transition": 0.15
+        },
+        "rage": {
+          "animations": [ "run", "shiver", "look", { "attack": "variable.attack_time > 0.0" } ],
+          "transitions": [
+            { "distress": "query.property('scpguard:state') == 1" },
+            { "crying": "query.property('scpguard:state') == 3" },
+            { "docile": "query.property('scpguard:state') == 0" }
+          ],
+          "blend_transition": 0.5
+        },
+        "crying": {
+          "animations": [ "crying" ],
+          "transitions": [
+            { "distress": "query.property('scpguard:state') == 1" },
+            { "rage": "query.property('scpguard:state') == 2" },
+            { "docile": "query.property('scpguard:state') == 0" }
+          ],
+          "blend_transition": 0.8
+        }
+      }
+    }
+  }
+}

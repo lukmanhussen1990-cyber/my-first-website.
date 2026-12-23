@@ -1,0 +1,66 @@
+{
+  "entity_sounds": {
+    "entities": {
+      "scpguard:scp_096": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "scpguard.scp096.cry",
+            "volume": 0.8,
+            "pitch": [
+              0.92,
+              1.06
+            ]
+          },
+          "ambient.aggressive": {
+            "sound": "scpguard.scp096.scream",
+            "volume": 2.0,
+            "pitch": [
+              0.9,
+              1.08
+            ]
+          },
+          "hurt": {
+            "sound": "scpguard.scp096.hurt",
+            "volume": 0.8,
+            "pitch": [
+              0.9,
+              1.1
+            ]
+          },
+          "death": {
+            "sound": "scpguard.scp096.shriek",
+            "volume": 2.0,
+            "pitch": [
+              0.8,
+              0.9
+            ]
+          },
+          "step": {
+            "sound": "scpguard.scp096.step",
+            "volume": 0.6,
+            "pitch": [
+              0.9,
+              1.1
+            ]
+          }
+        }
+      },
+      "scpguard:bodyguard": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.0
+        ],
+        "events": {
+          "hurt": "game.player.hurt",
+          "death": "game.player.die"
+        }
+      }
+    }
+  }
+}

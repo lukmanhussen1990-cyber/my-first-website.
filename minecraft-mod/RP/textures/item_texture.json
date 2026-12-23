@@ -1,0 +1,12 @@
+{
+  "resource_pack_name": "scpguard",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "scpguard_egg_scp_096": {
+      "textures": "textures/items/scpguard_egg_scp_096"
+    },
+    "scpguard_egg_bodyguard": {
+      "textures": "textures/items/scpguard_egg_bodyguard"
+    }
+  }
+}

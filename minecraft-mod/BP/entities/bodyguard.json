@@ -1,0 +1,727 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "scpguard:bodyguard",
+      "spawn_category": "creature",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "properties": {
+        "scpguard:hired": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "scpguard:staying": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "scpguard:reloading": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "scpguard:for_hire": {
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 1,
+          "entity_types": [
+            {
+              "filters": {
+                "none_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "bodyguard"
+                  }
+                ]
+              },
+              "max_dist": 32
+            }
+          ]
+        }
+      },
+      "scpguard:hired": {
+        "minecraft:is_tamed": {},
+        "minecraft:behavior.owner_hurt_by_target": {
+          "priority": 1,
+          "entity_types": [
+            {
+              "filters": {
+                "none_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "bodyguard"
+                  },
+                  {
+                    "test": "is_owner",
+                    "subject": "other",
+                    "value": true
+                  }
+                ]
+              },
+              "max_dist": 48
+            }
+          ]
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 2,
+          "entity_types": [
+            {
+              "filters": {
+                "none_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "bodyguard"
+                  },
+                  {
+                    "test": "is_owner",
+                    "subject": "other",
+                    "value": true
+                  }
+                ]
+              },
+              "max_dist": 32
+            }
+          ]
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 3,
+          "must_see": true,
+          "reselect_targets": true,
+          "scan_interval": 10,
+          "within_radius": 24.0,
+          "entity_types": [
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "monster"
+                  },
+                  {
+                    "none_of": [
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "enderman"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "zombie_pigman"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "piglin"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "spider"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "cavespider"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "creaking"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "max_dist": 24,
+              "reevaluate_description": true
+            },
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "has_target",
+                    "subject": "other",
+                    "value": true
+                  },
+                  {
+                    "any_of": [
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "enderman"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "zombie_pigman"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "piglin"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "hoglin"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "spider"
+                      },
+                      {
+                        "test": "is_family",
+                        "subject": "other",
+                        "value": "cavespider"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "max_dist": 24
+            }
+          ]
+        }
+      },
+      "scpguard:following": {
+        "minecraft:movement": {
+          "value": 0.32
+        },
+        "minecraft:behavior.teleport_to_owner": {
+          "priority": 1,
+          "cooldown": 2.0,
+          "filters": {
+            "test": "owner_distance",
+            "operator": ">",
+            "value": 24
+          }
+        },
+        "minecraft:behavior.follow_owner": {
+          "priority": 5,
+          "speed_multiplier": 1.35,
+          "start_distance": 5,
+          "stop_distance": 3,
+          "can_teleport": true
+        },
+        "minecraft:interact": {
+          "interactions": [
+            {
+              "on_interact": {
+                "filters": {
+                  "all_of": [
+                    {
+                      "test": "is_family",
+                      "subject": "other",
+                      "value": "player"
+                    },
+                    {
+                      "test": "is_owner",
+                      "subject": "other",
+                      "value": true
+                    },
+                    {
+                      "any_of": [
+                        {
+                          "test": "is_missing_health",
+                          "subject": "self",
+                          "value": false
+                        },
+                        {
+                          "none_of": [
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "bread"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "apple"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_beef"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_porkchop"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_mutton"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_chicken"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_cod"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_salmon"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "baked_potato"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "golden_carrot"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "golden_apple"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "event": "scpguard:stay_here",
+                "target": "self"
+              },
+              "cooldown": 0.5,
+              "swing": true,
+              "interact_text": "action.interact.scpguard.stay"
+            }
+          ]
+        }
+      },
+      "scpguard:staying": {
+        "minecraft:movement": {
+          "value": 0.0
+        },
+        "minecraft:interact": {
+          "interactions": [
+            {
+              "on_interact": {
+                "filters": {
+                  "all_of": [
+                    {
+                      "test": "is_family",
+                      "subject": "other",
+                      "value": "player"
+                    },
+                    {
+                      "test": "is_owner",
+                      "subject": "other",
+                      "value": true
+                    },
+                    {
+                      "any_of": [
+                        {
+                          "test": "is_missing_health",
+                          "subject": "self",
+                          "value": false
+                        },
+                        {
+                          "none_of": [
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "bread"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "apple"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_beef"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_porkchop"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_mutton"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_chicken"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_cod"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "cooked_salmon"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "baked_potato"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "golden_carrot"
+                            },
+                            {
+                              "test": "has_equipment",
+                              "subject": "other",
+                              "domain": "hand",
+                              "value": "golden_apple"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "event": "scpguard:follow_me",
+                "target": "self"
+              },
+              "cooldown": 0.5,
+              "swing": true,
+              "interact_text": "action.interact.scpguard.follow"
+            }
+          ]
+        }
+      },
+      "scpguard:armed": {
+        "minecraft:shooter": {
+          "def": "scpguard:bullet"
+        },
+        "minecraft:behavior.ranged_attack": {
+          "priority": 2,
+          "attack_interval": 0.25,
+          "attack_radius": 24.0,
+          "target_in_sight_time": 0.1,
+          "ranged_fov": 180.0,
+          "speed_multiplier": 1.2,
+          "x_max_rotation": 80.0,
+          "y_max_head_rotation": 60.0
+        }
+      },
+      "scpguard:reloading": {
+        "minecraft:timer": {
+          "looping": false,
+          "time": 1.8,
+          "time_down_event": {
+            "event": "scpguard:reload_done",
+            "target": "self"
+          }
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "bodyguard",
+          "mob"
+        ]
+      },
+      "minecraft:is_hidden_when_invisible": {},
+      "minecraft:nameable": {},
+      "minecraft:persistent": {},
+      "minecraft:tameable": {
+        "probability": 1.0,
+        "tame_items": "emerald",
+        "tame_event": {
+          "event": "scpguard:on_hired",
+          "target": "self"
+        }
+      },
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 1.9
+      },
+      "minecraft:health": {
+        "value": 60,
+        "max": 60
+      },
+      "minecraft:movement": {
+        "value": 0.25
+      },
+      "minecraft:follow_range": {
+        "value": 48,
+        "max": 48
+      },
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "can_pass_doors": true,
+        "can_open_doors": true,
+        "avoid_damage_blocks": true
+      },
+      "minecraft:annotation.open_door": {},
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:hurt_on_condition": {
+        "damage_conditions": [
+          {
+            "filters": {
+              "test": "in_lava",
+              "subject": "self",
+              "operator": "==",
+              "value": true
+            },
+            "cause": "lava",
+            "damage_per_tick": 4
+          }
+        ]
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "on_damage": {
+              "filters": {
+                "test": "is_owner",
+                "subject": "other",
+                "value": true
+              }
+            },
+            "deals_damage": "no"
+          },
+          {
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "bodyguard"
+              }
+            },
+            "deals_damage": "no"
+          },
+          {
+            "cause": "fall",
+            "damage_multiplier": 0.3
+          },
+          {
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "monster"
+              }
+            },
+            "damage_multiplier": 0.7
+          }
+        ]
+      },
+      "minecraft:healable": {
+        "items": [
+          {
+            "item": "bread",
+            "heal_amount": 10
+          },
+          {
+            "item": "apple",
+            "heal_amount": 8
+          },
+          {
+            "item": "cooked_beef",
+            "heal_amount": 20
+          },
+          {
+            "item": "cooked_porkchop",
+            "heal_amount": 20
+          },
+          {
+            "item": "cooked_mutton",
+            "heal_amount": 15
+          },
+          {
+            "item": "cooked_chicken",
+            "heal_amount": 15
+          },
+          {
+            "item": "cooked_cod",
+            "heal_amount": 12
+          },
+          {
+            "item": "cooked_salmon",
+            "heal_amount": 15
+          },
+          {
+            "item": "baked_potato",
+            "heal_amount": 10
+          },
+          {
+            "item": "golden_carrot",
+            "heal_amount": 25
+          },
+          {
+            "item": "golden_apple",
+            "heal_amount": 60
+          }
+        ]
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.open_door": {
+        "priority": 6,
+        "close_door_after": true
+      },
+      "minecraft:behavior.random_stroll": {
+        "priority": 8,
+        "speed_multiplier": 0.7
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 9,
+        "look_distance": 8.0,
+        "probability": 0.05
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 10
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "scpguard:for_hire",
+            "scpguard:armed"
+          ]
+        }
+      },
+      "scpguard:on_hired": {
+        "remove": {
+          "component_groups": [
+            "scpguard:for_hire"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:hired",
+            "scpguard:following",
+            "scpguard:armed"
+          ]
+        },
+        "set_property": {
+          "scpguard:hired": true,
+          "scpguard:staying": false
+        }
+      },
+      "scpguard:stay_here": {
+        "remove": {
+          "component_groups": [
+            "scpguard:following"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:staying"
+          ]
+        },
+        "set_property": {
+          "scpguard:staying": true
+        }
+      },
+      "scpguard:follow_me": {
+        "remove": {
+          "component_groups": [
+            "scpguard:staying"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:following"
+          ]
+        },
+        "set_property": {
+          "scpguard:staying": false
+        }
+      },
+      "scpguard:reload": {
+        "remove": {
+          "component_groups": [
+            "scpguard:armed"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:reloading"
+          ]
+        },
+        "set_property": {
+          "scpguard:reloading": true
+        }
+      },
+      "scpguard:reload_done": {
+        "remove": {
+          "component_groups": [
+            "scpguard:reloading"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:armed"
+          ]
+        },
+        "set_property": {
+          "scpguard:reloading": false
+        }
+      }
+    }
+  }
+}

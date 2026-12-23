@@ -1,0 +1,344 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "scpguard:scp_096",
+      "spawn_category": "creature",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "properties": {
+        "scpguard:state": {
+          "type": "int",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "scpguard:docile": {
+        "minecraft:type_family": {
+          "family": [
+            "scp",
+            "scp_096",
+            "mob"
+          ]
+        },
+        "minecraft:collision_box": {
+          "width": 0.7,
+          "height": 2.4
+        },
+        "minecraft:movement": {
+          "value": 0.12
+        },
+        "minecraft:knockback_resistance": {
+          "value": 0.8
+        },
+        "minecraft:ambient_sound_interval": {
+          "event_name": "ambient",
+          "value": 5.0,
+          "range": 5.0
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 6,
+          "speed_multiplier": 1.0,
+          "xz_dist": 7,
+          "y_dist": 3
+        },
+        "minecraft:behavior.random_look_around": {
+          "priority": 7
+        }
+      },
+      "scpguard:distress": {
+        "minecraft:type_family": {
+          "family": [
+            "scp",
+            "scp_096",
+            "mob"
+          ]
+        },
+        "minecraft:collision_box": {
+          "width": 0.7,
+          "height": 2.4
+        },
+        "minecraft:movement": {
+          "value": 0.0
+        },
+        "minecraft:knockback_resistance": {
+          "value": 1.0
+        },
+        "minecraft:body_rotation_blocked": {},
+        "minecraft:ambient_sound_interval": {
+          "event_name": "undefined"
+        },
+        "minecraft:timer": {
+          "looping": false,
+          "time": 6.0,
+          "time_down_event": {
+            "event": "scpguard:enrage",
+            "target": "self"
+          }
+        }
+      },
+      "scpguard:rage": {
+        "minecraft:type_family": {
+          "family": [
+            "scp",
+            "scp_096",
+            "monster",
+            "mob"
+          ]
+        },
+        "minecraft:collision_box": {
+          "width": 0.7,
+          "height": 1.9
+        },
+        "minecraft:movement": {
+          "value": 0.5
+        },
+        "minecraft:follow_range": {
+          "value": 128,
+          "max": 128
+        },
+        "minecraft:knockback_resistance": {
+          "value": 1.0
+        },
+        "minecraft:attack": {
+          "damage": 24
+        },
+        "minecraft:ambient_sound_interval": {
+          "event_name": "ambient.aggressive",
+          "value": 2.5,
+          "range": 0.8
+        },
+        "minecraft:annotation.break_door": {
+          "break_time": 0.5,
+          "min_difficulty": "easy"
+        },
+        "minecraft:behavior.break_door": {
+          "priority": 1
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "reselect_targets": true,
+          "scan_interval": 10,
+          "within_radius": 128.0,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "scpguard_saw_096"
+              },
+              "max_dist": 128,
+              "reevaluate_description": true
+            }
+          ]
+        },
+        "minecraft:behavior.melee_box_attack": {
+          "priority": 2,
+          "speed_multiplier": 1.0,
+          "track_target": true,
+          "require_complete_path": false,
+          "cooldown_time": 0.7
+        }
+      },
+      "scpguard:calming": {
+        "minecraft:type_family": {
+          "family": [
+            "scp",
+            "scp_096",
+            "mob"
+          ]
+        },
+        "minecraft:collision_box": {
+          "width": 0.8,
+          "height": 1.5
+        },
+        "minecraft:movement": {
+          "value": 0.0
+        },
+        "minecraft:knockback_resistance": {
+          "value": 1.0
+        },
+        "minecraft:body_rotation_blocked": {},
+        "minecraft:ambient_sound_interval": {
+          "event_name": "ambient",
+          "value": 2.0,
+          "range": 2.0
+        },
+        "minecraft:timer": {
+          "looping": false,
+          "time": 14.0,
+          "time_down_event": {
+            "event": "scpguard:become_docile",
+            "target": "self"
+          }
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "scp",
+          "scp_096",
+          "mob"
+        ]
+      },
+      "minecraft:is_hidden_when_invisible": {},
+      "minecraft:nameable": {},
+      "minecraft:persistent": {},
+      "minecraft:fire_immune": {},
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0,
+        "breathes_water": true
+      },
+      "minecraft:collision_box": {
+        "width": 0.7,
+        "height": 2.4
+      },
+      "minecraft:health": {
+        "value": 400,
+        "max": 400
+      },
+      "minecraft:movement": {
+        "value": 0.12
+      },
+      "minecraft:follow_range": {
+        "value": 64,
+        "max": 128
+      },
+      "minecraft:navigation.climb": {
+        "can_path_over_water": true,
+        "can_pass_doors": true,
+        "can_open_doors": true,
+        "can_break_doors": true
+      },
+      "minecraft:movement.basic": {
+        "max_turn": 60.0
+      },
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:variable_max_auto_step": {
+        "base_value": 1.0625,
+        "jump_prevented_value": 0.5625
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:loot": {
+        "table": "loot_tables/entities/scpguard_scp_096.json"
+      },
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 50 : 0"
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "drowning",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "suffocation",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "scpguard:docile"
+          ]
+        },
+        "set_property": {
+          "scpguard:state": 0
+        }
+      },
+      "scpguard:trigger": {
+        "remove": {
+          "component_groups": [
+            "scpguard:docile",
+            "scpguard:calming",
+            "scpguard:rage"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:distress"
+          ]
+        },
+        "set_property": {
+          "scpguard:state": 1
+        }
+      },
+      "scpguard:enrage": {
+        "remove": {
+          "component_groups": [
+            "scpguard:docile",
+            "scpguard:distress",
+            "scpguard:calming"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:rage"
+          ]
+        },
+        "set_property": {
+          "scpguard:state": 2
+        }
+      },
+      "scpguard:calm_down": {
+        "remove": {
+          "component_groups": [
+            "scpguard:docile",
+            "scpguard:distress",
+            "scpguard:rage"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:calming"
+          ]
+        },
+        "set_property": {
+          "scpguard:state": 3
+        }
+      },
+      "scpguard:become_docile": {
+        "remove": {
+          "component_groups": [
+            "scpguard:distress",
+            "scpguard:rage",
+            "scpguard:calming"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "scpguard:docile"
+          ]
+        },
+        "set_property": {
+          "scpguard:state": 0
+        }
+      }
+    }
+  }
+}

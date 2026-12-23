@@ -1,0 +1,60 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "SCP-096 + Bodyguard",
+    "description": "SCP-096 (do not look at its face) and a bodyguard you hire with an emerald. SCP-096 by Dr Dan, SCP Foundation, CC BY-SA 3.0.",
+    "uuid": "e63fc38a-2911-40a4-abd6-6f06aa906e45",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "d1f449d0-2c78-4c2f-985a-85c387a14813",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "9a205a2d-48b4-4615-88f5-15062ce37355",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "c0897743-7fc6-4252-b356-d9976e2d6d40",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "SCP-096 + Bodyguard add-on"
+    ],
+    "license": "CC BY-SA 3.0"
+  }
+}

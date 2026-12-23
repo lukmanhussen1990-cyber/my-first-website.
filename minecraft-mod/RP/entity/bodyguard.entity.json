@@ -1,0 +1,57 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "scpguard:bodyguard",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/scpguard/bodyguard"
+   },
+   "geometry": {
+    "default": "geometry.scpguard.bodyguard"
+   },
+   "spawn_egg": {
+    "texture": "scpguard_egg_bodyguard",
+    "texture_index": 0
+   },
+   "scripts": {
+    "pre_animation": [
+     "variable.pace = math.clamp(query.modified_move_speed * 2.2, 0, 1);",
+     "variable.run = math.clamp((query.modified_move_speed - 0.55) * 2.9, 0, 1);",
+     "variable.walk = variable.pace * (1 - variable.run);",
+     "variable.still = 1 - variable.pace;",
+     "variable.moved = query.modified_distance_moved - (variable.before ?? query.modified_distance_moved);",
+     "variable.before = query.modified_distance_moved;",
+     "variable.steps = (variable.steps ?? 0) + variable.moved * math.lerp(0.2, 0.106, variable.run);",
+     "variable.alert = query.has_target ? 1.5 : math.max(0, (variable.alert ?? 0) - query.delta_time);"
+    ],
+    "animate": [
+     "main",
+     {
+      "walk": "variable.walk"
+     },
+     {
+      "run": "variable.run"
+     }
+    ]
+   },
+   "animations": {
+    "main": "controller.animation.scpguard.bodyguard.main",
+    "ready": "animation.scpguard.bodyguard.ready",
+    "stay": "animation.scpguard.bodyguard.stay",
+    "aim": "animation.scpguard.bodyguard.aim",
+    "look": "animation.scpguard.bodyguard.look",
+    "look_aim": "animation.scpguard.bodyguard.look_aim",
+    "walk": "animation.scpguard.bodyguard.walk",
+    "run": "animation.scpguard.bodyguard.run",
+    "reload": "animation.scpguard.bodyguard.reload"
+   },
+   "render_controllers": [
+    "controller.render.scpguard.default"
+   ],
+   "enable_attachables": false
+  }
+ }
+}
