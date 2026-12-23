@@ -1,0 +1,20 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:attachable": {
+  "description": {
+   "identifier": "rdp:gas_mask",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/gas_mask"
+   },
+   "geometry": {
+    "default": "geometry.rdp.gas_mask"
+   },
+   "render_controllers": [
+    "controller.render.rdp.simple"
+   ]
+  }
+ }
+}

@@ -1,0 +1,154 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.rdp.adult_worm": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('rdp:fed')]"
+   ],
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.default",
+      "Texture.fed"
+     ]
+    }
+   }
+  },
+  "controller.render.rdp.larva": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('rdp:clinging')]"
+   ],
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.default",
+      "Texture.fed"
+     ]
+    }
+   }
+  },
+  "controller.render.rdp.simple": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.rdp.glow": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.rdp.mist": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "uv_anim": {
+    "offset": [
+     "0.0",
+     "0.0"
+    ],
+    "scale": [
+     "1.0",
+     "1.0"
+    ]
+   },
+   "light_color_multiplier": 1.5
+  },
+  "controller.render.rdp.tornado": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('rdp:tint')]"
+   ],
+   "uv_anim": {
+    "offset": [
+     "0.0",
+     "0.0"
+    ],
+    "scale": [
+     "1.0",
+     "1.0"
+    ]
+   },
+   "light_color_multiplier": 1.5,
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.earth",
+      "Texture.sand",
+      "Texture.stone",
+      "Texture.water",
+      "Texture.red",
+      "Texture.dark"
+     ]
+    }
+   }
+  },
+  "controller.render.rdp.fire_cloud": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skins[math.floor(query.property('rdp:fade') * 3.9)]"
+   ],
+   "ignore_lighting": true,
+   "uv_anim": {
+    "offset": [
+     "0.0",
+     "0.0"
+    ],
+    "scale": [
+     "1.0",
+     "1.0"
+    ]
+   },
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.t0",
+      "Texture.t1",
+      "Texture.t2",
+      "Texture.t3"
+     ]
+    }
+   }
+  }
+ }
+}

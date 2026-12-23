@@ -1,0 +1,22 @@
+{
+ "format_version": "1.16.100",
+ "minecraft:fog_settings": {
+  "description": {
+   "identifier": "rdp:fog_flash"
+  },
+  "distance": {
+   "air": {
+    "fog_start": 0,
+    "fog_end": 60,
+    "fog_color": "#f4f7ff",
+    "render_distance_type": "fixed"
+   },
+   "weather": {
+    "fog_start": 0,
+    "fog_end": 60,
+    "fog_color": "#f4f7ff",
+    "render_distance_type": "fixed"
+   }
+  }
+ }
+}

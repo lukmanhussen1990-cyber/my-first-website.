@@ -1,0 +1,50 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:adult_worm",
+   "materials": {
+    "default": "entity_emissive_alpha"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/adult_worm",
+    "fed": "textures/entity/rdp/adult_worm_fed"
+   },
+   "geometry": {
+    "default": "geometry.rdp.adult_worm"
+   },
+   "render_controllers": [
+    "controller.render.rdp.adult_worm"
+   ],
+   "animations": {
+    "rest": "animation.rdp.adult.rest",
+    "alive": "animation.rdp.adult.alive",
+    "crawl": "animation.rdp.adult.crawl",
+    "swim": "animation.rdp.adult.swim",
+    "look": "animation.rdp.adult.look",
+    "burrow": "animation.rdp.adult.burrow",
+    "burst": "animation.rdp.adult.burst",
+    "dive": "animation.rdp.adult.dive",
+    "bite": "animation.rdp.adult.bite",
+    "swallow": "animation.rdp.adult.swallow",
+    "chew": "animation.rdp.adult.chew",
+    "hurt": "animation.rdp.adult.hurt",
+    "die": "animation.rdp.adult.die",
+    "ctl": "controller.animation.rdp.adult"
+   },
+   "scripts": {
+    "should_update_bones_and_effects_offscreen": "1.0",
+    "animate": [
+     "alive",
+     "ctl",
+     {
+      "hurt": "query.hurt_time > 0 ? 0.8 : 0.0"
+     }
+    ]
+   },
+   "spawn_egg": {
+    "texture": "rdp_adult_worm_egg"
+   }
+  }
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "format_version": "1.16.100",
+ "minecraft:fog_settings": {
+  "description": {
+   "identifier": "rdp:fog_flood_9"
+  },
+  "distance": {
+   "air": {
+    "fog_start": 3.5,
+    "fog_end": 38.7,
+    "fog_color": "#5d6a72",
+    "render_distance_type": "fixed"
+   },
+   "weather": {
+    "fog_start": 3.5,
+    "fog_end": 38.7,
+    "fog_color": "#5d6a72",
+    "render_distance_type": "fixed"
+   }
+  }
+ }
+}

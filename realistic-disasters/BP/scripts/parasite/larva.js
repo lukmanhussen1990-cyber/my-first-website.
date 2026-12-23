@@ -110,6 +110,7 @@ function tickCling(c, tick) {
     sound(player.dimension, "rdp.worm.bite", body, 0.7, rnd(1, 1.3));
     if (settings.horror > 1) spark(player.dimension, "rdp:blood", { x: body.x, y: body.y + 1.35, z: body.z }, { n: 3 });
   }
+  if (age === c.need - 22) safe(() => e.playAnimation("animation.rdp.larva.burrow", { blendOutTime: 0.1 }));
   if (age < c.need) return;
   // Too late: it is inside.
   clinging.delete(id);

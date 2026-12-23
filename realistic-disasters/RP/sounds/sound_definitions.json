@@ -1,0 +1,1105 @@
+{
+ "format_version": "1.20.20",
+ "sound_definitions": {
+  "rdp.wind.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/wind_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tornado.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tornado_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tornado.close": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tornado_close",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tornado.start": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tornado_start",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.hail.roof": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/hail_roof",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.ui.start": {
+   "category": "ui",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/ui_start",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.ui.calm": {
+   "category": "ui",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/ui_calm",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.radio.beep": {
+   "category": "ui",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/radio_beep",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.quake.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/quake_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.quake.rattle": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/quake_rattle",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.quake.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/quake_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.quake.hit": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/quake_hit",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.quake.crack": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/quake_crack",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/quake_crack2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.meteor.scream": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 96.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/meteor_scream",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.meteor.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/meteor_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.meteor.boom": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 200.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/meteor_boom",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.meteor.boom_far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 256.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/meteor_boom_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.thunder.near": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/thunder_near",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/thunder_near2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.thunder.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/thunder_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/thunder_far2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.rain.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/rain_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.flood.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/flood_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.flood.start": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/flood_start",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sink.creak": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sink_creak",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sink.drop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sink_drop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sink.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sink_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sink.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sink_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sand.start": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sand_start",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sand.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sand_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sand.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sand_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.blizzard.start": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/blizzard_start",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.blizzard.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/blizzard_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.blizzard.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/blizzard_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.fire.start": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/fire_start",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.fire.crack": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/fire_crack",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/fire_crack2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/fire_crack3",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.fire.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/fire_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.fire.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/fire_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.hurricane.start": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/hurricane_start",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.hurricane.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/hurricane_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.hurricane.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/hurricane_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.hurricane.eye": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/hurricane_eye",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.hurricane.creak": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/hurricane_creak",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tsunami.pull": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tsunami_pull",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tsunami.start": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tsunami_start",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tsunami.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tsunami_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tsunami.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tsunami_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tsunami.hit": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tsunami_hit",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.volcano.rumble": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/volcano_rumble",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.volcano.boom": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 200.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/volcano_boom",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.volcano.boom_far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 256.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/volcano_boom_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.volcano.bomb": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/volcano_bomb",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.volcano.cloud": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/volcano_cloud",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.volcano.far": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 160.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/volcano_far",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.volcano.loop": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/volcano_loop",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.crawl": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_crawl",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_crawl2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_crawl3",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.bite": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_bite",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_bite2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_bite3",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.chew": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_chew",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_chew2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.breathe": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_breathe",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.burst": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_burst",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.scream": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 96.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_scream",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_scream2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.swallow": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_swallow",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.spit": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_spit",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.squish": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_squish",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_squish2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_squish3",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.burrow": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_burrow",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.dig": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_dig",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_dig2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.tear": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_tear",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/worm_tear2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.hatch": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_hatch",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.worm.die": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/worm_die",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.body.scratch": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/body_scratch",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.body.cramp": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/body_cramp",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.body.cough": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/body_cough",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.body.heartbeat": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/body_heartbeat",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.body.cut": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/body_cut",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.host.groan": {
+   "category": "hostile",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/host_groan",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/rdp/host_groan2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tornado.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tornado_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.quake.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/quake_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.meteor.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/meteor_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.thunder.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/thunder_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.flood.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/flood_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sink.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sink_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.sand.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/sand_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.blizzard.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/blizzard_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.fire.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/fire_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.hurricane.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/hurricane_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.tsunami.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/tsunami_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "rdp.volcano.end": {
+   "category": "weather",
+   "min_distance": 24.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/rdp/volcano_end",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  }
+ }
+}

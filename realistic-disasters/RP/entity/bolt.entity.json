@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:bolt",
+   "materials": {
+    "default": "entity_emissive_alpha"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/bolt"
+   },
+   "geometry": {
+    "default": "geometry.rdp.bolt"
+   },
+   "render_controllers": [
+    "controller.render.rdp.glow"
+   ],
+   "animations": {
+    "move": "animation.rdp.bolt"
+   },
+   "scripts": {
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "resource_pack_name": "rdp",
+ "texture_name": "atlas.terrain",
+ "padding": 8,
+ "num_mip_levels": 4,
+ "texture_data": {
+  "rdp_nest_flesh": {
+   "textures": "textures/blocks/rdp/nest_flesh"
+  },
+  "rdp_egg_cluster": {
+   "textures": "textures/blocks/rdp/egg_cluster"
+  },
+  "rdp_slime_threads": {
+   "textures": "textures/blocks/rdp/slime_threads"
+  },
+  "rdp_ash": {
+   "textures": "textures/blocks/rdp/ash"
+  },
+  "rdp_drift": {
+   "textures": "textures/blocks/rdp/drift"
+  },
+  "rdp_charred_side": {
+   "textures": "textures/blocks/rdp/charred_side"
+  },
+  "rdp_charred_top": {
+   "textures": "textures/blocks/rdp/charred_top"
+  },
+  "rdp_scorched_side": {
+   "textures": "textures/blocks/rdp/scorched_side"
+  },
+  "rdp_scorched_top": {
+   "textures": "textures/blocks/rdp/scorched_top"
+  },
+  "rdp_cracked_top": {
+   "textures": "textures/blocks/rdp/cracked_top"
+  },
+  "rdp_wet_sand": {
+   "textures": "textures/blocks/rdp/wet_sand"
+  },
+  "rdp_seaweed": {
+   "textures": "textures/blocks/rdp/seaweed"
+  },
+  "rdp_hot_meteorite": {
+   "textures": "textures/blocks/rdp/hot_meteorite"
+  },
+  "rdp_meteorite": {
+   "textures": "textures/blocks/rdp/meteorite"
+  },
+  "rdp_lava_crust": {
+   "textures": "textures/blocks/rdp/lava_crust"
+  },
+  "rdp_wildfire": {
+   "textures": "textures/blocks/rdp/wildfire"
+  }
+ }
+}

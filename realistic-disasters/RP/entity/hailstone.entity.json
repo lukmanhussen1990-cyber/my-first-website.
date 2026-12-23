@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:hailstone",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/hailstone"
+   },
+   "geometry": {
+    "default": "geometry.rdp.hailstone"
+   },
+   "render_controllers": [
+    "controller.render.rdp.simple"
+   ],
+   "animations": {
+    "move": "animation.rdp.hailstone"
+   },
+   "scripts": {
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

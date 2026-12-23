@@ -1,0 +1,23 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:biome_probe",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/hailstone"
+   },
+   "geometry": {
+    "default": "geometry.rdp.hailstone"
+   },
+   "render_controllers": [
+    "controller.render.rdp.simple"
+   ],
+   "scripts": {
+    "scale": "0.0"
+   }
+  }
+ }
+}

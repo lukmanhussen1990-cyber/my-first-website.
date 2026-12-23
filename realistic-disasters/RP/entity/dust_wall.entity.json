@@ -1,0 +1,29 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:dust_wall",
+   "materials": {
+    "default": "breeze_wind"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/dust_wall"
+   },
+   "geometry": {
+    "default": "geometry.rdp.dust_wall"
+   },
+   "render_controllers": [
+    "controller.render.rdp.mist"
+   ],
+   "animations": {
+    "move": "animation.rdp.dust_wall"
+   },
+   "scripts": {
+    "should_update_bones_and_effects_offscreen": "1.0",
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

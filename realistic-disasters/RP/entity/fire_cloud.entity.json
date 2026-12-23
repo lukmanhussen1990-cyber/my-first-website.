@@ -1,0 +1,31 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:fire_cloud",
+   "materials": {
+    "default": "breeze_wind"
+   },
+   "textures": {
+    "t0": "textures/entity/rdp/fire_cloud0",
+    "t1": "textures/entity/rdp/fire_cloud1",
+    "t2": "textures/entity/rdp/fire_cloud2",
+    "t3": "textures/entity/rdp/fire_cloud3"
+   },
+   "geometry": {
+    "default": "geometry.rdp.fire_cloud"
+   },
+   "render_controllers": [
+    "controller.render.rdp.fire_cloud"
+   ],
+   "animations": {
+    "move": "animation.rdp.fire_cloud"
+   },
+   "scripts": {
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

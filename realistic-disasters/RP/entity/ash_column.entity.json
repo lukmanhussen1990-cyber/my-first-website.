@@ -1,0 +1,29 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:ash_column",
+   "materials": {
+    "default": "breeze_wind"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/ash_column"
+   },
+   "geometry": {
+    "default": "geometry.rdp.ash_column"
+   },
+   "render_controllers": [
+    "controller.render.rdp.mist"
+   ],
+   "animations": {
+    "move": "animation.rdp.ash_column"
+   },
+   "scripts": {
+    "should_update_bones_and_effects_offscreen": "1.0",
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

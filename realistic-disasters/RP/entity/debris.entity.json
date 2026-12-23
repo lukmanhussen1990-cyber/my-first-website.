@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:debris",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/debris"
+   },
+   "geometry": {
+    "default": "geometry.rdp.debris"
+   },
+   "render_controllers": [
+    "controller.render.rdp.simple"
+   ],
+   "animations": {
+    "move": "animation.rdp.debris"
+   },
+   "scripts": {
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

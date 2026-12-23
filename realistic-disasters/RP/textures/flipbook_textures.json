@@ -1,0 +1,17 @@
+[
+ {
+  "flipbook_texture": "textures/blocks/rdp/wildfire",
+  "atlas_tile": "rdp_wildfire",
+  "ticks_per_frame": 2
+ },
+ {
+  "flipbook_texture": "textures/blocks/rdp/lava_crust",
+  "atlas_tile": "rdp_lava_crust",
+  "ticks_per_frame": 7
+ },
+ {
+  "flipbook_texture": "textures/blocks/rdp/hot_meteorite",
+  "atlas_tile": "rdp_hot_meteorite",
+  "ticks_per_frame": 9
+ }
+]

@@ -1,0 +1,49 @@
+{
+ "format_version": [
+  1,
+  1,
+  0
+ ],
+ "rdp:nest_flesh": {
+  "sound": "slime"
+ },
+ "rdp:egg_cluster": {
+  "sound": "slime"
+ },
+ "rdp:slime_threads": {
+  "sound": "web"
+ },
+ "rdp:ash_layer": {
+  "sound": "sand"
+ },
+ "rdp:sand_layer": {
+  "sound": "sand"
+ },
+ "rdp:charred_log": {
+  "sound": "wood"
+ },
+ "rdp:scorched_earth": {
+  "sound": "gravel"
+ },
+ "rdp:cracked_ground": {
+  "sound": "gravel"
+ },
+ "rdp:wet_sand": {
+  "sound": "sand"
+ },
+ "rdp:seaweed": {
+  "sound": "grass"
+ },
+ "rdp:hot_meteorite": {
+  "sound": "deepslate"
+ },
+ "rdp:meteorite": {
+  "sound": "deepslate"
+ },
+ "rdp:lava_crust": {
+  "sound": "stone"
+ },
+ "rdp:wildfire": {
+  "sound": "cloth"
+ }
+}

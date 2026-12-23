@@ -1,0 +1,22 @@
+{
+ "format_version": "1.16.100",
+ "minecraft:fog_settings": {
+  "description": {
+   "identifier": "rdp:fog_tornado_10"
+  },
+  "distance": {
+   "air": {
+    "fog_start": 1.5,
+    "fog_end": 34.0,
+    "fog_color": "#6f7a5c",
+    "render_distance_type": "fixed"
+   },
+   "weather": {
+    "fog_start": 1.5,
+    "fog_end": 34.0,
+    "fog_color": "#6f7a5c",
+    "render_distance_type": "fixed"
+   }
+  }
+ }
+}

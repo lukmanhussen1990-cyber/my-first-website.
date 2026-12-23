@@ -1,0 +1,29 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:wave",
+   "materials": {
+    "default": "breeze_wind"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/wave"
+   },
+   "geometry": {
+    "default": "geometry.rdp.wave"
+   },
+   "render_controllers": [
+    "controller.render.rdp.mist"
+   ],
+   "animations": {
+    "move": "animation.rdp.wave"
+   },
+   "scripts": {
+    "should_update_bones_and_effects_offscreen": "1.0",
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

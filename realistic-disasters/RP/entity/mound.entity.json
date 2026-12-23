@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:mound",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/mound"
+   },
+   "geometry": {
+    "default": "geometry.rdp.mound"
+   },
+   "render_controllers": [
+    "controller.render.rdp.simple"
+   ],
+   "animations": {
+    "move": "animation.rdp.mound"
+   },
+   "scripts": {
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

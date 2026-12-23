@@ -1,0 +1,22 @@
+{
+ "format_version": "1.16.100",
+ "minecraft:fog_settings": {
+  "description": {
+   "identifier": "rdp:fog_wildfire_6"
+  },
+  "distance": {
+   "air": {
+    "fog_start": 7.8,
+    "fog_end": 34.5,
+    "fog_color": "#7a4a2c",
+    "render_distance_type": "fixed"
+   },
+   "weather": {
+    "fog_start": 7.8,
+    "fog_end": 34.5,
+    "fog_color": "#7a4a2c",
+    "render_distance_type": "fixed"
+   }
+  }
+ }
+}

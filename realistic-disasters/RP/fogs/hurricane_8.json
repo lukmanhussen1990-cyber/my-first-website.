@@ -1,0 +1,22 @@
+{
+ "format_version": "1.16.100",
+ "minecraft:fog_settings": {
+  "description": {
+   "identifier": "rdp:fog_hurricane_8"
+  },
+  "distance": {
+   "air": {
+    "fog_start": 3.6,
+    "fog_end": 26.3,
+    "fog_color": "#6c7780",
+    "render_distance_type": "fixed"
+   },
+   "weather": {
+    "fog_start": 3.6,
+    "fog_end": 26.3,
+    "fog_color": "#6c7780",
+    "render_distance_type": "fixed"
+   }
+  }
+ }
+}

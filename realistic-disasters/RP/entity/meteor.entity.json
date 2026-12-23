@@ -1,0 +1,29 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:meteor",
+   "materials": {
+    "default": "entity_emissive_alpha"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/meteor"
+   },
+   "geometry": {
+    "default": "geometry.rdp.meteor"
+   },
+   "render_controllers": [
+    "controller.render.rdp.simple"
+   ],
+   "animations": {
+    "move": "animation.rdp.meteor"
+   },
+   "scripts": {
+    "should_update_bones_and_effects_offscreen": "1.0",
+    "animate": [
+     "move"
+    ]
+   }
+  }
+ }
+}

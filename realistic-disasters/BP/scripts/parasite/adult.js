@@ -129,7 +129,7 @@ function step(w, tick) {
     case "bite": if (age > 12) setState(w, "above"); return;
     case "above": above(w, p, dim, tick); return;
     case "dive":
-      if (age < 16) return;
+      if (age < 22) return;
       safe(() => e.triggerEvent("rdp:burrow"));
       safe(() => e.teleport({ x: p.x, y: p.y - ADULT.depth, z: p.z }));
       // Too near for a good attack: it goes away first and comes back.

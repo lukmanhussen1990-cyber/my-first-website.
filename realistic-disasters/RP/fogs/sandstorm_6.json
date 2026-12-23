@@ -1,0 +1,22 @@
+{
+ "format_version": "1.16.100",
+ "minecraft:fog_settings": {
+  "description": {
+   "identifier": "rdp:fog_sandstorm_6"
+  },
+  "distance": {
+   "air": {
+    "fog_start": 3.6,
+    "fog_end": 16,
+    "fog_color": "#cfa468",
+    "render_distance_type": "fixed"
+   },
+   "weather": {
+    "fog_start": 3.6,
+    "fog_end": 16,
+    "fog_color": "#cfa468",
+    "render_distance_type": "fixed"
+   }
+  }
+ }
+}

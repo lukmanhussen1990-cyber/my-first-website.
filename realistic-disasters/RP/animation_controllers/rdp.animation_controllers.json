@@ -1,0 +1,314 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.rdp.adult": {
+   "initial_state": "idle",
+   "states": {
+    "idle": {
+     "animations": [
+      "rest",
+      {
+       "look": "1.0"
+      },
+      {
+       "crawl": "query.is_in_water ? 0.0 : math.clamp(query.modified_move_speed * 2.5, 0.0, 1.0)"
+      },
+      {
+       "swim": "query.is_in_water ? 0.7 : 0.0"
+      }
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "under": "query.is_alive && query.property('rdp:state') == 'burrow'"
+      },
+      {
+       "burst": "query.is_alive && query.property('rdp:state') == 'ambush'"
+      },
+      {
+       "dive": "query.is_alive && query.property('rdp:state') == 'dive'"
+      },
+      {
+       "bite": "query.is_alive && query.property('rdp:state') == 'bite'"
+      },
+      {
+       "swallow": "query.is_alive && query.property('rdp:state') == 'swallow'"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "dead": {
+     "animations": [
+      "die"
+     ],
+     "transitions": [
+      {
+       "under": "query.is_alive && query.property('rdp:state') == 'burrow'"
+      },
+      {
+       "burst": "query.is_alive && query.property('rdp:state') == 'ambush'"
+      },
+      {
+       "dive": "query.is_alive && query.property('rdp:state') == 'dive'"
+      },
+      {
+       "bite": "query.is_alive && query.property('rdp:state') == 'bite'"
+      },
+      {
+       "swallow": "query.is_alive && query.property('rdp:state') == 'swallow'"
+      },
+      {
+       "idle": "!(!query.is_alive)"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "under": {
+     "animations": [
+      "burrow"
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "burst": "query.is_alive && query.property('rdp:state') == 'ambush'"
+      },
+      {
+       "dive": "query.is_alive && query.property('rdp:state') == 'dive'"
+      },
+      {
+       "bite": "query.is_alive && query.property('rdp:state') == 'bite'"
+      },
+      {
+       "swallow": "query.is_alive && query.property('rdp:state') == 'swallow'"
+      },
+      {
+       "idle": "!(query.is_alive && query.property('rdp:state') == 'burrow')"
+      }
+     ],
+     "blend_transition": 0.0
+    },
+    "burst": {
+     "animations": [
+      "burst"
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "under": "query.is_alive && query.property('rdp:state') == 'burrow'"
+      },
+      {
+       "dive": "query.is_alive && query.property('rdp:state') == 'dive'"
+      },
+      {
+       "bite": "query.is_alive && query.property('rdp:state') == 'bite'"
+      },
+      {
+       "swallow": "query.is_alive && query.property('rdp:state') == 'swallow'"
+      },
+      {
+       "idle": "!(query.is_alive && query.property('rdp:state') == 'ambush')"
+      }
+     ],
+     "blend_transition": 0.3
+    },
+    "dive": {
+     "animations": [
+      "dive"
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "under": "query.is_alive && query.property('rdp:state') == 'burrow'"
+      },
+      {
+       "burst": "query.is_alive && query.property('rdp:state') == 'ambush'"
+      },
+      {
+       "bite": "query.is_alive && query.property('rdp:state') == 'bite'"
+      },
+      {
+       "swallow": "query.is_alive && query.property('rdp:state') == 'swallow'"
+      },
+      {
+       "idle": "!(query.is_alive && query.property('rdp:state') == 'dive')"
+      }
+     ],
+     "blend_transition": 0.05
+    },
+    "bite": {
+     "animations": [
+      "bite"
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "under": "query.is_alive && query.property('rdp:state') == 'burrow'"
+      },
+      {
+       "burst": "query.is_alive && query.property('rdp:state') == 'ambush'"
+      },
+      {
+       "dive": "query.is_alive && query.property('rdp:state') == 'dive'"
+      },
+      {
+       "swallow": "query.is_alive && query.property('rdp:state') == 'swallow'"
+      },
+      {
+       "idle": "!(query.is_alive && query.property('rdp:state') == 'bite')"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "swallow": {
+     "animations": [
+      "swallow",
+      "chew"
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "under": "query.is_alive && query.property('rdp:state') == 'burrow'"
+      },
+      {
+       "burst": "query.is_alive && query.property('rdp:state') == 'ambush'"
+      },
+      {
+       "dive": "query.is_alive && query.property('rdp:state') == 'dive'"
+      },
+      {
+       "bite": "query.is_alive && query.property('rdp:state') == 'bite'"
+      },
+      {
+       "idle": "!(query.is_alive && query.property('rdp:state') == 'swallow')"
+      }
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  },
+  "controller.animation.rdp.larva": {
+   "initial_state": "free",
+   "states": {
+    "free": {
+     "animations": [
+      "rest",
+      {
+       "crawl": "query.is_in_water ? 0.0 : math.clamp(query.modified_move_speed * 2.5, 0.0, 1.0)"
+      },
+      {
+       "swim": "query.is_in_water ? 1.0 : 0.0"
+      }
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "cling": "query.is_alive && query.property('rdp:clinging')"
+      },
+      {
+       "climb": "query.is_alive && !query.property('rdp:clinging') && query.is_wall_climbing"
+      },
+      {
+       "jump": "query.is_alive && !query.property('rdp:clinging') && !query.is_wall_climbing && !query.is_on_ground && !query.is_in_water && !query.is_riding"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "dead": {
+     "animations": [
+      "die"
+     ],
+     "transitions": [
+      {
+       "cling": "query.is_alive && query.property('rdp:clinging')"
+      },
+      {
+       "climb": "query.is_alive && !query.property('rdp:clinging') && query.is_wall_climbing"
+      },
+      {
+       "jump": "query.is_alive && !query.property('rdp:clinging') && !query.is_wall_climbing && !query.is_on_ground && !query.is_in_water && !query.is_riding"
+      },
+      {
+       "free": "!(!query.is_alive)"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "cling": {
+     "animations": [
+      "cling",
+      "chew"
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "climb": "query.is_alive && !query.property('rdp:clinging') && query.is_wall_climbing"
+      },
+      {
+       "jump": "query.is_alive && !query.property('rdp:clinging') && !query.is_wall_climbing && !query.is_on_ground && !query.is_in_water && !query.is_riding"
+      },
+      {
+       "free": "!(query.is_alive && query.property('rdp:clinging'))"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "climb": {
+     "animations": [
+      "climb"
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "cling": "query.is_alive && query.property('rdp:clinging')"
+      },
+      {
+       "jump": "query.is_alive && !query.property('rdp:clinging') && !query.is_wall_climbing && !query.is_on_ground && !query.is_in_water && !query.is_riding"
+      },
+      {
+       "free": "!(query.is_alive && !query.property('rdp:clinging') && query.is_wall_climbing)"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "jump": {
+     "animations": [
+      "jump"
+     ],
+     "transitions": [
+      {
+       "dead": "!query.is_alive"
+      },
+      {
+       "cling": "query.is_alive && query.property('rdp:clinging')"
+      },
+      {
+       "climb": "query.is_alive && !query.property('rdp:clinging') && query.is_wall_climbing"
+      },
+      {
+       "free": "!(query.is_alive && !query.property('rdp:clinging') && !query.is_wall_climbing && !query.is_on_ground && !query.is_in_water && !query.is_riding)"
+      }
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  }
+ }
+}

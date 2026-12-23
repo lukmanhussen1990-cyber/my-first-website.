@@ -1,0 +1,47 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "rdp:larva",
+   "materials": {
+    "default": "entity_emissive_alpha"
+   },
+   "textures": {
+    "default": "textures/entity/rdp/larva",
+    "fed": "textures/entity/rdp/larva_fed"
+   },
+   "geometry": {
+    "default": "geometry.rdp.larva"
+   },
+   "render_controllers": [
+    "controller.render.rdp.larva"
+   ],
+   "animations": {
+    "rest": "animation.rdp.larva.rest",
+    "alive": "animation.rdp.larva.alive",
+    "crawl": "animation.rdp.larva.crawl",
+    "swim": "animation.rdp.larva.swim",
+    "climb": "animation.rdp.larva.climb",
+    "jump": "animation.rdp.larva.jump",
+    "cling": "animation.rdp.larva.cling",
+    "chew": "animation.rdp.larva.chew",
+    "burrow": "animation.rdp.larva.burrow",
+    "hurt": "animation.rdp.larva.hurt",
+    "die": "animation.rdp.larva.die",
+    "ctl": "controller.animation.rdp.larva"
+   },
+   "scripts": {
+    "animate": [
+     "alive",
+     "ctl",
+     {
+      "hurt": "query.hurt_time > 0 ? 0.8 : 0.0"
+     }
+    ]
+   },
+   "spawn_egg": {
+    "texture": "rdp_larva_egg"
+   }
+  }
+ }
+}

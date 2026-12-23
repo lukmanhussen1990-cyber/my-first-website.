@@ -1,0 +1,96 @@
+{
+ "resource_pack_name": "rdp",
+ "texture_name": "atlas.items",
+ "texture_data": {
+  "rdp_tornado_item": {
+   "textures": "textures/items/rdp/tornado_item"
+  },
+  "rdp_earthquake_item": {
+   "textures": "textures/items/rdp/earthquake_item"
+  },
+  "rdp_tsunami_item": {
+   "textures": "textures/items/rdp/tsunami_item"
+  },
+  "rdp_flash_flood_item": {
+   "textures": "textures/items/rdp/flash_flood_item"
+  },
+  "rdp_volcano_item": {
+   "textures": "textures/items/rdp/volcano_item"
+  },
+  "rdp_meteor_item": {
+   "textures": "textures/items/rdp/meteor_item"
+  },
+  "rdp_thunderstorm_item": {
+   "textures": "textures/items/rdp/thunderstorm_item"
+  },
+  "rdp_hurricane_item": {
+   "textures": "textures/items/rdp/hurricane_item"
+  },
+  "rdp_wildfire_item": {
+   "textures": "textures/items/rdp/wildfire_item"
+  },
+  "rdp_blizzard_item": {
+   "textures": "textures/items/rdp/blizzard_item"
+  },
+  "rdp_sandstorm_item": {
+   "textures": "textures/items/rdp/sandstorm_item"
+  },
+  "rdp_sinkhole_item": {
+   "textures": "textures/items/rdp/sinkhole_item"
+  },
+  "rdp_control_book": {
+   "textures": "textures/items/rdp/control_book"
+  },
+  "rdp_calm_stone": {
+   "textures": "textures/items/rdp/calm_stone"
+  },
+  "rdp_restore_land": {
+   "textures": "textures/items/rdp/restore_land"
+  },
+  "rdp_weather_radio": {
+   "textures": "textures/items/rdp/weather_radio"
+  },
+  "rdp_gas_mask": {
+   "textures": "textures/items/rdp/gas_mask"
+  },
+  "rdp_disaster_core": {
+   "textures": "textures/items/rdp/disaster_core"
+  },
+  "rdp_tweezers": {
+   "textures": "textures/items/rdp/tweezers"
+  },
+  "rdp_bitter_tea": {
+   "textures": "textures/items/rdp/bitter_tea"
+  },
+  "rdp_worm_pills": {
+   "textures": "textures/items/rdp/worm_pills"
+  },
+  "rdp_surgery_kit": {
+   "textures": "textures/items/rdp/surgery_kit"
+  },
+  "rdp_serum": {
+   "textures": "textures/items/rdp/serum"
+  },
+  "rdp_blood_test": {
+   "textures": "textures/items/rdp/blood_test"
+  },
+  "rdp_infected_meat": {
+   "textures": "textures/items/rdp/infected_meat"
+  },
+  "rdp_seared_meat": {
+   "textures": "textures/items/rdp/seared_meat"
+  },
+  "rdp_worm_gland": {
+   "textures": "textures/items/rdp/worm_gland"
+  },
+  "rdp_worm_teeth": {
+   "textures": "textures/items/rdp/worm_teeth"
+  },
+  "rdp_larva_egg": {
+   "textures": "textures/items/rdp/larva_egg"
+  },
+  "rdp_adult_worm_egg": {
+   "textures": "textures/items/rdp/adult_worm_egg"
+  }
+ }
+}
