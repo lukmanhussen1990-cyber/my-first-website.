@@ -38,7 +38,7 @@ export class Volcano extends Disaster {
     this.high = Math.min(cfg.cone[i], Math.floor((this.radius - 5 - this.pit) / 1.1));
     this.foot = Math.min(this.radius - 2, Math.round(this.high * 1.1) + this.pit + 3);
     this.map = new HeightMap(this.dim, at.x, at.z, this.foot + 4);
-    this.job(this.map.measure());
+    this.job(this.map.measure(), 3);
     /** Shaking, thickness of the falling ash and size of the ash column, 0 to 1. */
     this.rumble = 0;
     this.ash = 0;
@@ -170,7 +170,7 @@ export class Volcano extends Disaster {
   }
   rock(x, z, i, j) {
     const { seed } = this, d = Math.hypot(i, j) || 0.01, u = d / this.foot, w = noise(x / 3, z / 3, seed + 5);
-    if (u < 0.75 && Math.abs(noise(x / 4.5, z / 4.5, seed + 6) - 0.5) < 0.03 * (1.5 - u)) return MAGMA;
+    if (u < 0.75 && Math.abs(noise(x / 4.5, z / 4.5, seed + 6) - 0.5) < 0.013 * (1.6 - u)) return MAGMA;
     if (noise((i / d) * 7 + 9, (j / d) * 7 + 9, seed + 4) > 0.6) return w < 0.55 ? BASALT : BLACK;
     return w > 0.72 ? SMOOTH : w < 0.2 ? BLACK : TUFF;
   }

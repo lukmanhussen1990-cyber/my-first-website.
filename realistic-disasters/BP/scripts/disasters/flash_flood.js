@@ -24,7 +24,7 @@ export class FlashFlood extends Disaster {
   *main() {
     const { cfg, i } = this, depth = cfg.depth[i], step = cfg.rise[i], half = Math.min(34, Math.floor(this.radius * 0.71));
     this.map = new HeightMap(this.dim, this.at.x, this.at.z, half + 3, true);
-    this.job(this.map.measure());
+    this.job(this.map.measure(), 3);
     this.wet = 0;
     this.flow = rnd(TAU);
     this.seed = irnd(1, 1e6);

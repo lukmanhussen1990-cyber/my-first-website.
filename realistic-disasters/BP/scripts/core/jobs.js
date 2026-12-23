@@ -8,14 +8,14 @@ import { speed } from "./speed.js";
 /** A step yields WAIT when it needs the block budget of the next tick, a number to sleep that many ticks. */
 export const WAIT = "wait";
 
-/** @type {{gen: Generator, tag: any, wake: number, done: boolean}[]} */
+/** "spent" is the time a job has used so far, divided by its weight: the one with the least is next. @type {{gen: Generator, tag: any, wake: number, done: boolean, spent: number, weight: number}[]} */
 const tasks = [];
 /** The run that was handed to the engine, the one it has not started yet, and for how long it is not asked again. */
 let turn = 0, waiting = 0, own = 0;
 
-/** Starts a job. The tag says whom it belongs to, so that it can be stopped together with it. */
-export function job(gen, tag = undefined) {
-  const task = { gen, tag, wake: 0, done: false };
+/** Starts a job. The tag says whom it belongs to, so that it can be stopped together with it. A job with a higher weight gets more time. */
+export function job(gen, tag = undefined, weight = 1) {
+  const task = { gen, tag, wake: 0, done: false, spent: Math.min(1e9, ...tasks.filter((t) => !t.done).map((t) => t.spent)) % 1e9, weight };
   tasks.push(task);
   return task;
 }
@@ -47,11 +47,12 @@ function* run(mine) {
   if (mine !== turn) return;
   waiting = 0;
   const tick = system.currentTick, start = Date.now(), limit = Math.max(1.5, Math.min(LIMIT.jobMs, LIMIT.allMs - speed.used));
-  for (let i = 0, idle = 0; idle < tasks.length; i++) {
-    if (mine !== turn || system.currentTick !== tick || Date.now() - start >= limit) return;
-    const t = tasks[i % tasks.length];
-    if (t.done || t.wake > tick) { idle++; continue; }
-    idle = 0;
+  let now = start;
+  for (;;) {
+    if (mine !== turn || system.currentTick !== tick || now - start >= limit) return;
+    let t;
+    for (const o of tasks) if (!o.done && o.wake <= tick && (!t || o.spent < t.spent)) t = o;
+    if (!t) return;
     let r;
     try {
       r = t.gen.next();
@@ -60,9 +61,16 @@ function* run(mine) {
       console.warn(`[RDP] job failed: ${e}\n${e?.stack ?? ""}`);
       continue;
     }
+    const then = now;
+    now = Date.now();
+    t.spent += (now - then + 0.2) / t.weight;
     if (r.done) t.done = true;
     else if (r.value === WAIT || speed.blocks <= 0) t.wake = tick + 1;
-    else if (typeof r.value === "number") t.wake = tick + r.value;
+    else if (typeof r.value === "number") {
+      t.wake = tick + r.value;
+      // Whoever has slept does not catch up.
+      if (r.value > 4) for (const o of tasks) if (!o.done && o !== t) t.spent = Math.max(t.spent, o.spent);
+    }
     yield;
   }
 }

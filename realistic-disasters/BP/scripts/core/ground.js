@@ -32,6 +32,7 @@ export class HeightMap {
     this.y = new Int16Array(n).fill(-999); // ground, or the roof of a building
     this.sea = new Int16Array(n).fill(-999); // water surface
     this.top = new Int16Array(n).fill(-999); // highest block
+    this.house = new Uint8Array(n); // 1 where something is built: "y" is its roof then
     /** Columns with something built, and columns with trees. @type {[number, number][]} */
     this.built = [];
     /** @type {[number, number][]} */
@@ -86,7 +87,7 @@ export class HeightMap {
     }
     this.y[i] = g.y;
     const id = g.typeId;
-    if (!isGround(id) && !isRock(id) && classOf(id) && !id.startsWith("rdp:")) this.built.push([x, z]);
+    if (!isGround(id) && !isRock(id) && classOf(id) && !id.startsWith("rdp:")) { this.built.push([x, z]); this.house[i] = 1; }
     else if (top.y > g.y + 1 && (isLeaves(top.typeId) || isLog(top.typeId))) this.trees.push([x, z]);
   }
   /** Edges where the land falls by at least "min" blocks: [x, z, direction x, direction z]. */
@@ -140,8 +141,8 @@ export function biomeAt(dim, pos, answer) {
 /** Water columns around a place: how many, their middle and the surface height. */
 export function findSea(dim, c, reach) {
   let n = 0, sx = 0, sz = 0, near = Infinity;
-  const heights = new Map();
-  for (let dx = -reach; dx <= reach; dx += 4) for (let dz = -reach; dz <= reach; dz += 4) {
+  const heights = new Map(), step = reach > 24 ? 6 : 4;
+  for (let dx = -reach; dx <= reach; dx += step) for (let dz = -reach; dz <= reach; dz += step) {
     const d = Math.hypot(dx, dz);
     if (d > reach) continue;
     const top = groundOf(dim, c.x + dx, c.z + dz, true);
@@ -153,7 +154,7 @@ export function findSea(dim, c, reach) {
   }
   if (!n) return undefined;
   const y = [...heights].sort((a, b) => b[1] - a[1])[0][0];
-  return { columns: n * 16, x: c.x + sx / n, z: c.z + sz / n, y, near };
+  return { columns: n * step * step, x: c.x + sx / n, z: c.z + sz / n, y, near };
 }
 
 /** Number of blocks of some types in a box. */

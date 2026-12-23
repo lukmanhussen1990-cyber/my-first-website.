@@ -26,9 +26,10 @@ export const tryBreak = (d, block, power, force, share) => breaks(power, classOf
 
 /**
  * Wind tears at a column from above: leaves and roofs first, then what is below. "scrape" turns grass into bare earth.
+ * "equal" makes it rarer that something breaks that is as strong as the storm; a long storm tests every block many times.
  * Returns the highest block it left alone.
  */
-export function tear(d, x, z, power, force, { depth = 3, scrape = 0, share = RULES.debrisShare } = {}) {
+export function tear(d, x, z, power, force, { depth = 3, scrape = 0, share = RULES.debrisShare, equal = 1 } = {}) {
   let b = topOf(d.dim, x, z);
   for (let i = 0; b && i < depth && speed.blocks > 0; i++) {
     const id = b.typeId, cls = classOf(id);
@@ -40,7 +41,7 @@ export function tear(d, x, z, power, force, { depth = 3, scrape = 0, share = RUL
     if (!cls) { b = below(d, b); continue; } // fire and the like
     // A piece that hangs in the air because its walls are gone is always taken.
     const loose = cls <= power && i === 0 && !held(d.dim, b.x, b.y, b.z);
-    if (cls === NEVER || !(loose || breaks(power, cls)) || !smash(d, b, force, isLog(id) ? Math.max(share, 0.35) : share)) return b;
+    if (cls === NEVER || !(loose || (breaks(power, cls) && (cls < power || equal === 1 || chance(equal)))) || !smash(d, b, force, isLog(id) ? Math.max(share, 0.35) : share)) return b;
     b = below(d, b);
   }
   return b;

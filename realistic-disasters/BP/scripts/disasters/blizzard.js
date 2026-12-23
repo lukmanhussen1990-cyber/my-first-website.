@@ -27,7 +27,7 @@ export class Blizzard extends Disaster {
     /** Body warmth of everybody, 100 to 0, and until when somebody is wet. @type {Map<string, {warm: number, wet: number, cosy: number}>} */
     this.bodies = new Map();
     this.map = new HeightMap(this.dim, at.x, at.z, this.radius);
-    this.job(this.map.measure());
+    this.job(this.map.measure(), 3);
     // In cold land the game lets it snow by itself, too.
     biomeAt(this.dim, { x: at.x, y: at.y + 2, z: at.z }, (land) => { if (land === "cold" && !this.done && this.part !== "after") this.rain(); });
 

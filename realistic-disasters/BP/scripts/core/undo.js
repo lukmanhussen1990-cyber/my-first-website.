@@ -11,6 +11,9 @@ import { speed } from "./speed.js";
 const TILE = 16, HIGH = 32, LOW = -64;
 const CONTENT = "chest trapped_chest copper_chest exposed_copper_chest weathered_copper_chest oxidized_copper_chest waxed_copper_chest waxed_exposed_copper_chest waxed_weathered_copper_chest waxed_oxidized_copper_chest barrel furnace lit_furnace blast_furnace lit_blast_furnace smoker lit_smoker brewing_stand dropper dispenser hopper jukebox lectern beacon crafter decorated_pot chiseled_bookshelf campfire soul_campfire frame glow_frame ender_chest bee_nest beehive undyed_shulker_box white_shulker_box orange_shulker_box magenta_shulker_box light_blue_shulker_box yellow_shulker_box lime_shulker_box pink_shulker_box gray_shulker_box light_gray_shulker_box cyan_shulker_box purple_shulker_box blue_shulker_box brown_shulker_box green_shulker_box red_shulker_box black_shulker_box"
   .split(" ").map((n) => "minecraft:" + n);
+/** What natural land and most houses are made of, the most frequent first. Where nothing else stands there is no container to look for. */
+const USUAL = "air stone dirt grass_block deepslate water sand gravel oak_leaves oak_log birch_leaves birch_log spruce_leaves spruce_log dark_oak_leaves dark_oak_log jungle_leaves jungle_log acacia_leaves acacia_log sandstone snow_layer snow ice short_grass tall_grass fern seagrass kelp tuff granite diorite andesite clay coal_ore copper_ore iron_ore redstone_ore lapis_ore flowing_water lava deepslate_redstone_ore deepslate_iron_ore deepslate_copper_ore dripstone_block vine leaf_litter oak_planks cobblestone glass glass_pane torch"
+  .split(" ").map((n) => "minecraft:" + n);
 const PAIRED = /chest$/; // two of them can form one large container
 const STORES = new Set(["minecraft:frame", "minecraft:glow_frame"]); // hang on walls, never sink
 
@@ -73,8 +76,8 @@ export class Land {
         world.structureManager.delete(name);
         world.structureManager.createFromWorld(name, dim, a, b, { includeEntities: false, saveMode: StructureSaveMode.Memory });
         t = { ...a, id: name, dirty: false };
-        const found = dim.getBlocks(all, { includeTypes: CONTENT }, true);
-        if (found.getCapacity()) for (const p of found.getBlockLocationIterator()) this.boxes.push(new Box(dim.getBlock(p), dim));
+        const found = dim.containsBlock(all, { excludeTypes: USUAL }, true) ? dim.getBlocks(all, { includeTypes: CONTENT }, true) : undefined;
+        if (found?.getCapacity()) for (const p of found.getBlockLocationIterator()) this.boxes.push(new Box(dim.getBlock(p), dim));
       }
     } catch {
       return undefined; // not loaded

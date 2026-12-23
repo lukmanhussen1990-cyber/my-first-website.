@@ -276,8 +276,9 @@ export class Water {
    * @param {number} dx @param {number} dz direction of the wave
    * @param {(u: number) => number} level height of the water by lane number
    * @param {(b: any) => boolean} gives does a block that is in the way give in?
+   * @param {number} sea height of the sea: above it the wave is as high as it wants, on land it has to come from behind
    */
-  *front(lanes, dx, dz, level, gives) {
+  *front(lanes, dx, dz, level, gives, sea) {
     const { map, y0, cells } = this, W = lanes.length;
     let top = y0;
     for (let u = 0; u < W; u++) top = Math.max(top, level(u));
@@ -288,9 +289,10 @@ export class Water {
     const state = new Uint8Array(W * H), queue = [];
     let looked = 0;
     for (let u = 0; u < W; u++) {
-      const [x, z] = lanes[u], g = map.ground(x, z), high = map.highest(x, z), max = Math.min(level(u), y0 + H - 1);
+      const [x, z] = lanes[u], g = map.ground(x, z), high = map.highest(x, z), max = Math.min(level(u), y0 + H - 1), open = map.water(x, z) === sea;
       if (g === -999) continue;
-      for (let y = Math.max(g + 1, y0); y <= max; y++) {
+      // Under a roof the wave looks at every block.
+      for (let y = map.house[map.index(x, z)] ? y0 : Math.max(g + 1, y0); y <= max; y++) {
         const i = this.index(x, y, z), k = (y - y0) * W + u;
         if (i < 0) continue;
         if (this.wetAt(x, y, z)) { state[k] = 2; queue.push(k); continue; }
@@ -302,7 +304,7 @@ export class Water {
           if (leaky(b)) state[k] = 4;
           else if (isOpen(id) || isWeak(id) || gives(b)) state[k] = 1;
         } else state[k] = 1;
-        if (state[k] && this.wetAt(x - dx, y, z - dz)) queue.push(k);
+        if (state[k] && ((open && y > sea) || this.wetAt(x - dx, y, z - dz))) queue.push(k);
       }
     }
     // From the water behind into this row, then sideways and down.

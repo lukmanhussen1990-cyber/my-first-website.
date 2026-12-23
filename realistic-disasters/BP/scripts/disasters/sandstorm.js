@@ -29,7 +29,7 @@ export class Sandstorm extends Disaster {
     /** Seconds without protection. @type {Map<string, number>} */
     this.dusty = new Map();
     this.map = new HeightMap(this.dim, this.at.x, this.at.z, radius);
-    this.job(this.map.measure());
+    this.job(this.map.measure(), 3);
 
     // It stands on the horizon and comes closer.
     yield* this.signs((k) => { this.front = lerp(-radius - 12, -radius * 0.72, k); this.wall(smooth(0, 0.5, k)); this.gusts(0.25 + k * 0.4); }, 1);

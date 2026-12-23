@@ -38,7 +38,7 @@ export class Tsunami extends Disaster {
     this.speed = 0;
     this.aim();
     this.map = new HeightMap(this.dim, at.x, at.z, this.long + 3, true);
-    this.job(this.map.measure(this.box(-this.long - 3, this.long + 3, this.half + 3)));
+    this.job(this.map.measure(this.box(-this.long - 3, this.long + 3, this.half + 3)), 4);
 
     // The sea pulls back and lies bare.
     yield* this.signs((k) => {
@@ -106,7 +106,11 @@ export class Tsunami extends Disaster {
   /** Where the sea begins and where the shore is. */
   survey() {
     const { long, half, map } = this, part = [];
-    for (let s = -long; s <= long; s++) { let n = 0; for (const [x, z] of this.lanes(s, half)) if (map.water(x, z) === this.sea) n++; part.push(n / (half * 2 + 1)); }
+    for (let s = -long; s <= long; s++) {
+      let n = 0, all = 0;
+      for (let u = -half; u <= half; u += 3) { all++; if (map.water(this.at.x + this.dx * s - this.dz * u, this.at.z + this.dz * s + this.dx * u) === this.sea) n++; }
+      part.push(n / all);
+    }
     let from = part.findIndex((v) => v >= 0.35);
     if (from < 0) from = part.indexOf(Math.max(...part));
     let to = from;
@@ -173,7 +177,7 @@ export class Tsunami extends Disaster {
       for (; row <= end; row++) {
         while (row > d.front - 1) yield WAIT;
         const s = row, force = { x: d.dx * (0.35 + d.power * 0.06), y: 0.25, z: d.dz * (0.35 + d.power * 0.06) };
-        yield* d.water.front(d.lanes(s, half), d.dx, d.dz, (u) => d.level(s, u - half, f), (b) => { const c = classOf(b.typeId); return !isGround(b.typeId) && !isRock(b.typeId) && breaks(d.power, c) && smash(d, b, force, 0.14); });
+        yield* d.water.front(d.lanes(s, half), d.dx, d.dz, (u) => d.level(s, u - half, f), (b) => { const c = classOf(b.typeId); return !isGround(b.typeId) && !isRock(b.typeId) && breaks(d.power, c) && smash(d, b, force, 0.14); }, d.sea);
         yield;
       }
       for (let y = d.sea + 1; y <= d.sea + REAL[d.i]; y++) d.water.save(y);

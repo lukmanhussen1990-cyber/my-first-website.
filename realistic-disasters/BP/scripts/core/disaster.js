@@ -104,7 +104,7 @@ export class Disaster {
     drop(e);
   }
   /** A job that ends together with the disaster. */
-  job(gen) { return job(gen, this); }
+  job(gen, weight = 1) { return job(gen, this, weight); }
   /** Something that happens a little later, unless the disaster has been stopped. */
   later(ticks, fn) { system.runTimeout(() => { if (!this.done) safe(fn); }, Math.max(1, Math.round(ticks))); }
   inside(x, z, margin = 0) { return Math.hypot(x - this.at.x, z - this.at.z) <= this.radius - margin; }

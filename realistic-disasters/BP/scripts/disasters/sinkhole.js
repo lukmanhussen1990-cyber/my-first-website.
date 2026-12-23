@@ -34,7 +34,7 @@ export class Sinkhole extends Disaster {
     /** Blocks that each column has already sunk. @type {Map<number, number>} */
     this.sunk = new Map();
     this.map = new HeightMap(this.dim, at.x, at.z, this.r + 5);
-    this.job(this.map.measure());
+    this.job(this.map.measure(), 3);
 
     yield* this.signs((k) => {
       this.rumble = 0.1 + k * 0.35;
@@ -132,7 +132,8 @@ export class Sinkhole extends Disaster {
     if (!ground) return true;
     // Bare ground: the surface moves down, everything in between is gone.
     if (wet || (!built && top.y <= g + 1)) {
-      const id = ground.typeId, what = isOpen(id) ? undefined : isGround(id) && chance(0.35) ? LOOSE[irnd(0, 3)] : ground.permutation;
+      // A container is never copied: it sinks by itself.
+      const id = ground.typeId, what = isOpen(id) ? undefined : classOf(id) === NEVER || (isGround(id) && chance(0.35)) ? LOOSE[irnd(0, 3)] : ground.permutation;
       if (!dig(this, x, z, g - by + 1, wet ? g : Math.max(g, top.y))) return false;
       if (what) { const b = blockAt(dim, x, g - by, z); if (b && classOf(b.typeId) !== NEVER) put(dim, x, g - by, z, what, this.touch, b); }
       if (wet) this.pour(x, z, g - by + 1, g);

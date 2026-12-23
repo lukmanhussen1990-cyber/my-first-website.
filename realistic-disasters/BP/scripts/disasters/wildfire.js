@@ -156,9 +156,10 @@ export class Wildfire extends Disaster {
   /** A flame has eaten its block. */
   burnt(k, f) {
     const { dim } = this, b = blockAt(dim, f.x, f.y, f.z), fuel = f.fx === f.x && f.fy === f.y && f.fz === f.z ? undefined : blockAt(dim, f.fx, f.fy, f.fz);
-    if (b?.typeId === FLAME && !put(dim, f.x, f.y, f.z, AIR, this.touch, b)) return;
+    const burning = b?.typeId === FLAME;
+    if (burning && !put(dim, f.x, f.y, f.z, AIR, this.touch, b)) return;
     this.fire.delete(k);
-    if (b?.typeId !== FLAME) return; // somebody has put it out: the block is saved
+    if (!burning) return; // somebody has put it out: the block is saved
     if (fuel && fuel.typeId === f.id) {
       if (TURF.test(f.id)) {
         put(dim, f.fx, f.fy, f.fz, "rdp:scorched_earth", this.touch, fuel);

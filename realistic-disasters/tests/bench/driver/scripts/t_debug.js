@@ -146,3 +146,17 @@ export const DEBUG = {
     t.check(all() === 484, `only the pond is left: ${all()}`);
   },
 };
+/** Looks into a running disaster. Arguments: kind, power, sea, show (code that returns something), every (ticks), n. */
+export const LOOK = {
+  async look(t) {
+    const { village } = await import("./t_disaster.js");
+    await village(t, t.args.sea ? { sea: true, pond: false, trees: 6 } : {});
+    const p = await t.player("Alex", { x: 3.5, y: 1, z: -9.5 }, "Creative");
+    await t.main(`for (const k of ["tickMs", "jobMs", "allMs"]) M.config.LIMIT[k] *= ${t.plan.speed}; globalThis.dis = M.disaster.begin("${t.args.kind}", world.getDimension("overworld"), { x: 0, y: 1, z: 0 }, ${t.args.power ?? 3}, { warn: "${t.args.warn ?? "short"}" }); return 1`);
+    for (let n = 0; n < Number(t.args.n ?? 20); n++) {
+      await t.wait(Number(t.args.every ?? 20));
+      t.log(n, JSON.stringify(await t.main(`const d = globalThis.dis; return { t: d.t, part: d.part, done: d.done, see: (() => { try { return ${t.args.show ?? "0"}; } catch (e) { return String(e); } })() }`)));
+    }
+    t.check(p.isValid, "looked");
+  },
+};

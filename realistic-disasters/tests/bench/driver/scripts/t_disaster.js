@@ -8,7 +8,7 @@ const PARTS = {
 };
 
 /** A small village on a flat world: houses of wood and stone, trees, a hill with a cliff, a pond, a cave, chests, animals. */
-export async function village(t, { hill = true, pond = true, cave = true, trees = 9, animals = true } = {}) {
+export async function village(t, { hill = true, pond = true, cave = true, trees = 9, animals = true, sea = false } = {}) {
   const wood = t.house(-14, -14, "minecraft:oak_planks", { roof: "minecraft:oak_planks" }), stone = t.house(6, 6, "minecraft:stone_bricks", { roof: "minecraft:stone_bricks" });
   t.house(8, -18, "minecraft:spruce_planks", { roof: "minecraft:spruce_planks", chest: false });
   for (const [x, z] of [[-18, 5], [-14, 14], [16, -6], [0, -22], [19, 2], [-4, 20], [-24, -8], [-28, 4], [2, 30]].slice(0, trees)) t.tree(x, z);
@@ -23,6 +23,10 @@ export async function village(t, { hill = true, pond = true, cave = true, trees 
     t.fill({ x: -36, y: -4, z: 16 }, { x: -24, y: 0, z: 28 }, "minecraft:sand");
     t.fill({ x: -35, y: -3, z: 17 }, { x: -25, y: 0, z: 27 }, "minecraft:water");
   }
+  if (sea) { // a coast in the west: the sea floor slopes down from the beach
+    for (let y = -7; y <= 0; y++) t.fill({ x: -62, y, z: -62 }, { x: -20 + Math.round(y * 1.6), y, z: 62 }, "minecraft:sand");
+    for (let y = -6; y <= 0; y++) t.fill({ x: -62, y, z: -61 }, { x: -22 + Math.round(y * 1.6), y, z: 61 }, "minecraft:water");
+  }
   if (cave) t.fill({ x: -8, y: -12, z: 18 }, { x: 6, y: -8, z: 30 }, "minecraft:air");
   t.fill({ x: 16, y: 1, z: 18 }, { x: 16, y: 5, z: 18 }, "minecraft:oak_fence");
   if (animals) for (const [id, x, z] of [["cow", -4, 4], ["pig", 4, -8], ["cow", -8, 8], ["chicken", 2, 14]]) t.dim.spawnEntity("minecraft:" + id, { x, y: 1, z });
@@ -34,7 +38,7 @@ export const DISASTER = {
   /** Any disaster from the first sign to the aftermath, then Restore Land. Arguments: kind, power, warn, dump, code, quick (shorter peak in seconds). */
   async full(t) {
     const began = Date.now(), kind = t.args.kind, power = Number(t.args.power ?? 3), at = { x: Number(t.args.x ?? 0), y: 1, z: Number(t.args.z ?? 0) };
-    const home = await village(t);
+    const home = await village(t, t.args.sea ? { sea: true, pond: false, trees: 6 } : {});
     const p = await t.player("Inside", home.stone), q = await t.player("Out", { x: -3.5, y: 1, z: -10.5 }), c = await t.player("Deep", home.cave);
     for (const x of [q]) x.addEffect("resistance", 20000, { amplifier: 1, showParticles: false });
     const before = await t.snap("before", A, B), land = await t.surface(60), chests = t.chests(A, B), had = t.sum(A, B);
@@ -72,7 +76,7 @@ export const DISASTER = {
     t.log("changed", parts.join(", "));
     const now = t.chests({ x: -50, y: -40, z: -50 }, { x: 50, y: 30, z: 50 });
     t.check(now.map((c) => c.items).sort().join("|") === chests.map((c) => c.items).sort().join("|"), `chests keep everything: ${text(now)}`);
-    const loose = t.loose().filter((x) => !/porkchop|beef|leather|ed_meat|mutton|wool|slime_ball|chicken|feather|egg|ed_flesh/.test(x));
+    const loose = t.loose().filter((x) => !/porkchop|cod|salmon|tropical|bone|beef|leather|ed_meat|mutton|wool|slime_ball|chicken|feather|egg|ed_flesh/.test(x));
     t.check(!loose.length, `no dropped items: ${loose.slice(0, 10)}`);
     t.log("changed columns", t.diff(land, await t.surface(60)).n, "health", [p, q, c].map((x) => `${x.name} ${x.isValid ? x.getComponent("minecraft:health").currentValue : "gone"}`).join(", "));
     if (t.args.methods) t.log(await t.profiled());

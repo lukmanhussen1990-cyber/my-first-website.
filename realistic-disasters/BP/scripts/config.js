@@ -81,7 +81,7 @@ export const D = {
     gap: 7, // seconds between two waves
     drain: 40, // seconds until the land is dry again
     sea: 40, // sea has to be this near
-    minWater: 60, // water columns that count as a sea or a large lake
+    minWater: 240, // water columns that count as a sea or a large lake
     width: [44, 48, 52, 52, 50], // width of the wave front in blocks
   },
   flash_flood: {

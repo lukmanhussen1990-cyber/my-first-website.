@@ -23,7 +23,7 @@ export class Hurricane extends Disaster {
     this.sky = 0;
     this.turn(0);
     this.map = new HeightMap(this.dim, at.x, at.z, half + 3, true);
-    this.job(this.map.measure());
+    this.job(this.map.measure(), 3);
 
     yield* this.signs((k) => { this.level = 0.3 * k; this.sky = k * 0.6; if (k > 0.5) this.rain(); this.gusts(); });
     this.rain();
@@ -92,7 +92,8 @@ export class Hurricane extends Disaster {
     if (!this.breaking || k < 0.15 || !this.map.ready) return;
     const { cfg, i, map, wind, power, at } = this, n = Math.ceil(cfg.columns[i] * k), f = { x: wind.x * (0.4 + power * 0.09), y: 0.22 + power * 0.04, z: wind.z * (0.4 + power * 0.09) };
     for (let j = 0; j < n && hasTime(); j++) {
-      const roof = j % 3 === 0 && map.built.length > 0, tree = !roof && j % 3 === 1 && map.trees.length > 0;
+      // Roofs go piece by piece: the stronger the storm, the more often it pulls at them.
+      const roof = j % 3 === 0 && map.built.length > 0 && this.t % (6 - i) === 0, tree = !roof && j % 3 === 1 && map.trees.length > 0;
       let x, z;
       if (roof) [x, z] = pick(map.built);
       else if (tree) [x, z] = pick(map.trees);
@@ -100,7 +101,8 @@ export class Hurricane extends Disaster {
       if (!this.inside(x, z)) continue;
       // The wind gets under an edge that stands free; the middle of a roof holds longer.
       if (roof && map.highest(Math.floor(x - wind.x * 1.4), Math.floor(z - wind.z * 1.4)) >= map.highest(x, z) && !chance(0.12)) continue;
-      const b = tear(this, x, z, Math.max(1, Math.round(power * (0.6 + 0.4 * k))), f, { depth: tree ? 2 : 1, share: roof ? 0.3 : 0.12 });
+      // Trees lose their leaves; most trunks stay.
+      const b = tear(this, x, z, Math.max(1, Math.round(power * (0.6 + 0.4 * k)) - (roof ? 0 : 1)), f, { depth: tree ? 2 : 1, share: roof ? 0.3 : 0.12, equal: 0.05 });
       if (roof && b) { const h = map.index(x, z); if (h >= 0) map.top[h] = b.y; if (this.t % 30 === 0) sound(this.dim, "dig.wood", { x, y: b.y, z }, 0.9, rnd(0.5, 0.8)); }
     }
     if (this.t % 50 === 0 && power >= 2) for (const p of this.crowd.slice(0, 2)) {
