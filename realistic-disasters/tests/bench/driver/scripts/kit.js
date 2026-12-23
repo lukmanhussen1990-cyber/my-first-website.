@@ -121,13 +121,13 @@ export class T {
     if (!v.getCapacity()) return out;
     for (const p of v.getBlockLocationIterator()) {
       const c = this.dim.getBlock(p).getComponent("minecraft:inventory").container, l = [];
-      for (let i = 0; i < c.size; i++) { const it = c.getItem(i); if (it) l.push(`${it.typeId.slice(10)}*${it.amount}@${i}`); }
+      for (let i = 0; i < c.size; i++) { const it = c.getItem(i); if (it) l.push(`${it.typeId.replace("minecraft:", "")}*${it.amount}@${i}`); }
       out.push({ x: p.x, y: p.y, z: p.z, items: l.join(" ") });
     }
     return out;
   }
   /** Items lying around. */
-  loose(r = 70) { return this.dim.getEntities({ location: { x: 0, y: 0, z: 0 }, maxDistance: r, type: "minecraft:item" }).map((e) => { const i = e.getComponent("minecraft:item").itemStack; return `${i.typeId.slice(10)}*${i.amount}`; }); }
+  loose(r = 70) { return this.dim.getEntities({ location: { x: 0, y: 0, z: 0 }, maxDistance: r, type: "minecraft:item" }).map((e) => { const i = e.getComponent("minecraft:item").itemStack; return `${i.typeId.replace("minecraft:", "")}*${i.amount}`; }); }
   effects() { return this.dim.getEntities({ families: ["rdp_effect"] }).map((e) => e.typeId); }
   /** Measures methods of a class of the main pack: total and longest time. */
   async profile(cls, names) {

@@ -21,7 +21,7 @@ import { startNest } from "./nest.js";
 export const ADULT_ID = "rdp:adult_worm";
 /**
  * @typedef {{e: any, state: string, since: number, target: any, place: any, heard: number, mound: any, size: number, age: number, home: any, homeFor: number,
- *   meal: number, next: number, stuck: number, spot: any, up: number, prey?: {player: any, since: number, last: number, hits: number, taps: number, form: boolean, slips: number}}} Worm
+ *   meal: number, next: number, stuck: number, spot: any, up: number, away?: {x: number, z: number, until: number}, snapped?: boolean, cold?: boolean, prey?: {player: any, since: number, last: number, hits: number, taps: number, form: boolean, slips: number}}} Worm
  */
 /** @type {Map<string, Worm>} */
 const worms = new Map();
@@ -101,7 +101,7 @@ export function tickAdults(tick) {
   if (tick % 5 === 0) listen(tick);
   if (tick % 20 === 0) find();
   for (const [id, w] of worms) {
-    if (!w.e.isValid) { worms.delete(id); drop(w.mound); if (w.prey) letGo(w, false); continue; }
+    if (!w.e.isValid || !alive(w.e)) { worms.delete(id); drop(w.mound); if (w.prey) letGo(w, false); continue; }
     try {
       step(w, tick);
     } catch (e) {
@@ -112,7 +112,7 @@ export function tickAdults(tick) {
   }
 }
 function find() {
-  for (const id of new Set(world.getAllPlayers().map((p) => p.dimension.id))) for (const e of safe(() => world.getDimension(id).getEntities({ type: ADULT_ID }), [])) if (e.isValid) adopt(e);
+  for (const id of new Set(world.getAllPlayers().map((p) => p.dimension.id))) for (const e of safe(() => world.getDimension(id).getEntities({ type: ADULT_ID }), [])) if (e.isValid && alive(e)) adopt(e);
 }
 
 function step(w, tick) {
@@ -122,8 +122,9 @@ function step(w, tick) {
   switch (w.state) {
     case "swallow": digest(w, tick); return;
     case "burst":
-      if (age === 9 && w.target) maybeSwallow(w, true);
-      if (w.state === "burst" && age > 18) setState(w, "above");
+      // It snaps at whoever it has thrown up, on the way down.
+      if (age >= 12 && !w.snapped && w.target?.isValid && safe(() => w.target.getVelocity().y < 0.05, true)) { w.snapped = true; maybeSwallow(w, true); }
+      if (w.state === "burst" && age > 34) setState(w, "above");
       return;
     case "bite": if (age > 12) setState(w, "above"); return;
     case "above": above(w, p, dim, tick); return;
@@ -131,6 +132,11 @@ function step(w, tick) {
       if (age < 16) return;
       safe(() => e.triggerEvent("rdp:burrow"));
       safe(() => e.teleport({ x: p.x, y: p.y - ADULT.depth, z: p.z }));
+      // Too near for a good attack: it goes away first and comes back.
+      if (w.target?.isValid && w.place && flat(w.target.location, p) < ADULT.runUp) {
+        const a = toward(w.target.location, p), k = ADULT.runUp + 2;
+        w.away = { x: w.target.location.x + a.x * k, z: w.target.location.z + a.z * k, until: tick + 70 };
+      }
       setState(w, w.place ? "dig" : "rest");
       return;
     case "warn": warn(w, dim, age); return;
@@ -197,7 +203,8 @@ function under(w, p, dim, tick) {
   }
   const { place } = w;
   if (!place || tick - w.heard > 260) { w.place = undefined; setState(w, "rest"); return; }
-  const hunt = tick - w.heard < 40, d = toward(p, place), v = ADULT.digSpeed[hunt ? 1 : 0] * (w.cold ? 0.5 : 1);
+  if (w.away && (tick > w.away.until || flat(w.away, p) < 1.5)) w.away = undefined;
+  const hunt = tick - w.heard < 40, d = toward(p, w.away ?? place), v = ADULT.digSpeed[hunt ? 1 : 0] * (w.cold ? 0.5 : 1);
   // Steer around everything that is not soft ground.
   const a = Math.atan2(d.z, d.x);
   let to;
@@ -205,7 +212,7 @@ function under(w, p, dim, tick) {
     const x = p.x + Math.cos(a + turn) * v, z = p.z + Math.sin(a + turn) * v, y = soil(dim, x + Math.cos(a + turn) * 0.6, z + Math.sin(a + turn) * 0.6);
     if (y !== undefined) { to = { x, y: y + 1, z }; break; }
   }
-  if (d.d < 1.3) {
+  if (d.d < 1.3 && !w.away) {
     const t = w.target;
     if (t?.isValid && alive(t) && flat(t.location, p) < 2.4 && w.next < tick) { w.spot = { ...t.location }; prepare(w, dim); return; }
     if (hunt) return;
@@ -215,6 +222,7 @@ function under(w, p, dim, tick) {
     return;
   }
   if (!to) {
+    w.away = undefined;
     // Stone, wood or metal ahead. After a while it comes up here and crawls on, but never through the floor.
     if (++w.stuck > 60 && !(daylight() && !raining())) { w.stuck = 0; const y = soil(dim, p.x, p.z); if (y !== undefined) burst(w, { x: p.x, y: y + 1, z: p.z }, dim); }
     return;
@@ -262,6 +270,7 @@ function burst(w, at, dim) {
   safe(() => e.teleport(at));
   safe(() => e.triggerEvent("rdp:surface"));
   setState(w, "burst");
+  w.snapped = false;
   w.up = tick + irnd(ADULT.surfaceTicks[0], ADULT.surfaceTicks[1]);
   w.next = tick + 60;
   sound(dim, "rdp.worm.scream", at, 1, 1.1 - w.size * 0.15);
@@ -322,7 +331,7 @@ function gulp(w, m, dim, tick) {
 function maybeSwallow(w, ambush) {
   const t = w.target, tick = system.currentTick;
   if (!t?.isValid || w.prey || !alive(t) || !mortal(t) || w.meal > tick || w.size < 0.8) return false;
-  if (dist(t.location, w.e.location) > (ambush ? 5.5 : 2.4 + w.size)) return false;
+  if (dist(t.location, w.e.location) > (ambush ? 6 : 2.4 + w.size)) return false;
   const weak = t.getComponent("minecraft:health").currentValue <= ADULT.swallowBelow;
   if (!weak && !(ambush && chance(ADULT.swallowChance))) return false;
   return swallow(w, t);

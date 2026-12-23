@@ -8,7 +8,7 @@ import { AIR, blockAt, classOf, isGround, isOpen, isRock, isWater, perm, topOf }
 import { take } from "../core/speed.js";
 import { job, WAIT } from "../core/jobs.js";
 import { biomeAt } from "../core/ground.js";
-import { TAU, chance, irnd, key, pick, rnd, safe, shuffle } from "../core/util.js";
+import { TAU, chance, irnd, key, rnd, safe, shuffle } from "../core/util.js";
 import { LARVA_ID, releaseLarvae } from "./larva.js";
 import { infect } from "./infection.js";
 import { wearMask } from "../core/mask.js";
@@ -79,16 +79,15 @@ export function startNest(dim, at, size = 16, loot = false) {
   })(), "nest");
   return true;
 }
-const TREASURE = [["minecraft:bone", 2, 6], ["minecraft:string", 2, 5], ["minecraft:leather", 1, 3], ["minecraft:iron_nugget", 4, 12], ["minecraft:gold_nugget", 3, 10], ["minecraft:emerald", 1, 3], ["minecraft:honey_bottle", 1, 2], ["minecraft:pumpkin_seeds", 2, 6],
-  ["minecraft:ghast_tear", 1, 1], ["minecraft:golden_apple", 1, 1], ["rdp:infected_meat", 1, 4], ["rdp:worm_teeth", 1, 3], ["rdp:worm_gland", 1, 1]];
+/** What the worms have left of their victims. */
+const LEFT = [["minecraft:bone", 2, 6], ["minecraft:string", 2, 5], ["minecraft:leather", 1, 4], ["minecraft:iron_nugget", 4, 12], ["minecraft:gold_nugget", 3, 10], ["minecraft:arrow", 3, 9], ["minecraft:rotten_flesh", 1, 3], ["rdp:infected_meat", 1, 3]];
+const TREASURE = [["minecraft:emerald", 1, 4], ["minecraft:iron_ingot", 2, 5], ["minecraft:gold_ingot", 1, 4], ["minecraft:diamond", 1, 2], ["minecraft:golden_apple", 1, 1], ["minecraft:experience_bottle", 2, 5], ["rdp:worm_teeth", 1, 3], ["rdp:worm_gland", 1, 1]];
 function chest(dim, x, y, z) {
   if (!place(dim, x, y, z, "minecraft:chest")) return;
   const c = blockAt(dim, x, y, z)?.getComponent("minecraft:inventory")?.container;
   if (!c) return;
-  for (let i = 0; i < 7; i++) {
-    const [id, a, b] = pick(chance(0.25) ? TREASURE.slice(5) : TREASURE.slice(0, 8));
-    c.setItem(irnd(0, c.size - 1), new ItemStack(String(id), irnd(Number(a), Number(b))));
-  }
+  const slots = shuffle([...Array(c.size).keys()]);
+  for (const [id, a, b] of [...shuffle([...LEFT]).slice(0, irnd(4, 5)), ...shuffle([...TREASURE]).slice(0, irnd(1, 2))]) c.setItem(slots.pop(), new ItemStack(String(id), irnd(Number(a), Number(b))));
 }
 
 // ---------------------------------------------------------------- eggs
@@ -119,31 +118,29 @@ export function fireNear(block) {
   const { dimension: dim, x, y, z } = block;
   return SIX.some(([i, j, k]) => HOT.test(blockAt(dim, x + i, y + j, z + k)?.typeId ?? ""));
 }
-/** The whole nest burns, not only the block that caught fire. */
+/** The whole nest burns, not only the block that caught fire. The flames run from there to its last thread. */
 export function burnNest(dim, from) {
-  const seen = new Set(), queue = [{ x: Math.floor(from.x), y: Math.floor(from.y), z: Math.floor(from.z) }];
-  if (burning.has(key(queue[0].x, queue[0].y, queue[0].z))) return;
+  const at = { x: Math.floor(from.x), y: Math.floor(from.y), z: Math.floor(from.z) }, name = key(at.x, at.y, at.z);
+  if (burning.has(name)) return;
+  const found = safe(() => dim.getBlocks(box(at, 16, 10), { includeTypes: PARTS }, true)), list = [];
+  if (!found?.getCapacity()) return;
+  for (const p of found.getBlockLocationIterator()) { list.push({ x: p.x, y: p.y, z: p.z, d: Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) }); burning.add(key(p.x, p.y, p.z)); }
+  list.sort((a, b) => a.d - b.d);
   job((function* () {
-    for (let i = 0; i < queue.length && i < 140; i++) {
-      const p = queue[i], b = blockAt(dim, p.x, p.y, p.z);
-      if (b && isPart(b.typeId)) {
-        burning.add(key(p.x, p.y, p.z));
-        const over = blockAt(dim, p.x, p.y + 1, p.z);
-        while (!place(dim, p.x, p.y, p.z, b.typeId === FLESH ? "minecraft:coarse_dirt" : "rdp:wildfire")) yield WAIT;
-        if (over && over.typeId === AIR && b.typeId === FLESH) place(dim, p.x, p.y + 1, p.z, "rdp:wildfire");
-        if (i % 4 === 0) sound(dim, "random.fizz", p, 0.8, rnd(0.7, 1));
-        spark(dim, "rdp:smoke", { x: p.x + 0.5, y: p.y + 0.7, z: p.z + 0.5 }, { size: 0.6 });
-        for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) for (let e = -2; e <= 2; e++) {
-          const q = { x: p.x + a, y: p.y + c, z: p.z + e }, k = key(q.x, q.y, q.z);
-          if (seen.has(k)) continue;
-          seen.add(k);
-          if (isPart(blockAt(dim, q.x, q.y, q.z)?.typeId ?? "")) queue.push(q);
-        }
+    try {
+      for (const [i, p] of list.entries()) {
+        const id = blockAt(dim, p.x, p.y, p.z)?.typeId;
+        if (!id || !isPart(id)) continue;
+        while (!place(dim, p.x, p.y, p.z, id === FLESH ? "minecraft:coarse_dirt" : "rdp:wildfire")) yield WAIT;
+        if (id === FLESH && blockAt(dim, p.x, p.y + 1, p.z)?.typeId === AIR) place(dim, p.x, p.y + 1, p.z, "rdp:wildfire");
+        if (i % 4 === 0) { sound(dim, "random.fizz", p, 0.8, rnd(0.7, 1)); spark(dim, "rdp:smoke", { x: p.x + 0.5, y: p.y + 0.7, z: p.z + 0.5 }, { size: 0.6 }); }
+        // One block per tick near the start, so that the fire can be seen running.
+        yield WAIT;
       }
-      yield 1;
+      for (const e of safe(() => dim.getEntities({ type: LARVA_ID, location: at, maxDistance: 9 }), [])) { hurt(e, 3, EntityDamageCause.fire); safe(() => e.setOnFire(6)); }
+    } finally {
+      for (const p of list) burning.delete(key(p.x, p.y, p.z));
     }
-    for (const e of safe(() => dim.getEntities({ type: LARVA_ID, location: from, maxDistance: 9 }), [])) { hurt(e, 3, EntityDamageCause.fire); safe(() => e.setOnFire(6)); }
-    burning.clear();
   })(), "nest");
 }
 const burning = new Set();

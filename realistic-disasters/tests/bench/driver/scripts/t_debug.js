@@ -49,6 +49,28 @@ export const DEBUG = {
     for (const e of t.dim.getEntities()) other[e.typeId] = (other[e.typeId] ?? 0) + 1;
     t.log(JSON.stringify(other));
   },
+  /** Which damage causes really hurt whom? */
+  async causes(t) {
+    const p = await t.player("Alex", { x: 3.5, y: 1, z: 3.5 });
+    world.setTimeOfDay(18000);
+    const { EntityDamageCause: C } = await import("@minecraft/server");
+    const who = { player: p, cow: t.dim.spawnEntity("minecraft:cow", { x: 8, y: 1, z: 8 }), larva: t.dim.spawnEntity("rdp:larva", { x: 12, y: 1, z: 12 }), adult: t.dim.spawnEntity("rdp:adult_worm", { x: 14, y: 1, z: 3 }) };
+    const out = {};
+    for (const c of Object.values(C)) {
+      out[c] = "";
+      for (const [n, e] of Object.entries(who)) {
+        if (!e.isValid) { out[c] += " gone"; continue; }
+        const h = e.getComponent("minecraft:health");
+        h.resetToMaxValue();
+        let r;
+        const a = h.currentValue;
+        try { r = e.applyDamage(2, { cause: c }); } catch (x) { r = "!"; }
+        out[c] += ` ${n[0]}${(a - h.currentValue).toFixed(1)}${r === true ? "" : r === false ? "f" : r}`;
+      }
+      await t.wait(12);
+    }
+    for (const [c, v] of Object.entries(out)) t.log(c, v);
+  },
   /** Full armour: ten seconds, every time? */
   async armour(t) {
     world.setTimeOfDay(18000);

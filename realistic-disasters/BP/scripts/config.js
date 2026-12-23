@@ -211,6 +211,7 @@ export const ADULT = {
   loudTicks: 60, // a loud action is felt this long
   digSpeed: [0.2, 0.34], // blocks per tick under the ground: search, hunt
   depth: 4, // how deep it travels
+  runUp: 9, // blocks it goes away before it comes back for an attack
   warn: 20, // ticks of shaking before it bursts out
   burstDamage: 6, burstLift: 0.95, burstReach: 2.6,
   surfaceTicks: [160, 260], // how long it stays above the ground

@@ -2,4 +2,5 @@ import { world, system, GameMode, ItemStack, BlockVolume, BlockPermutation } fro
 import { CORE } from "./t_core.js";
 import { DEBUG } from "./t_debug.js";
 import { PARASITE } from "./t_parasite.js";
-export const TESTS = { ...CORE, ...DEBUG, ...PARASITE };
+import { ADULTS } from "./t_adult.js";
+export const TESTS = { ...CORE, ...DEBUG, ...PARASITE, ...ADULTS };
