@@ -1,0 +1,49 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.wallop.gloves.third_person": {
+   "loop": true,
+   "bones": {
+    "rightSleeve": {
+     "scale": 0.0
+    },
+    "leftSleeve": {
+     "scale": 0.0
+    }
+   }
+  },
+  "animation.wallop.suit.scarf": {
+   "loop": true,
+   "bones": {
+    "scarfA1": {
+     "rotation": [
+      "8 + 46 * math.min(1, q.modified_move_speed) + math.sin(q.life_time * 130) * (2 + 7 * math.min(1, q.modified_move_speed))",
+      0,
+      "math.sin(q.life_time * 83) * 3.0"
+     ]
+    },
+    "scarfA2": {
+     "rotation": [
+      "4 + 16 * math.min(1, q.modified_move_speed) + math.sin(q.life_time * 130 - 70) * (4 + 15 * math.min(1, q.modified_move_speed))",
+      0,
+      "math.sin(q.life_time * 83 - 60) * 4.0"
+     ]
+    },
+    "scarfB1": {
+     "rotation": [
+      "9 + 42 * math.min(1, q.modified_move_speed) + math.sin(q.life_time * 141 + 40) * (2 + 8 * math.min(1, q.modified_move_speed))",
+      0,
+      "math.sin(q.life_time * 91 + 30) * 4.0"
+     ]
+    },
+    "scarfB2": {
+     "rotation": [
+      "4 + 14 * math.min(1, q.modified_move_speed) + math.sin(q.life_time * 141 - 35) * (4 + 16 * math.min(1, q.modified_move_speed))",
+      0,
+      "math.sin(q.life_time * 91 - 40) * 5.0"
+     ]
+    }
+   }
+  }
+ }
+}
