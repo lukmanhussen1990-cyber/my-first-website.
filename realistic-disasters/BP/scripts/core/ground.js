@@ -8,14 +8,13 @@ const standing = [];
 for (const w of ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "cherry", "mangrove", "pale_oak"]) standing.push(`minecraft:${w}_log`, `minecraft:${w}_leaves`);
 standing.push("minecraft:azalea_leaves", "minecraft:azalea_leaves_flowered", "minecraft:snow_layer", "minecraft:bamboo", "minecraft:brown_mushroom_block", "minecraft:red_mushroom_block", "minecraft:mushroom_stem", "minecraft:leaf_litter", "rdp:charred_log", "rdp:ash_layer", "rdp:sand_layer");
 
-/** The ground block of a column, below trees and plants. Water counts when "wet" is true. */
+/** The ground block of a column, below trees and plants. With "wet" the surface of water counts as ground. */
 export function groundOf(dim, x, z, wet = false) {
   const top = topOf(dim, x, z);
   if (!top) return undefined;
   const id = top.typeId;
-  if (isWater(id)) return wet ? top : safe(() => dim.getBlockBelow(top.location, { includeLiquidBlocks: false, includePassableBlocks: false, excludeTypes: standing, maxDistance: 80 }));
-  if (!isOpen(id) && !isLeaves(id) && !isLog(id) && !standing.includes(id)) return top;
-  return safe(() => dim.getBlockBelow({ x, y: top.y, z }, { includeLiquidBlocks: wet, includePassableBlocks: false, excludeTypes: standing, maxDistance: 80 })) ?? undefined;
+  if (!isWater(id) && !isOpen(id) && !isLeaves(id) && !isLog(id) && !standing.includes(id)) return top;
+  return safe(() => dim.getBlockBelow({ x, y: top.y, z }, { includeLiquidBlocks: wet, includePassableBlocks: false, excludeTypes: standing, maxDistance: 90 })) ?? undefined;
 }
 /** Height of the ground, or undefined when it is not loaded. */
 export const groundY = (dim, x, z) => groundOf(dim, x, z)?.y;
@@ -41,13 +40,11 @@ export class HeightMap {
       for (const [dx, dz] of ringOf(ring)) {
         if (dx * dx + dz * dz > (this.r + 0.5) * (this.r + 0.5)) continue;
         const x = this.cx + dx, z = this.cz + dz, i = this.index(x, z);
-        const top = topOf(this.dim, x, z);
-        if (top) {
-          if (isWater(top.typeId)) {
-            this.sea[i] = top.y;
-            this.y[i] = groundY(this.dim, x, z) ?? top.y - 1;
-          } else this.y[i] = groundY(this.dim, x, z) ?? -999;
-        }
+        const top = groundOf(this.dim, x, z, true);
+        if (top && isWater(top.typeId)) {
+          this.sea[i] = top.y;
+          this.y[i] = groundY(this.dim, x, z) ?? top.y - 1;
+        } else if (top) this.y[i] = top.y;
         if (++n % 12 === 0) yield;
       }
     }
@@ -85,7 +82,7 @@ export function findSea(dim, c, reach) {
   for (let dx = -reach; dx <= reach; dx += 4) for (let dz = -reach; dz <= reach; dz += 4) {
     const d = Math.hypot(dx, dz);
     if (d > reach) continue;
-    const top = topOf(dim, c.x + dx, c.z + dz);
+    const top = groundOf(dim, c.x + dx, c.z + dz, true);
     if (!top || !isWater(top.typeId)) continue;
     const below = blockAt(dim, c.x + dx, top.y - 1, c.z + dz);
     if (!below || !isWater(below.typeId)) continue; // puddles and rivers of one block do not count

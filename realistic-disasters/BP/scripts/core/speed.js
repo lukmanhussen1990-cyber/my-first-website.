@@ -10,6 +10,8 @@ export const speed = {
   tick: 0,
   /** Highest values since the last look, for tests. */
   most: { blocks: 0, particles: 0, ms: 0 },
+  /** Longest time of each part of the tick in milliseconds, for tests. @type {Record<string, number>} */
+  parts: {},
 };
 
 let mark = 0, slow = 0, good = 0;

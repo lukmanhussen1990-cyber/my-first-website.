@@ -10,6 +10,7 @@ import { wantFog, wantLoop, wantShake } from "../core/senses.js";
 import { breakGlass, tear } from "../core/wreck.js";
 import { TAU, chance, clamp, dist, flat, lerp, noise, pick, rnd, safe, smooth } from "../core/util.js";
 import { biomeAt } from "../core/ground.js";
+import { hasTime } from "../core/speed.js";
 import { releaseLarvae } from "../parasite/larva.js";
 
 /** Texture of the funnel by the ground it comes from: earth, sand, stone, white, red, dark. */
@@ -176,11 +177,11 @@ export class Tornado extends Disaster {
       return;
     }
     if (!this.breaking) return;
-    for (let c = 0; c < cfg.columns[i]; c++) {
+    for (let c = 0; c < cfg.columns[i] && hasTime(); c++) {
       const a = rnd(TAU), q = r * rnd() ** 0.62, x = Math.floor(pos.x + Math.cos(a) * q), z = Math.floor(pos.z + Math.sin(a) * q);
       if (!this.inside(x, z)) continue;
       const lift = 0.45 + rnd(0.25);
-      tear(this, x, z, this.power, { x: -Math.sin(a) * 0.55, y: lift, z: Math.cos(a) * 0.55 }, { depth: q < core ? 5 : 3, scrape: q < core * 1.15 ? 0.55 : 0.04 });
+      tear(this, x, z, this.power, { x: -Math.sin(a) * 0.55, y: lift, z: Math.cos(a) * 0.55 }, { depth: q < core ? 5 : 3, scrape: q < core * 1.15 ? cfg.scour[i] : 0.01 });
     }
     if (n % 12 === 0) breakGlass(this, { x: Math.floor(pos.x - r), y: Math.floor(pos.y - 3), z: Math.floor(pos.z - r) }, { x: Math.floor(pos.x + r), y: Math.floor(pos.y + 14), z: Math.floor(pos.z + r) }, this.power === 1 ? 0.25 : 0.7);
     if (n % 40 === 0 && !this.water) {

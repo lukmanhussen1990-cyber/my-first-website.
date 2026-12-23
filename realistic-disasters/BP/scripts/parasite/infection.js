@@ -16,9 +16,9 @@ const PLACE = "rdp:infection";
 /**
  * t: age of the worm in worm seconds (0 to 720), -1 without a worm. A worm second is a real second when the total is 12 minutes.
  * eaten: hearts that stay empty. bite: worm seconds until the next one. sleep: seconds of Bitter Tea.
- * regrow: seconds until a heart grows back. immune: seconds without a new infection. since: real seconds since it got in.
- * @typedef {{t: number, eaten: number, bite: number, sleep: number, regrow: number, immune: number, since: number, tried: boolean}} State
- * @typedef {{itch: number, cramp: number, chew: number, control: number, fancy: number, beat: number, thin: boolean, hunger: number, saturation: number,
+ * regrow: seconds until a heart grows back. immune: seconds without a new infection. since: real seconds since it got in. how: the way it got in.
+ * @typedef {{t: number, eaten: number, bite: number, sleep: number, regrow: number, immune: number, since: number, tried: boolean, how?: string}} State
+ * @typedef {{itch: number, cramp: number, chew: number, control: number, fancy: number, beat: number, thin: boolean, hunger: number, saturation: number, was: [number, number], fedAt: number,
  *   lead?: {until: number, x: number, z: number}, saveAt: number, ending: boolean}} Now
  */
 /** @type {Map<string, State>} */
@@ -40,7 +40,7 @@ export const timeLeft = (player) => { const s = states.get(player.id); return s 
 
 function momentOf(player) {
   let m = moments.get(player.id);
-  if (!m) moments.set(player.id, (m = { itch: rnd(8, 20), cramp: 12, chew: 20, control: INFECTION.controlEvery, fancy: 10, beat: 0, thin: false, hunger: 20, saturation: 5, saveAt: 0, ending: false }));
+  if (!m) moments.set(player.id, (m = { itch: rnd(8, 20), cramp: 12, chew: 20, control: INFECTION.controlEvery, fancy: 10, beat: 0, thin: false, hunger: 20, saturation: 5, was: [20, 5], fedAt: -1, saveAt: 0, ending: false }));
   return m;
 }
 
@@ -59,11 +59,11 @@ export const forgetInfection = (id) => { states.delete(id); moments.delete(id); 
 
 // ---------------------------------------------------------------- in and out
 /** Lets a worm in. Returns false for people who are immune, infected already or protected by the creative mode. */
-export function infect(player, _how = "food") {
+export function infect(player, how = "food") {
   if (!alive(player) || (!mortal(player) && !settings.creativeInfection)) return false;
   const old = states.get(player.id);
   if (old && (old.t >= 0 || old.immune > 0)) return false;
-  states.set(player.id, { t: 0, eaten: old?.eaten ?? 0, bite: INFECTION.firstBite, sleep: 0, regrow: INFECTION.regrow, immune: 0, since: 0, tried: false });
+  states.set(player.id, { t: 0, eaten: old?.eaten ?? 0, bite: INFECTION.firstBite, sleep: 0, regrow: INFECTION.regrow, immune: 0, since: 0, tried: false, how });
   moments.delete(player.id);
   saveInfection(player);
   return true;
@@ -144,11 +144,19 @@ export function tickInfection(tick) {
       const m = momentOf(player);
       if (m.lead) lead(player, m, tick);
       if (active(player) && !s.sleep) screen(player, s, m, tick);
-      const f = safe(() => player.getComponent("minecraft:player.hunger"));
-      if (f) { m.hunger = f.currentValue; m.saturation = safe(() => player.getComponent("minecraft:player.saturation").currentValue, 0); }
+      feel(player, m, tick);
     }
     if (tick % 20 === 0) second(player, s, tick);
   }
+}
+/** Remembers how full the hunger bar was before it changed: the eating event comes after the change. */
+function feel(player, m, tick) {
+  const food = safe(() => player.getComponent("minecraft:player.hunger").currentValue), sat = safe(() => player.getComponent("minecraft:player.saturation").currentValue);
+  if (food === undefined || sat === undefined || (food === m.hunger && sat === m.saturation)) return;
+  m.was = [m.hunger, m.saturation];
+  m.fedAt = tick;
+  m.hunger = food;
+  m.saturation = sat;
 }
 const active = (player) => mortal(player) || settings.creativeInfection;
 
@@ -369,15 +377,21 @@ function hatch(player, s, m) {
 }
 
 // ---------------------------------------------------------------- eating
-/** From stage 2 on the worm takes half of every meal, but a fed worm is a slow worm. */
-export function ate(player, nutrition) {
+/**
+ * From stage 2 on the worm takes half of every meal, but a fed worm is a slow worm.
+ * The game does not tell scripts how filling most of its own food is, so the change of the hunger bar is measured.
+ */
+export function ate(player, nutrition = 0) {
   const s = states.get(player.id);
-  if (!s || s.t < 0 || s.sleep > 0 || nutrition <= 0 || !active(player)) return;
+  if (!s || s.t < 0 || s.sleep > 0 || !active(player)) return;
   const m = momentOf(player), hunger = player.getComponent("minecraft:player.hunger"), sat = player.getComponent("minecraft:player.saturation");
-  if (nutrition >= 4) s.bite = Math.min(s.bite + INFECTION.mealDelay * pace(), 90);
-  if (stageAt(s.t) < 2 || !hunger || !sat) return;
-  const gain = hunger.currentValue - m.hunger, more = sat.currentValue - m.saturation;
-  if (gain > 0) hunger.setCurrentValue(m.hunger + Math.ceil(gain / 2));
-  if (more > 0) sat.setCurrentValue(m.saturation + more / 2);
+  if (!hunger || !sat) return;
+  const [food, juice] = m.fedAt === system.currentTick ? m.was : [m.hunger, m.saturation];
+  const gain = Math.max(0, hunger.currentValue - food), more = Math.max(0, sat.currentValue - juice);
+  if (gain + more <= 0) return;
+  if (nutrition >= 4 || gain + more >= 4) s.bite = Math.min(s.bite + INFECTION.mealDelay * pace(), 90);
+  if (stageAt(s.t) < 2) return;
+  if (gain) hunger.setCurrentValue(food + Math.ceil(gain / 2));
+  if (more) sat.setCurrentValue(juice + more / 2);
   hear(player, "rdp.worm.chew", undefined, 0.35, 1.15);
 }

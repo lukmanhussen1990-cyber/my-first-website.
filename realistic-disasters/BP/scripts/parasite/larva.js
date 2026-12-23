@@ -104,7 +104,9 @@ function tickCling(c, tick) {
   }
   if (age % 24 === 0) sound(player.dimension, "rdp.worm.crawl", { x: body.x, y: body.y + 1.5, z: body.z }, 0.8, rnd(0.9, 1.15));
   if (age % CATCH.biteTicks === 0) {
-    hurt(player, CATCH.biteDamage, EntityDamageCause.entityAttack, e);
+    // With an attacker the game throws me into the air at every bite, so it is only named for the last one.
+    const last = player.getComponent("minecraft:health").currentValue <= CATCH.biteDamage;
+    hurt(player, CATCH.biteDamage, EntityDamageCause.entityAttack, last ? e : undefined);
     sound(player.dimension, "rdp.worm.bite", body, 0.7, rnd(1, 1.3));
     if (settings.horror > 1) spark(player.dimension, "rdp:blood", { x: body.x, y: body.y + 1.35, z: body.z }, { n: 3 });
   }

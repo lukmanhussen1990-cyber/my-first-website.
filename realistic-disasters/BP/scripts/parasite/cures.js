@@ -96,6 +96,7 @@ function operate(player) {
   h.setCurrentValue(rest);
   hurt(player, 0.01, EntityDamageCause.override);
   if (alive(player) && h.currentValue < rest) h.setCurrentValue(rest);
+  safe(() => player.removeEffect("slowness")); // the stronger one of stage 5 would hide the new one
   safe(() => player.addEffect("slowness", CURE.surgerySlow * 20, { amplifier: 1 }));
   const p = player.location, v = player.getViewDirection(), out = { x: p.x + v.x * 1.2, y: p.y + 0.8, z: p.z + v.z * 1.2 };
   sound(player.dimension, "rdp.worm.burst", p, 0.9, 1.2);

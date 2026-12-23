@@ -30,11 +30,14 @@ system.beforeEvents.startup.subscribe((start) => {
 
 /** A part of the tick that fails must not stop the others. */
 function part(name, run, tick) {
+  const start = Date.now();
   try {
     run(tick);
   } catch (e) {
     console.warn(`[RDP] ${name}: ${e}\n${e?.stack ?? ""}`);
   }
+  const ms = Date.now() - start;
+  if (ms > (speed.parts[name] ?? 0)) speed.parts[name] = ms;
 }
 function everyTick() {
   const tick = system.currentTick;

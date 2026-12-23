@@ -86,6 +86,12 @@ def setup(a):
         if not a.no_driver:  # test copy: one extra file that answers questions of the driver
             m = json.load(open(f"{t}/manifest.json"))
             m["capabilities"] = ["script_eval"]
+            # Scripted players only exist for packs that know this module. Test copy only.
+            m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
+            if a.beta:
+                for x in m["dependencies"]:
+                    if x.get("module_name") == "@minecraft/server":
+                        x["version"] = "2.2.0-beta"
             json.dump(m, open(f"{t}/manifest.json", "w"))
             open(f"{t}/scripts/_bridge.js", "w").write(bridge(f"{t}/scripts"))
             s = open(f"{t}/scripts/main.js").read()
@@ -173,6 +179,7 @@ if __name__ == "__main__":
     ap.add_argument("--world-from")
     ap.add_argument("--no-driver", action="store_true")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--beta", action="store_true", help="run the test copy on the beta script module")
     a = ap.parse_args()
     a.dir = a.dir or f"{BENCH}/run{a.port}"
     setup(a)

@@ -78,8 +78,7 @@ function finished({ source, itemStack }) {
   if (id === "rdp:bitter_tea") tea(source);
   else if (id === "rdp:worm_pills") pills(source);
   else if (id === "rdp:serum") serum(source);
-  const food = itemStack.getComponent("minecraft:food");
-  if (food?.nutrition) ate(source, food.nutrition);
+  ate(source, itemStack.getComponent("minecraft:food")?.nutrition);
   const risk = RAW.test(id) ? CATCH.rawMeat : id === "minecraft:rotten_flesh" ? CATCH.rottenFlesh : id === "rdp:infected_meat" ? CATCH.infectedMeat : 0;
   if (risk && chance(risk)) infect(source, "food");
 }

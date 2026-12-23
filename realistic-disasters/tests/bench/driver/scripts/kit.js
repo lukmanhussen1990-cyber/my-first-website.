@@ -63,5 +63,94 @@ export class T {
     const s = JSON.stringify({ a, b, pal: [...pal.keys()], runs }), size = 8000, total = Math.ceil(s.length / size);
     for (let i = 0; i < total; i++) { console.warn(`##D ${name} ${i} ${total} ${s.slice(i * size, (i + 1) * size)}`); if (i % 10 === 9) await this.wait(1); }
   }
+  /** Highest block of every column around a place: a quick picture of the land. */
+  async surface(r = 56, cx = 0, cz = 0) {
+    const out = new Map();
+    let n = 0;
+    for (let x = cx - r; x <= cx + r; x++) for (let z = cz - r; z <= cz + r; z++) {
+      let b;
+      try { b = this.dim.getTopmostBlock({ x, z }); } catch {}
+      out.set(x + "," + z, b ? b.y + b.typeId : "none");
+      if (++n % 4000 === 0) await this.wait(1);
+    }
+    return out;
+  }
+  /** All blocks of a box with their states. */
+  async region(a, b) {
+    const out = new Map();
+    let n = 0;
+    for (let x = a.x; x <= b.x; x++) for (let y = a.y; y <= b.y; y++) for (let z = a.z; z <= b.z; z++) {
+      const q = this.dim.getBlock({ x, y, z });
+      if (q && q.typeId !== "minecraft:air") out.set(`${x},${y},${z}`, q.typeId + JSON.stringify({ ...q.permutation.getAllStates(), update_bit: undefined }));
+      if (++n % 3000 === 0) await this.wait(1);
+    }
+    return out;
+  }
+  diff(a, b, show = 4) {
+    const out = [];
+    for (const [k, v] of a) if (b.get(k) !== v) out.push(`${k}: ${v} -> ${b.get(k)}`);
+    for (const [k, v] of b) if (!a.has(k)) out.push(`${k}: nothing -> ${v}`);
+    return { n: out.length, some: out.slice(0, show) };
+  }
+  /** A small house: walls of one block, flat roof, a door hole, glass windows and a chest inside. */
+  house(x, z, wall, { w = 7, h = 4, y = 1, roof = wall, window = "minecraft:glass", chest = true } = {}) {
+    this.fill({ x, y, z }, { x: x + w - 1, y: y + h - 1, z: z + w - 1 }, wall);
+    this.fill({ x: x + 1, y, z: z + 1 }, { x: x + w - 2, y: y + h - 2, z: z + w - 2 }, "minecraft:air");
+    this.fill({ x, y: y + h - 1, z }, { x: x + w - 1, y: y + h - 1, z: z + w - 1 }, roof);
+    const m = x + (w >> 1);
+    this.fill({ x: m, y, z }, { x: m, y: y + 1, z }, "minecraft:air");
+    if (window) for (const [i, k] of [[x, z + (w >> 1)], [x + w - 1, z + (w >> 1)]]) this.set(i, y + 1, k, window);
+    if (chest) {
+      this.set(x + 1, y, z + w - 2, "minecraft:chest");
+      const c = this.dim.getBlock({ x: x + 1, y, z: z + w - 2 }).getComponent("minecraft:inventory").container;
+      c.setItem(0, new ItemStack("minecraft:diamond", 5));
+      c.setItem(13, new ItemStack("minecraft:bread", 17));
+    }
+    return { x: m + 0.5, y, z: z + (w >> 1) + 0.5 };
+  }
+  /** A tree. */
+  tree(x, z, y = 1, h = 5) {
+    this.fill({ x: x - 2, y: y + h - 2, z: z - 2 }, { x: x + 2, y: y + h - 1, z: z + 2 }, "minecraft:oak_leaves");
+    this.fill({ x: x - 1, y: y + h, z: z - 1 }, { x: x + 1, y: y + h, z: z + 1 }, "minecraft:oak_leaves");
+    this.fill({ x, y, z }, { x, y: y + h - 1, z }, "minecraft:oak_log");
+  }
+  /** Contents of all chests in a box, as text. */
+  chests(a, b) {
+    const out = [];
+    const v = this.dim.getBlocks(new BlockVolume(a, b), { includeTypes: ["minecraft:chest", "minecraft:barrel"] }, true);
+    if (!v.getCapacity()) return out;
+    for (const p of v.getBlockLocationIterator()) {
+      const c = this.dim.getBlock(p).getComponent("minecraft:inventory").container, l = [];
+      for (let i = 0; i < c.size; i++) { const it = c.getItem(i); if (it) l.push(`${it.typeId.slice(10)}*${it.amount}@${i}`); }
+      out.push({ x: p.x, y: p.y, z: p.z, items: l.join(" ") });
+    }
+    return out;
+  }
+  /** Items lying around. */
+  loose(r = 70) { return this.dim.getEntities({ location: { x: 0, y: 0, z: 0 }, maxDistance: r, type: "minecraft:item" }).map((e) => { const i = e.getComponent("minecraft:item").itemStack; return `${i.typeId.slice(10)}*${i.amount}`; }); }
+  effects() { return this.dim.getEntities({ families: ["rdp_effect"] }).map((e) => e.typeId); }
+  /** Measures methods of a class of the main pack: total and longest time. */
+  async profile(cls, names) {
+    await this.main(`const P = (${cls}).prototype; globalThis.prof = {}; for (const n of ${JSON.stringify(names)}) { const f = P[n], q = (prof[n] = { n: 0, ms: 0, most: 0 }); P[n] = function (...a) { const t = Date.now(); try { return f.apply(this, a); } finally { const d = Date.now() - t; q.n++; q.ms += d; if (d > q.most) q.most = d; } }; } return 1`);
+  }
+  profiled() { return this.main("return Object.entries(globalThis.prof).map(([k, q]) => `${k}: ${q.n}x ${(q.ms / Math.max(1, q.n)).toFixed(2)} ms, most ${q.most}`)"); }
+  /** Watches a disaster until it is over. Calls "each" every 10 ticks. */
+  async follow(maxTicks, each) {
+    const parts = [], start = system.currentTick, most = { blocks: 0, particles: 0, ms: 0, debris: 0, effects: 0 };
+    let over = 0;
+    await this.main("Object.assign(M.speed.speed.most,{blocks:0,particles:0,ms:0}); M.speed.speed.parts = {}; return 1");
+    while (system.currentTick - start < maxTicks) {
+      const s = await this.main(`const r = M.disaster.running, m = {...M.speed.speed.most}; return { list: r.map((d) => ({ kind: d.kind, part: d.part, k: d.k, t: d.t, left: d.left, broken: d.broken, breaking: d.breaking })), most: m, debris: M.debris.debrisCount(), jobs: M.jobs.jobCount(), quality: M.speed.speed.quality }`);
+      for (const k of ["blocks", "particles", "ms"]) most[k] = Math.max(most[k], s.most[k]);
+      most.debris = Math.max(most.debris, s.debris);
+      const d = s.list[0];
+      if (d && parts[parts.length - 1] !== d.part) parts.push(d.part);
+      if (d) most.broken = d.broken;
+      if (!s.list.length) { over = system.currentTick; break; }
+      if (each) await each(s, system.currentTick - start);
+      await this.wait(10);
+    }
+    return { parts, most, ticks: (over || system.currentTick) - start, over: !!over, ms: await this.main("return M.speed.speed.parts") };
+  }
   async close() { for (const p of this.players) { try { p.disconnect(); } catch {} } this.players = []; await this.wait(3); }
 }

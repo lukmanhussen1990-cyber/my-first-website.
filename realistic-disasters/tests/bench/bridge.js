@@ -1,6 +1,7 @@
 // Test copy only: answers questions of the test driver. Never shipped.
 import { world, system } from "@minecraft/server";
 import * as mc from "@minecraft/server";
+import "@minecraft/server-gametest";
 const M = {};
 globalThis.M = M;
 globalThis.mc = mc;

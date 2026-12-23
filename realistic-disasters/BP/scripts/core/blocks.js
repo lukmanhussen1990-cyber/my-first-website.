@@ -103,10 +103,11 @@ export function blockAt(dim, x, y, z) {
   }
 }
 export const idAt = (dim, x, y, z) => blockAt(dim, x, y, z)?.typeId;
-/** Highest block of a column that is not air. */
+const ANY = { includeLiquidBlocks: true, includePassableBlocks: true };
+/** Highest block of a column that is not air. The engine's own getTopmostBlock would skip leaves, plants, snow and water. */
 export function topOf(dim, x, z) {
   try {
-    return dim.getTopmostBlock({ x, z });
+    return dim.getBlockBelow({ x, y: 319, z }, ANY);
   } catch {
     return undefined;
   }

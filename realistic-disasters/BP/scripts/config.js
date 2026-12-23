@@ -22,7 +22,7 @@ export const LIMIT = {
   adults: 2, // adult worms near a player
   hosts: 8, // infected mobs at the same time
   jobMs: 7, // milliseconds per tick for big jobs
-  tickMs: 14, // stop starting new work in a tick after this many milliseconds
+  tickMs: 11, // stop starting new work in a tick after this many milliseconds
   slowMs: 1400, // 20 ticks longer than this count as slow
   slowTimes: 2, // so many slow measurements in a row halve the effects
 };
@@ -33,7 +33,7 @@ export const RULES = {
   skyReach: 24, // start distance when looking at the sky
   cooldown: 2, // seconds between two uses
   breakBelow: 0.92, // chance to break a class below the strength
-  breakSame: 0.28, // chance to break the class that equals the strength
+  breakSame: 0.17, // chance to break the class that equals the strength
   debrisShare: 0.1, // one in ten broken blocks flies
   debrisDamage: 8, // most damage of one flying block (8 = 4 hearts)
   animalLead: 10, // animals feel it so many seconds before it hits
@@ -60,6 +60,7 @@ export const D = {
     height: 44, // funnel height in blocks
     lift: 0.115, // upward pull per tick
     throwOut: 1.35, // speed when something is thrown out
+    scour: [0.03, 0.08, 0.2, 0.45, 0.75], // chance to scrape grass off right below the funnel
   },
   earthquake: {
     signs: 10, pwave: 4, fade: 8, after: 10,
