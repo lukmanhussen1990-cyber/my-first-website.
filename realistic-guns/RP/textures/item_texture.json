@@ -1,0 +1,54 @@
+{
+ "resource_pack_name": "guns",
+ "texture_name": "atlas.items",
+ "texture_data": {
+  "guns_glock17": {
+   "textures": "textures/guns/items/glock17"
+  },
+  "guns_deagle": {
+   "textures": "textures/guns/items/deagle"
+  },
+  "guns_mp5": {
+   "textures": "textures/guns/items/mp5"
+  },
+  "guns_ak47": {
+   "textures": "textures/guns/items/ak47"
+  },
+  "guns_m4a1": {
+   "textures": "textures/guns/items/m4a1"
+  },
+  "guns_r870": {
+   "textures": "textures/guns/items/r870"
+  },
+  "guns_awm": {
+   "textures": "textures/guns/items/awm"
+  },
+  "guns_m249": {
+   "textures": "textures/guns/items/m249"
+  },
+  "guns_rpg7": {
+   "textures": "textures/guns/items/rpg7"
+  },
+  "guns_ammo_9mm": {
+   "textures": "textures/guns/items/ammo_9mm"
+  },
+  "guns_ammo_50ae": {
+   "textures": "textures/guns/items/ammo_50ae"
+  },
+  "guns_ammo_556": {
+   "textures": "textures/guns/items/ammo_556"
+  },
+  "guns_ammo_762": {
+   "textures": "textures/guns/items/ammo_762"
+  },
+  "guns_ammo_338": {
+   "textures": "textures/guns/items/ammo_338"
+  },
+  "guns_ammo_12g": {
+   "textures": "textures/guns/items/ammo_12g"
+  },
+  "guns_ammo_rpg": {
+   "textures": "textures/guns/items/ammo_rpg"
+  }
+ }
+}

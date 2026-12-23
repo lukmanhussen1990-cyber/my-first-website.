@@ -1,0 +1,36 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "guns:glock17"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "III",
+   " KI",
+   "  R"
+  ],
+  "key": {
+   "I": {
+    "item": "minecraft:iron_ingot"
+   },
+   "K": {
+    "item": "minecraft:black_dye"
+   },
+   "R": {
+    "item": "minecraft:redstone"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "guns:glock17",
+   "count": 1
+  }
+ }
+}

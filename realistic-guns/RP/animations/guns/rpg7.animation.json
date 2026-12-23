@@ -1,0 +1,120 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.guns.rpg7.first": {
+   "loop": true,
+   "bones": {
+    "g_root": {
+     "position": [
+      -14.8464,
+      9.3604,
+      -14.0809
+     ],
+     "rotation": [
+      82.6361,
+      61.2604,
+      -51.5742
+     ]
+    },
+    "g_pose": {
+     "position": [
+      "-(3.4*(1-v.ads)+0*v.ads)+v.spr*2.4+v.rt*1.2",
+      "(-4.6)*(1-v.ads)+(-2.3117)*v.ads-v.spr*1.0+v.rt*0.6+math.sin(v.now*70)*0.05*(1-v.ads*0.85)",
+      "-(7.4*(1-v.ads)+6.0*v.ads)+v.rt*1.0"
+     ],
+     "rotation": [
+      "-2.0*(1-v.ads)+v.spr*14-v.rt*13",
+      "-3.0*(1-v.ads)-v.spr*34-v.rt*7",
+      "-v.rt*22+v.spr*4"
+     ]
+    },
+    "g_arm_l": {
+     "position": [
+      "-(v.h*(-0.1792)+v.hb*(-0.3584))",
+      "v.h*(-0.1434)+v.hb*(-0.3405)-v.m*1.6128",
+      "v.h*(-4.6592)+v.hb*(-1.792)+v.b*0-v.m*4.6592"
+     ],
+     "rotation": [
+      "-v.h*10",
+      "-v.h*8",
+      0
+     ]
+    }
+   }
+  },
+  "animation.guns.rpg7.third": {
+   "loop": true,
+   "bones": {
+    "g_root": {
+     "position": [
+      0.4,
+      -3.6,
+      -2.6
+     ],
+     "rotation": [
+      86.0297,
+      0.4871,
+      6.9831
+     ]
+    },
+    "g_arm_r": {
+     "scale": 0
+    },
+    "g_arm_l": {
+     "scale": 0
+    },
+    "g_pose": {
+     "position": [
+      -0.6,
+      1.9,
+      -0.5
+     ],
+     "scale": 1.12,
+     "rotation": [
+      "-v.rt*12",
+      "-v.rt*10",
+      "-v.rt*18"
+     ]
+    }
+   }
+  },
+  "animation.guns.rpg7.action": {
+   "loop": true,
+   "bones": {
+    "g_kick": {
+     "position": [
+      0,
+      "v.kick*0.192",
+      "v.kick*1.6*(1-v.ads*0.45)"
+     ],
+     "rotation": [
+      "-v.kick*6*(1-v.ads*0.7)",
+      "math.sin(v.now*1931)*v.kick*1.32*(1-v.ads*0.6)",
+      "math.sin(v.now*1303)*v.kick*2.1*(1-v.ads*0.6)"
+     ]
+    },
+    "g_mag": {
+     "position": [
+      "v.m*0.5376",
+      "-v.m*1.6128",
+      "-v.m*4.6592"
+     ],
+     "rotation": [
+      "v.m*9",
+      0,
+      0
+     ],
+     "scale": "((v.is_rl&&v.rp<0.40)||v.since<0.5)?0:1"
+    },
+    "g_flash": {
+     "scale": "v.fl?0.8+math.abs(math.sin(v.now*3331))*0.45:0",
+     "rotation": [
+      0,
+      0,
+      "v.now*4001"
+     ]
+    }
+   }
+  }
+ }
+}

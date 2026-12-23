@@ -1,0 +1,68 @@
+{
+ "namespace": "hud",
+ "guns_scope": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "layer": 0,
+  "controls": [
+   {
+    "left": {
+     "type": "image",
+     "size": [
+      "fill",
+      "100%"
+     ],
+     "texture": "textures/ui/guns/black"
+    }
+   },
+   {
+    "glass": {
+     "type": "image",
+     "size": [
+      "100%y",
+      "100%"
+     ],
+     "texture": "textures/ui/guns/scope"
+    }
+   },
+   {
+    "right": {
+     "type": "image",
+     "size": [
+      "fill",
+      "100%"
+     ],
+     "texture": "textures/ui/guns/black"
+    }
+   }
+  ],
+  "bindings": [
+   {
+    "binding_name": "#hud_title_text_string",
+    "binding_type": "global"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(#hud_title_text_string = '§1§2§3§r')",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "root_panel": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "insert_front",
+    "value": [
+     {
+      "guns_scope@hud.guns_scope": {}
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:attachable": {
+  "description": {
+   "identifier": "guns:mp5",
+   "materials": {
+    "default": "entity_alphatest",
+    "flash": "entity_emissive_alpha"
+   },
+   "textures": {
+    "default": "textures/guns/entity/mp5"
+   },
+   "geometry": {
+    "default": "geometry.guns.mp5"
+   },
+   "animations": {
+    "first": "animation.guns.mp5.first",
+    "third": "animation.guns.mp5.third",
+    "action": "animation.guns.mp5.action"
+   },
+   "scripts": {
+    "initialize": [
+     "v.last=0;",
+     "v.ads=0;",
+     "v.spr=0;",
+     "v.kick=0;",
+     "v.use_start=0;",
+     "v.shot=-20;",
+     "v.was=0;",
+     "v.rl_start=0;",
+     "v.rl_len=0;",
+     "v.rl=0;",
+     "v.rp=0;",
+     "v.using=0;",
+     "v.is_rl=0;"
+    ],
+    "pre_animation": [
+     "v.now=q.life_time;",
+     "v.dt=math.clamp(v.now-v.last,0,0.1);",
+     "v.last=v.now;",
+     "v.cd=q.cooldown_time_remaining('slot.weapon.mainhand');",
+     "v.is_rl=v.cd>0;",
+     "v.rl_start=v.is_rl?v.rl_start:v.now;",
+     "v.rl_len=v.is_rl?math.max(v.rl_len,v.cd):0;",
+     "v.rl=v.now-v.rl_start;",
+     "v.rp=v.rl_len>0.6?math.clamp(v.rl/v.rl_len,0,1):0;",
+     "v.using=q.is_using_item&&!v.is_rl;",
+     "v.ads=v.ads+((q.is_sneaking&&!v.is_rl?1:0)-v.ads)*math.clamp(v.dt*13,0,1);",
+     "v.spr=v.spr+((q.is_sprinting&&!v.using&&!v.is_rl&&!q.is_sneaking?1:0)-v.spr)*math.clamp(v.dt*9,0,1);",
+     "v.shot=(v.using&&!v.was&&(v.now-v.shot)>0.09)?v.now:v.shot;",
+     "v.was=v.using;",
+     "v.since=v.now-v.shot;",
+     "v.use_start=v.using?v.use_start:v.now;",
+     "v.ph=math.mod(v.now-v.use_start,0.1)/0.1;",
+     "v.kick=v.using?(1-v.ph)*(1-v.ph)*0.75+0.25:math.max(0,v.kick-v.dt*7);",
+     "v.fl=v.using&&v.ph<0.5;",
+     "v.rt=math.clamp((v.rp-0)/0.1,0,1)*(1-math.clamp((v.rp-0.88)/0.12,0,1));",
+     "v.rt=v.rt*v.rt*(3-2*v.rt);",
+     "v.m=math.clamp((v.rp-0.16)/0.16,0,1)-math.clamp((v.rp-0.44)/0.18,0,1);",
+     "v.h=math.clamp((v.rp-0.05)/0.1,0,1)-math.clamp((v.rp-0.64)/0.08,0,1);",
+     "v.hb=math.clamp((v.rp-0.7)/0.07,0,1)-math.clamp((v.rp-0.88)/0.08,0,1);",
+     "v.b=math.clamp((v.rp-0.78)/0.05,0,1)-math.clamp((v.rp-0.85)/0.03,0,1);"
+    ],
+    "animate": [
+     {
+      "first": "c.is_first_person"
+     },
+     {
+      "third": "!c.is_first_person"
+     },
+     "action"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.guns"
+   ]
+  }
+ }
+}

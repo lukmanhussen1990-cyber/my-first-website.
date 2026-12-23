@@ -1,0 +1,36 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "guns:ammo_762"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "I",
+   "G",
+   "C"
+  ],
+  "key": {
+   "I": {
+    "item": "minecraft:iron_ingot"
+   },
+   "G": {
+    "item": "minecraft:gunpowder"
+   },
+   "C": {
+    "item": "minecraft:copper_ingot"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "guns:ammo_762",
+   "count": 20
+  }
+ }
+}

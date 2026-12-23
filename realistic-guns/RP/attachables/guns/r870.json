@@ -1,0 +1,81 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:attachable": {
+  "description": {
+   "identifier": "guns:r870",
+   "materials": {
+    "default": "entity_alphatest",
+    "flash": "entity_emissive_alpha"
+   },
+   "textures": {
+    "default": "textures/guns/entity/r870"
+   },
+   "geometry": {
+    "default": "geometry.guns.r870"
+   },
+   "animations": {
+    "first": "animation.guns.r870.first",
+    "third": "animation.guns.r870.third",
+    "action": "animation.guns.r870.action"
+   },
+   "scripts": {
+    "initialize": [
+     "v.last=0;",
+     "v.ads=0;",
+     "v.spr=0;",
+     "v.kick=0;",
+     "v.use_start=0;",
+     "v.shot=-20;",
+     "v.was=0;",
+     "v.rl_start=0;",
+     "v.rl_len=0;",
+     "v.rl=0;",
+     "v.rp=0;",
+     "v.using=0;",
+     "v.is_rl=0;"
+    ],
+    "pre_animation": [
+     "v.now=q.life_time;",
+     "v.dt=math.clamp(v.now-v.last,0,0.1);",
+     "v.last=v.now;",
+     "v.cd=q.cooldown_time_remaining('slot.weapon.mainhand');",
+     "v.is_rl=v.cd>0;",
+     "v.rl_start=v.is_rl?v.rl_start:v.now;",
+     "v.rl_len=v.is_rl?math.max(v.rl_len,v.cd):0;",
+     "v.rl=v.now-v.rl_start;",
+     "v.rp=v.rl_len>0.6?math.clamp(v.rl/v.rl_len,0,1):0;",
+     "v.using=q.is_using_item&&!v.is_rl;",
+     "v.ads=v.ads+((q.is_sneaking&&!v.is_rl?1:0)-v.ads)*math.clamp(v.dt*13,0,1);",
+     "v.spr=v.spr+((q.is_sprinting&&!v.using&&!v.is_rl&&!q.is_sneaking?1:0)-v.spr)*math.clamp(v.dt*9,0,1);",
+     "v.shot=(v.using&&!v.was&&(v.now-v.shot)>0.72)?v.now:v.shot;",
+     "v.was=v.using;",
+     "v.since=v.now-v.shot;",
+     "v.kick=math.clamp(1-v.since/0.34,0,1);",
+     "v.kick=v.kick*v.kick;",
+     "v.fl=v.since<0.06;",
+     "v.rt=v.rp>0?math.clamp(v.rl/0.2,0,1)*math.clamp((v.rl_len-v.rl)/0.25,0,1):0;",
+     "v.rt=v.rt*v.rt*(3-2*v.rt);",
+     "v.cy=math.mod(math.max(0,v.rl-0.2),0.5)*2;",
+     "v.load=v.rp>0&&(v.rl_len-v.rl)>0.55;",
+     "v.m=v.load?1-math.clamp(v.cy/0.75,0,1):0;",
+     "v.h=v.load?v.rt:0;",
+     "v.hb=0;",
+     "v.b=v.rp>0?math.sin(math.clamp((v.rl-v.rl_len+0.5)/0.4,0,1)*180):0;",
+     "v.pmp=math.max(v.b,math.sin(math.clamp((v.since-0.22)/0.42,0,1)*180));"
+    ],
+    "animate": [
+     {
+      "first": "c.is_first_person"
+     },
+     {
+      "third": "!c.is_first_person"
+     },
+     "action"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.guns"
+   ]
+  }
+ }
+}

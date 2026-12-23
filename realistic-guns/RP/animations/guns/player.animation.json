@@ -1,0 +1,347 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.guns.player.hold_glock17": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-84.3893+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(43.1884+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_glock17": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.hold_deagle": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-84.2343+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(43.133+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_deagle": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.hold_mp5": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-88.4911+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(30.9401+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_mp5": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.hold_ak47": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-88.6744+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(31.8391+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_ak47": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.hold_m4a1": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-87.4704+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(31.0447+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_m4a1": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.hold_r870": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-88.5925+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(31.4428+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_r870": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.hold_awm": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-87.7379+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(32.6247+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_awm": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.hold_m249": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-88.5544+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(30.2252+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_m249": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.hold_rpg7": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-86+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(-7+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-91.0144+q.target_x_rotation-q.is_sneaking*20-this)",
+      "variable.is_first_person?0:(35.018+math.clamp(q.target_y_rotation,-50,50)-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  },
+  "animation.guns.player.reload_rpg7": {
+   "loop": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-62+q.target_x_rotation*0.5-this)",
+      "variable.is_first_person?0:(-14-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person?0:(-52+q.target_x_rotation*0.5+math.sin(q.anim_time*360*0.9)*16-this)",
+      "variable.is_first_person?0:(44+math.sin(q.anim_time*360*0.9)*7-this)",
+      "variable.is_first_person?0:(-this)"
+     ]
+    }
+   }
+  }
+ }
+}

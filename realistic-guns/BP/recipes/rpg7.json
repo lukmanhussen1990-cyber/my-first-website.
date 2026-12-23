@@ -1,0 +1,39 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "guns:rpg7"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "IIB",
+   "PRI",
+   " P "
+  ],
+  "key": {
+   "I": {
+    "item": "minecraft:iron_ingot"
+   },
+   "B": {
+    "item": "minecraft:iron_block"
+   },
+   "P": {
+    "tag": "minecraft:planks"
+   },
+   "R": {
+    "item": "minecraft:redstone"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "guns:rpg7",
+   "count": 1
+  }
+ }
+}

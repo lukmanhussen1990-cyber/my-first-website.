@@ -1,0 +1,39 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "guns:m4a1"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "IIB",
+   "KIR",
+   "I K"
+  ],
+  "key": {
+   "I": {
+    "item": "minecraft:iron_ingot"
+   },
+   "B": {
+    "item": "minecraft:iron_block"
+   },
+   "K": {
+    "item": "minecraft:black_dye"
+   },
+   "R": {
+    "item": "minecraft:redstone"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "guns:m4a1",
+   "count": 1
+  }
+ }
+}

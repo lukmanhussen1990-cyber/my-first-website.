@@ -1,0 +1,39 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "guns:m249"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "BIB",
+   "KBR",
+   "I I"
+  ],
+  "key": {
+   "B": {
+    "item": "minecraft:iron_block"
+   },
+   "I": {
+    "item": "minecraft:iron_ingot"
+   },
+   "K": {
+    "item": "minecraft:black_dye"
+   },
+   "R": {
+    "item": "minecraft:redstone"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "guns:m249",
+   "count": 1
+  }
+ }
+}

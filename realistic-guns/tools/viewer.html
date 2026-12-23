@@ -1,0 +1,66 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#222"><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"/three.module.js"}}</script>
+<script type=module>
+import * as THREE from 'three';
+const D=Math.PI/180, J=async u=>(await fetch(u)).json();
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.outputColorSpace=THREE.LinearSRGBColorSpace;   // Minecraft works in plain texture values
+THREE.ColorManagement.enabled=false;
+// ---- Molang -> JS
+const M={sin:x=>Math.sin(x*D),cos:x=>Math.cos(x*D),abs:Math.abs,max:Math.max,min:Math.min,pow:Math.pow,sqrt:Math.sqrt,
+ clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),mod:(a,b)=>a%b,random:(a,b)=>a+Math.random()*(b-a)};
+const js=e=>e.replace(/\bvariable\./g,'V.').replace(/\bv\./g,'V.').replace(/\bquery\./g,'Q.').replace(/\bq\./g,'Q.').replace(/\bc\./g,'C.').replace(/\bmath\./g,'M.').replace(/\bthis\b/g,'_t');
+const ev=(e,V,Q,C,_t=0)=>typeof e=='number'?e:+(new Function('V','Q','C','M','_t','return ('+js(e)+')')(V,Q,C,M,_t));
+const run=(l,V,Q,C)=>{for(const s of l)for(const x of s.split(';'))if(x.trim())new Function('V','Q','C','M',js(x))(V,Q,C,M)};
+// ---- geometry (Blockbench import conventions)
+function shade(m){return m}
+async function loadGeo(url,tex,opt={}){
+ const g=(await J(url))['minecraft:geometry'][0],tw=g.description.texture_width,th=g.description.texture_height;
+ const t=await new THREE.TextureLoader().loadAsync(tex);t.magFilter=THREE.NearestFilter;t.minFilter=opt.smooth?THREE.LinearFilter:THREE.NearestFilter;t.generateMipmaps=false;t.premultiplyAlpha=false;
+ const mk=glow=>new THREE.ShaderMaterial({uniforms:{t:{value:t}},side:THREE.DoubleSide,
+  vertexShader:'varying vec2 u;varying vec3 n;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D t;varying vec2 u;varying vec3 n;void main(){vec4 c=texture2D(t,u);${glow?'if(c.a==0.)discard;gl_FragColor=vec4(c.rgb,1.);':
+   'if(c.a<.5)discard;vec3 m=normalize(n);float l=.62+.38*max(0.,dot(m,normalize(vec3(.25,1.,-.55))))+.12*max(0.,dot(m,normalize(vec3(-.4,.6,.7))));gl_FragColor=vec4(c.rgb*l,1.);'}}`});
+ const mat=mk(false),glow=mk(true),bones={},root=new THREE.Group();
+ for(const b of g.bones){const o=new THREE.Group();o.rotation.order='ZYX';o.name=b.name;const p=b.pivot||[0,0,0];o.pv=[-p[0],p[1],p[2]];
+  const par=b.parent&&bones[b.parent.toLowerCase()];const pp=par?par.pv:[0,0,0];o.position.set(o.pv[0]-pp[0],o.pv[1]-pp[1],o.pv[2]-pp[2]);o.fix=o.position.clone();o.binding=b.binding;(par||root).add(o);bones[b.name.toLowerCase()]=o;
+  for(const c of b.cubes||[]){const s=c.size,f=c.origin,inf=c.inflate||0;const x0=-(f[0]+s[0])-inf,y0=f[1]-inf,z0=f[2]-inf,w=s[0]+2*inf,h=s[1]+2*inf,d=s[2]+2*inf;
+   let uv=c.uv;if(Array.isArray(uv)){const[U,Vv]=uv,[a,e,i]=s.map(Math.floor);uv={north:{uv:[U+i,Vv+i],uv_size:[a,e]},east:{uv:[U,Vv+i],uv_size:[i,e]},south:{uv:[U+2*i+a,Vv+i],uv_size:[a,e]},west:{uv:[U+i+a,Vv+i],uv_size:[i,e]},up:{uv:[U+i,Vv],uv_size:[a,i]},down:{uv:[U+i+a,Vv],uv_size:[a,i]}}}
+   const X=[x0,x0+w],Y=[y0,y0+h],Z=[z0,z0+d];
+   const F={north:[[1,1,0],[0,1,0],[0,0,0],[1,0,0],[0,0,-1]],south:[[0,1,1],[1,1,1],[1,0,1],[0,0,1],[0,0,1]],east:[[1,1,1],[1,1,0],[1,0,0],[1,0,1],[1,0,0]],west:[[0,1,0],[0,1,1],[0,0,1],[0,0,0],[-1,0,0]],up:[[0,1,0],[1,1,0],[1,1,1],[0,1,1],[0,1,0]],down:[[0,0,1],[1,0,1],[1,0,0],[0,0,0],[0,-1,0]]};
+   const pos=[],nor=[],uvs=[],idx=[];
+   for(const k in F){if(!uv[k])continue;const q=F[k],n0=pos.length/3;const[u,v]=uv[k].uv,[us,vs]=uv[k].uv_size;[[u,v],[u+us,v],[u+us,v+vs],[u,v+vs]].forEach((t,i)=>{pos.push(X[q[i][0]],Y[q[i][1]],Z[q[i][2]]);nor.push(...q[4]);uvs.push(t[0]/tw,1-t[1]/th)});idx.push(n0,n0+2,n0+1,n0,n0+3,n0+2)}
+   const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));ge.setIndex(idx);
+   const me=new THREE.Mesh(ge,/flash|glow/.test(b.name)?glow:mat);const hold=new THREE.Group();hold.rotation.order='ZYX';const cp=c.pivot?[-c.pivot[0],c.pivot[1],c.pivot[2]]:o.pv,r=c.rotation||[0,0,0];
+   hold.position.set(cp[0]-o.pv[0],cp[1]-o.pv[1],cp[2]-o.pv[2]);hold.rotation.set(-r[0]*D,-r[1]*D,r[2]*D);me.position.set(-cp[0],-cp[1],-cp[2]);hold.add(me);o.add(hold)}}
+ return{root,bones}}
+const reset=B=>{for(const k in B){const b=B[k];b.position.copy(b.fix);b.rotation.set(0,0,0);b.scale.set(1,1,1);b.jr=[0,0,0]}};
+function apply(an,B,V,Q,C){for(const k in an.bones){const b=B[k.toLowerCase()];if(!b)continue;const a=an.bones[k],v3=(x,t)=>Array.isArray(x)?x.map((e,i)=>ev(e,V,Q,C,t?t[i]:0)):Array(3).fill(ev(x,V,Q,C));
+ if(a.position){const p=v3(a.position);b.position.x-=p[0];b.position.y+=p[1];b.position.z+=p[2]}
+ if(a.rotation){b.jr=b.jr||[0,0,0];const r=v3(a.rotation,b.jr);for(let i=0;i<3;i++)b.jr[i]+=r[i];b.rotation.set(-b.jr[0]*D,-b.jr[1]*D,b.jr[2]*D)}
+ if(a.scale!==undefined){const s=v3(a.scale);b.scale.multiply(new THREE.Vector3(...s.map(x=>x||1e-5)))}}}
+const cache={};
+async function gun(id){if(cache[id])return cache[id];const at=(await J(`/RP/attachables/guns/${id}.json`))['minecraft:attachable'].description;
+ const an=(await J(`/RP/animations/guns/${id}.animation.json`)).animations;const m=await loadGeo(`/RP/models/entity/guns/${id}.geo.json`,`/RP/${at.textures.default}.png`);return cache[id]={at,an,...m}}
+async function player(){if(cache.pl)return cache.pl;return cache.pl=await loadGeo('/ref/player.geo.json','/ref/steve.png')}
+function simulate(at,frames,C){const V={},now={t:0};let F={};const Q={get life_time(){return now.t},cooldown_time_remaining:()=>F.cd||0,get is_using_item(){return!!F.use},get is_sneaking(){return F.sneak?1:0},get is_sprinting(){return!!F.sprint},target_x_rotation:0,target_y_rotation:0,get anim_time(){return now.t}};
+ run(at.scripts.initialize,V,Q,C);now.t=30;
+ for(const f of frames){const n=Math.max(1,Math.round(f.dur*60));for(let i=0;i<n;i++){F={...f,cd:f.cd?Math.max(0,f.cd-i/60):0};run(at.scripts.pre_animation,V,Q,C);now.t+=1/60}}
+ now.t-=1/60;return{V,Q}}
+window.shot=async(o)=>{const{id,mode='first',frames=[{dur:1}],w=1204,h=540,bg}=o;renderer.setSize(w,h,false);renderer.setPixelRatio(1);const sc=new THREE.Scene();if(bg)sc.background=new THREE.Color(bg);const g=await gun(id),P=await player();
+ reset(g.bones);reset(P.bones);const C={is_first_person:mode=='first'?1:0,item_slot:'main_hand'};const{V,Q}=simulate(g.at,frames,C);Q.target_x_rotation=o.pitch||0;
+ const top=g.bones.g_root,item=P.bones.rightitem,arm=P.bones.rightarm;V.is_first_person=C.is_first_person;
+ sc.add(P.root);
+ if(mode=='first'){P.root.traverse(m=>{if(m.isMesh&&!m.gun)m.visible=false});apply({bones:{rightarm:{position:[13.5,-10,12],rotation:[95,-45,115]},rightitem:{position:[0,0,-1]}}},P.bones,V,Q,C)}
+ else{P.root.traverse(m=>{if(m.isMesh)m.visible=true});const pa=(await J('/RP/animations/guns/player.animation.json')).animations;apply(pa[`animation.guns.player.${o.panim||'hold'}_${id}`],P.bones,V,Q,C)}
+ const prev=item.children.filter(x=>x.isAtt);prev.forEach(x=>item.remove(x));const att=new THREE.Group();att.isAtt=true;att.position.set(0,-24,0);att.add(top);item.add(att);g.root.traverse(()=>{});top.traverse(m=>{if(m.isMesh){m.gun=true;m.visible=true}});
+ for(const a of g.at.scripts.animate){const k=typeof a=='string'?a:Object.keys(a)[0];if(typeof a!='string'&&!ev(a[k],V,Q,C))continue;apply(g.an[g.at.animations[k]],g.bones,V,Q,C)}
+ let cam;if(mode=='first'){cam=new THREE.PerspectiveCamera(70.25,w/h,.4,2000);cam.position.set(0,o.eye||27.41,0);cam.lookAt(0,o.eye||27.41,10)}else{cam=new THREE.PerspectiveCamera(35,w/h,1,3000);cam.position.set(...(o.cam||[34,34,-52]));cam.lookAt(...(o.look||[0,18,-6]))}
+ renderer.setClearColor(bg||0,bg?1:0);renderer.render(sc,cam);if(o.cross){}
+ return document.getElementById('c').toDataURL()};
+window.icon=async(o)=>{const{geo,tex,size=64,ss=4,yaw=90,roll=-38,pitch=10,hide=/flash|arm/}=o;const m=await loadGeo(geo,tex,{smooth:true});const sc=new THREE.Scene(),piv=new THREE.Group();const inner=new THREE.Group();inner.add(m.root);for(const k in m.bones)if(hide.test(k))m.bones[k].visible=false;
+ inner.rotation.y=yaw*D;const mid=new THREE.Group();mid.rotation.x=pitch*D;mid.add(inner);piv.add(mid);piv.rotation.z=roll*D;sc.add(piv);sc.updateMatrixWorld(true);
+ const bb=new THREE.Box3();m.root.traverse(x=>{if(!x.isMesh)return;let p=x,v=true;while(p){v=v&&p.visible;p=p.parent}if(v)bb.expandByObject(x,true)});const c=bb.getCenter(new THREE.Vector3()),s=bb.getSize(new THREE.Vector3()),r=Math.max(s.x,s.y)/2*1.03;
+ const cam=new THREE.OrthographicCamera(-r,r,r,-r,.1,500);cam.position.set(c.x,c.y,200);cam.lookAt(c.x,c.y,0);renderer.setPixelRatio(1);renderer.setSize(size*ss,size*ss,false);renderer.setClearColor(0,0);renderer.render(sc,cam);return document.getElementById('c').toDataURL()};
+window.ready=true;
+</script>

@@ -1,0 +1,22 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.guns": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "g_flash": "Material.flash"
+    },
+    {
+     "g_glow": "Material.flash"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  }
+ }
+}

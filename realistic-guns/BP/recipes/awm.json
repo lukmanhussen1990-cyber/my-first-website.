@@ -1,0 +1,42 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "guns:awm"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   " S ",
+   "BIB",
+   "KRI"
+  ],
+  "key": {
+   "S": {
+    "item": "minecraft:spyglass"
+   },
+   "B": {
+    "item": "minecraft:iron_block"
+   },
+   "I": {
+    "item": "minecraft:iron_ingot"
+   },
+   "K": {
+    "item": "minecraft:black_dye"
+   },
+   "R": {
+    "item": "minecraft:redstone"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "guns:awm",
+   "count": 1
+  }
+ }
+}

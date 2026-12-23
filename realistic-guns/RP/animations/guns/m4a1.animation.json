@@ -1,0 +1,132 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.guns.m4a1.first": {
+   "loop": true,
+   "bones": {
+    "g_root": {
+     "position": [
+      -14.8464,
+      9.3604,
+      -14.0809
+     ],
+     "rotation": [
+      82.6361,
+      61.2604,
+      -51.5742
+     ]
+    },
+    "g_pose": {
+     "position": [
+      "-(3.5*(1-v.ads)+0*v.ads)+v.spr*2.4+v.rt*1.2",
+      "(-3.7)*(1-v.ads)+(-1.8048)*v.ads-v.spr*1.0+v.rt*0.6+math.sin(v.now*70)*0.05*(1-v.ads*0.85)",
+      "-(6.6*(1-v.ads)+5.0*v.ads)+v.rt*1.0"
+     ],
+     "rotation": [
+      "-2.0*(1-v.ads)+v.spr*14-v.rt*13",
+      "-3.0*(1-v.ads)-v.spr*34-v.rt*7",
+      "-v.rt*22+v.spr*4"
+     ]
+    },
+    "g_arm_l": {
+     "position": [
+      "-(v.h*(-0.192)+v.hb*(-0.384))",
+      "v.h*(-1.0752)+v.hb*1.3248-v.m*5.76",
+      "v.h*3.1104+v.hb*6.912+v.b*0.96"
+     ],
+     "rotation": [
+      "-v.h*10",
+      "-v.h*8",
+      0
+     ]
+    },
+    "g_glow": {
+     "scale": "v.ads>0.7?1:0"
+    }
+   }
+  },
+  "animation.guns.m4a1.third": {
+   "loop": true,
+   "bones": {
+    "g_root": {
+     "position": [
+      0.4,
+      -3.6,
+      -2.6
+     ],
+     "rotation": [
+      86.0297,
+      0.4871,
+      6.9831
+     ]
+    },
+    "g_arm_r": {
+     "scale": 0
+    },
+    "g_arm_l": {
+     "scale": 0
+    },
+    "g_glow": {
+     "scale": 0
+    },
+    "g_pose": {
+     "position": [
+      -0.6,
+      1.9,
+      -0.5
+     ],
+     "scale": 1.12,
+     "rotation": [
+      "-v.rt*12",
+      "-v.rt*10",
+      "-v.rt*18"
+     ]
+    }
+   }
+  },
+  "animation.guns.m4a1.action": {
+   "loop": true,
+   "bones": {
+    "g_kick": {
+     "position": [
+      0,
+      "v.kick*0.066",
+      "v.kick*0.55*(1-v.ads*0.45)"
+     ],
+     "rotation": [
+      "-v.kick*1.9*(1-v.ads*0.7)",
+      "math.sin(v.now*1931)*v.kick*0.418*(1-v.ads*0.6)",
+      "math.sin(v.now*1303)*v.kick*0.665*(1-v.ads*0.6)"
+     ]
+    },
+    "g_slide": {
+     "position": [
+      0,
+      0,
+      "v.b*0.96"
+     ]
+    },
+    "g_mag": {
+     "position": [
+      "v.m*(-0.288)",
+      "-v.m*5.76",
+      "v.m*0.576"
+     ],
+     "rotation": [
+      "v.m*10",
+      0,
+      "v.m*12"
+     ]
+    },
+    "g_flash": {
+     "scale": "v.fl?0.8+math.abs(math.sin(v.now*3331))*0.45:0",
+     "rotation": [
+      0,
+      0,
+      "v.now*4001"
+     ]
+    }
+   }
+  }
+ }
+}

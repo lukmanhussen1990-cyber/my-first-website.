@@ -1,0 +1,35 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "guns:ammo_9mm"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   " N ",
+   "CGC"
+  ],
+  "key": {
+   "N": {
+    "item": "minecraft:iron_nugget"
+   },
+   "C": {
+    "item": "minecraft:copper_ingot"
+   },
+   "G": {
+    "item": "minecraft:gunpowder"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "guns:ammo_9mm",
+   "count": 24
+  }
+ }
+}

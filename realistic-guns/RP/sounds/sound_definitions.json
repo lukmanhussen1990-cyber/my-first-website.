@@ -1,0 +1,348 @@
+{
+ "format_version": "1.20.20",
+ "sound_definitions": {
+  "guns.shot.glock17": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_glock17_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_glock17_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shot.deagle": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 80.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_deagle_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_deagle_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shot.mp5": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_mp5_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_mp5_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shot.ak47": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 96.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_ak47_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_ak47_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shot.m4a1": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 96.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_m4a1_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_m4a1_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shot.r870": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 96.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_r870_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_r870_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shot.awm": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_awm_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_awm_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shot.m249": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 112.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_m249_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_m249_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shot.rpg7": {
+   "category": "player",
+   "min_distance": 12.0,
+   "max_distance": 112.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shot_rpg7_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/shot_rpg7_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.dry": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/dry",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.rocket_load": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/rocket_load",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.mag_out": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/mag_out",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.mag_in": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/mag_in",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.charge": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/charge",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.pump": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/pump",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.shell": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/shell",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.bolt": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/bolt",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.belt": {
+   "category": "player",
+   "min_distance": 3.0,
+   "max_distance": 18.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/belt",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.ricochet": {
+   "category": "player",
+   "min_distance": 4.0,
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/ricochet_1",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/ricochet_2",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.hit": {
+   "category": "player",
+   "min_distance": 4.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/hit",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.headshot": {
+   "category": "player",
+   "min_distance": 4.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/headshot",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.explosion": {
+   "category": "player",
+   "min_distance": 16.0,
+   "max_distance": 128.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/explosion_1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/guns/explosion_2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.rocket": {
+   "category": "player",
+   "min_distance": 6.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/rocket",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "guns.casing": {
+   "category": "player",
+   "min_distance": 2.0,
+   "max_distance": 10.0,
+   "sounds": [
+    {
+     "name": "sounds/guns/casing",
+     "volume": 0.7,
+     "load_on_low_memory": true
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "guns:ammo_338"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "I",
+   "G",
+   "G"
+  ],
+  "key": {
+   "I": {
+    "item": "minecraft:iron_ingot"
+   },
+   "G": {
+    "item": "minecraft:gunpowder"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "guns:ammo_338",
+   "count": 8
+  }
+ }
+}
