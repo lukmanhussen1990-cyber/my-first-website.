@@ -2,7 +2,7 @@
 import { EntityInitializationCause, EquipmentSlot, system, world } from '@minecraft/server';
 import { HANDBOOK, openHandbook, welcome } from './handbook.js';
 import { stepFlights } from './launch.js';
-import { landed, lookingAt, meet, remember, talk, think } from './max.js';
+import { landed, lookingAt, meet, remember, setPost, talk, think } from './max.js';
 import { busyWith, buttonMove, forget, GLOVES, press, rechargeDone, rechargeLeft, tap } from './moves.js';
 import { settings } from './settings.js';
 import { refreshSuit, watchFall } from './suit.js';
@@ -37,11 +37,15 @@ world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   else if (itemStack.typeId === HANDBOOK) openHandbook(source).catch(menuClosed);
 });
 
-// The "Talk to Max" button runs this event on Max (see his entity file).
-world.afterEvents.dataDrivenEntityTrigger.subscribe(({ entity: max }) => {
+// The "Talk to Max" button runs an event on Max (see his entity file).
+world.afterEvents.dataDrivenEntityTrigger.subscribe(({ entity: max, eventId }) => {
+  if (eventId === 'wallop:stay') {
+    setPost(max);
+    return;
+  }
   const player = lookingAt(max);
   if (player) talk(player, max).catch(menuClosed);
-}, { entityTypes: [MAX], eventTypes: ['wallop:talk'] });
+}, { entityTypes: [MAX], eventTypes: ['wallop:talk', 'wallop:stay'] });
 
 world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
   if (!entity.isValid || entity.typeId !== MAX) return;

@@ -48,18 +48,6 @@
           "stop_distance": 2.5
         }
       },
-      "wallop:stay": {
-        "minecraft:home": {
-          "restriction_radius": 10,
-          "restriction_type": "random_movement"
-        },
-        "minecraft:behavior.random_stroll": {
-          "priority": 6,
-          "speed_multiplier": 0.7,
-          "xz_dist": 6,
-          "interval": 160
-        }
-      },
       "wallop:calm": {
         "minecraft:movement": {
           "value": 0.34
@@ -305,8 +293,7 @@
         "add": {
           "component_groups": [
             "wallop:calm",
-            "wallop:fight",
-            "wallop:stay"
+            "wallop:fight"
           ]
         }
       },
@@ -315,11 +302,6 @@
           "component_groups": [
             "wallop:tamed",
             "wallop:follow"
-          ]
-        },
-        "remove": {
-          "component_groups": [
-            "wallop:stay"
           ]
         },
         "set_property": {
@@ -332,21 +314,11 @@
             "wallop:follow"
           ]
         },
-        "remove": {
-          "component_groups": [
-            "wallop:stay"
-          ]
-        },
         "set_property": {
           "wallop:mode": "follow"
         }
       },
       "wallop:stay": {
-        "add": {
-          "component_groups": [
-            "wallop:stay"
-          ]
-        },
         "remove": {
           "component_groups": [
             "wallop:follow"
@@ -381,7 +353,6 @@
           "component_groups": [
             "wallop:fight",
             "wallop:follow",
-            "wallop:stay",
             "wallop:calm"
           ]
         },
@@ -429,18 +400,6 @@
             "add": {
               "component_groups": [
                 "wallop:follow"
-              ]
-            }
-          },
-          {
-            "filters": {
-              "test": "enum_property",
-              "domain": "wallop:mode",
-              "value": "stay"
-            },
-            "add": {
-              "component_groups": [
-                "wallop:stay"
               ]
             }
           }

@@ -144,6 +144,26 @@ export function landed(max, target) {
   strike(target, { x: f.x * 1.6, y: 0.5, z: f.z * 1.6 }, 40, { by: ownerOf(max) ?? max, maxTicks: 16 });
 }
 
+const POST = 'wallop:post';
+/** He was told to stay: this is the place he guards. @param {Entity} max */
+export const setPost = (max) => max.setDynamicProperty(POST, max.location);
+
+/** After a fight he dashes back to the place he guards. @param {Entity} max */
+function backToPost(max) {
+  const post = max.getProperty('wallop:mode') === 'stay' ? max.getDynamicProperty(POST) : undefined;
+  if (typeof post !== 'object') return;
+  const away = len(sub(max.location, post)), from = middle(max), dim = max.dimension;
+  if (away < 3.5) return;
+  const fighting = max.getProperty('wallop:fights') && foesNear(dim, max.location, 16).some((e) => isMonster(e) && sees(max, e));
+  if (fighting && away < 24) return;
+  if (!max.tryTeleport(post, { checkForBlocks: true })) {
+    setPost(max);                              // something was built there, so he guards this place instead
+    return;
+  }
+  for (const at of [from, shift(post, 0, 1, 0)]) fx(dim, 'puffs', at, { size: 1.4, count: 10, tint: [0.9, 0.95, 1] });
+  sound(dim, 'dash', post, 1.2, 0.6);
+}
+
 /** Called twice a second: pick a special move when it makes sense, and heal between fights. */
 export function think() {
   for (const max of everyMax) {
@@ -153,6 +173,7 @@ export function think() {
     }
     const hp = max.getComponent('minecraft:health');
     if (hp && hp.currentValue > 0 && hp.currentValue < hp.effectiveMax) hp.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + 1));
+    if (!acting.has(max.id)) backToPost(max);
     if (acting.has(max.id) || !max.getProperty('wallop:fights') || (nextSpecial.get(max.id) ?? 0) > system.currentTick) continue;
     const foes = foesNear(max.dimension, max.location, 10).filter((e) => !isFlying(e) && isMonster(e));
     if (!foes.length) continue;
@@ -191,6 +212,7 @@ export async function talk(player, max) {
     return;
   }
   const follows = max.getProperty('wallop:mode') === 'follow', fights = !!max.getProperty('wallop:fights');
+  if (!owner) max.getComponent('minecraft:tameable')?.tame(player);
   const answer = await new ActionFormData().title('Max Wallop').body('What should I do?')
     .button(follows ? 'Stay here' : 'Follow me')
     .button(fights ? 'Stop fighting monsters' : 'Fight monsters')
@@ -235,10 +257,14 @@ export function give(player, item) {
   if (left) player.dimension.spawnItem(left, player.getHeadLocation());
 }
 
-/** Bring this player's Max to them. @param {Player} player */
+/** Bring this player's Max to them; he follows again. @param {Player} player */
 export function call(player) {
   const mine = [...everyMax].filter((m) => m.isValid && ownerOf(m)?.id === player.id);
-  for (const max of mine) max.teleport(along(player.location, flat(player.getViewDirection()), 2), { dimension: player.dimension, checkForBlocks: true });
+  for (const max of mine) {
+    max.triggerEvent('wallop:follow');
+    const front = along(player.location, flat(player.getViewDirection()), 2), there = { dimension: player.dimension, checkForBlocks: true };
+    if (!max.tryTeleport(front, there)) max.teleport(player.location, { dimension: player.dimension });
+  }
   return mine.length;
 }
 
