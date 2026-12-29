@@ -67,12 +67,16 @@ internal data class TrackingProfile(
 
 /** What the runner sees as signal bars. */
 @Serializable
-enum class SignalQuality(val bars: Int, val label: String) {
+enum class SignalQuality(
+    /** How many of five bars to light. */
+    val bars: Int,
+    val label: String,
+) {
     NONE(0, "No GPS signal"),
     POOR(1, "Weak GPS signal"),
-    FAIR(2, "Fair GPS signal"),
-    GOOD(3, "Good GPS signal"),
-    EXCELLENT(4, "Excellent GPS signal"),
+    FAIR(3, "Fair GPS signal"),
+    GOOD(4, "Good GPS signal"),
+    EXCELLENT(5, "Excellent GPS signal"),
     ;
 
     /** Good enough to start without losing distance. */
