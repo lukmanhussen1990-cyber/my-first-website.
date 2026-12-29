@@ -1,0 +1,23 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:item": {
+    "description": {
+      "identifier": "arsenal:musket_ball",
+      "menu_category": {
+        "category": "equipment",
+        "group": "itemGroup.name.arrow"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "item.arsenal:musket_ball.name"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "arsenal:musket_ball"
+        }
+      },
+      "minecraft:max_stack_size": 64
+    }
+  }
+}

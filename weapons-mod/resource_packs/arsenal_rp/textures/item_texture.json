@@ -1,0 +1,36 @@
+{
+  "resource_pack_name": "arsenal_rp",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "arsenal:longsword": {
+      "textures": "textures/items/arsenal/longsword"
+    },
+    "arsenal:katana": {
+      "textures": "textures/items/arsenal/katana"
+    },
+    "arsenal:battle_axe": {
+      "textures": "textures/items/arsenal/battle_axe"
+    },
+    "arsenal:war_hammer": {
+      "textures": "textures/items/arsenal/war_hammer"
+    },
+    "arsenal:spear": {
+      "textures": "textures/items/arsenal/spear"
+    },
+    "arsenal:dagger": {
+      "textures": "textures/items/arsenal/dagger"
+    },
+    "arsenal:flintlock": {
+      "textures": "textures/items/arsenal/flintlock"
+    },
+    "arsenal:inferno_staff": {
+      "textures": "textures/items/arsenal/inferno_staff"
+    },
+    "arsenal:storm_blade": {
+      "textures": "textures/items/arsenal/storm_blade"
+    },
+    "arsenal:musket_ball": {
+      "textures": "textures/items/arsenal/musket_ball"
+    }
+  }
+}

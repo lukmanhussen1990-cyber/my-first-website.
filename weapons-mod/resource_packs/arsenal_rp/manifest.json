@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Arsenal: Weapons & Magic RP",
+    "description": "7 realistic weapons and 2 magical weapons. Resource pack.",
+    "uuid": "64302e50-0392-4385-bedf-29e9ab0d2f6c",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "33ddd407-23bf-4cd7-8ddf-441b581e0352",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "arsenal:flintlock"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "IIF",
+      " SG"
+    ],
+    "key": {
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "F": {
+        "item": "minecraft:flint"
+      },
+      "S": {
+        "item": "minecraft:stick"
+      },
+      "G": {
+        "item": "minecraft:gunpowder"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:gunpowder"
+      }
+    ],
+    "result": {
+      "item": "arsenal:flintlock"
+    }
+  }
+}

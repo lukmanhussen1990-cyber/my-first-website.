@@ -1,0 +1,54 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Arsenal: Weapons & Magic BP",
+    "description": "7 realistic weapons and 2 magical weapons. Behaviour pack.",
+    "uuid": "f12f2ecf-bd23-40c4-85d4-4840af1e5e86",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "77d5195d-97f3-40ca-bfa8-813d704117c3",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "b1e93b57-618a-4cca-be9d-06407190e008",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "64302e50-0392-4385-bedf-29e9ab0d2f6c",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "1.11.0"
+    }
+  ]
+}
