@@ -9,11 +9,9 @@
       }
     },
     "components": {
-      "minecraft:icon": {
-        "texture": "arcane_blade"
-      },
+      "minecraft:icon": "arcane_blade",
       "minecraft:display_name": {
-        "value": "Arcane Blade"
+        "value": "Arcane Blade\n§5§oPulses with raw arcane power.§r\n§7Magical Weapon - use to blast nearby monsters"
       },
       "minecraft:max_stack_size": 1,
       "minecraft:hand_equipped": true,
@@ -36,9 +34,8 @@
         ]
       },
       "minecraft:can_destroy_in_creative": false,
-      "minecraft:mining_speed": 1.5,
-      "minecraft:foil": true,
-      "minecraft:hover_text_color": "light_purple"
+      "minecraft:hover_text_color": "light_purple",
+      "minecraft:glint": true
     }
   }
 }

@@ -8,11 +8,14 @@
       "crafting_table"
     ],
     "pattern": [
-      " D ",
-      " D ",
-      " S "
+      "I",
+      "D",
+      "S"
     ],
     "key": {
+      "I": {
+        "item": "minecraft:blue_ice"
+      },
       "D": {
         "item": "minecraft:diamond"
       },
@@ -22,10 +25,10 @@
     },
     "unlock": [
       {
-        "item": "minecraft:diamond"
+        "item": "minecraft:blue_ice"
       },
       {
-        "item": "minecraft:stick"
+        "item": "minecraft:diamond"
       }
     ],
     "result": {

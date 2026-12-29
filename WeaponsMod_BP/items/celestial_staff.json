@@ -9,11 +9,9 @@
       }
     },
     "components": {
-      "minecraft:icon": {
-        "texture": "celestial_staff"
-      },
+      "minecraft:icon": "celestial_staff",
       "minecraft:display_name": {
-        "value": "Celestial Staff"
+        "value": "Celestial Staff\n§b§oChannels the light of the stars.§r\n§7Magical Weapon - use to call lightning"
       },
       "minecraft:max_stack_size": 1,
       "minecraft:hand_equipped": true,
@@ -36,9 +34,8 @@
         ]
       },
       "minecraft:can_destroy_in_creative": false,
-      "minecraft:mining_speed": 1.5,
-      "minecraft:foil": true,
-      "minecraft:hover_text_color": "yellow"
+      "minecraft:hover_text_color": "yellow",
+      "minecraft:glint": true
     }
   }
 }

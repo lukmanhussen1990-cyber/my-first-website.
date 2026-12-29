@@ -9,11 +9,9 @@
       }
     },
     "components": {
-      "minecraft:icon": {
-        "texture": "shadow_scythe"
-      },
+      "minecraft:icon": "shadow_scythe",
       "minecraft:display_name": {
-        "value": "Shadow Scythe"
+        "value": "Shadow Scythe\n§5Withers enemies"
       },
       "minecraft:max_stack_size": 1,
       "minecraft:hand_equipped": true,
@@ -36,7 +34,6 @@
         ]
       },
       "minecraft:can_destroy_in_creative": false,
-      "minecraft:mining_speed": 1.5,
       "minecraft:hover_text_color": "dark_purple"
     }
   }

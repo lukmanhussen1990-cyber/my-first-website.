@@ -1,12 +1,12 @@
 {
   "format_version": 2,
   "header": {
-    "name": "\u00a76Legendary Weapons \u00a78[Behavior]",
+    "name": "§6Legendary Weapons §8[Behavior]",
     "description": "7 custom weapons incl. 2 magical ones, with crafting recipes.\nBedrock 1.21.0.26",
     "uuid": "52474076-ca1e-54b5-a973-5b1f150648ea",
     "version": [
       1,
-      0,
+      1,
       0
     ],
     "min_engine_version": [
@@ -21,7 +21,18 @@
       "uuid": "6aba551c-0cad-52e6-b15d-075f0d36ac14",
       "version": [
         1,
-        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "ae9a65e3-df03-53f9-9eac-115ec4495432",
+      "version": [
+        1,
+        1,
         0
       ]
     }
@@ -31,9 +42,13 @@
       "uuid": "c451471c-10d9-520a-83e9-b4c283b6ebe9",
       "version": [
         1,
-        0,
+        1,
         0
       ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "1.10.0"
     }
   ]
 }

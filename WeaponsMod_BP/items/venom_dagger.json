@@ -9,11 +9,9 @@
       }
     },
     "components": {
-      "minecraft:icon": {
-        "texture": "venom_dagger"
-      },
+      "minecraft:icon": "venom_dagger",
       "minecraft:display_name": {
-        "value": "Venom Dagger"
+        "value": "Venom Dagger\n§aPoisons enemies"
       },
       "minecraft:max_stack_size": 1,
       "minecraft:hand_equipped": true,
@@ -36,7 +34,6 @@
         ]
       },
       "minecraft:can_destroy_in_creative": false,
-      "minecraft:mining_speed": 1.5,
       "minecraft:hover_text_color": "green"
     }
   }

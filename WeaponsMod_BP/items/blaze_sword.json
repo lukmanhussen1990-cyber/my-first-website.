@@ -9,11 +9,9 @@
       }
     },
     "components": {
-      "minecraft:icon": {
-        "texture": "blaze_sword"
-      },
+      "minecraft:icon": "blaze_sword",
       "minecraft:display_name": {
-        "value": "Blaze Sword"
+        "value": "Blaze Sword\n§6Sets enemies on fire"
       },
       "minecraft:max_stack_size": 1,
       "minecraft:hand_equipped": true,
@@ -36,7 +34,6 @@
         ]
       },
       "minecraft:can_destroy_in_creative": false,
-      "minecraft:mining_speed": 1.5,
       "minecraft:hover_text_color": "gold"
     }
   }
