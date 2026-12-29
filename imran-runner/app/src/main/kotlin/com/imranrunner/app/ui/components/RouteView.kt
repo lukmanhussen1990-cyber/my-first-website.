@@ -148,3 +148,10 @@ fun MapRuler(metersPerDp: Double, metric: Boolean, modifier: Modifier = Modifier
 /** Fills the space a live map will take while the map engine starts. */
 @Composable
 fun MapPlaceholder(modifier: Modifier = Modifier) = Box(modifier.fillMaxSize().background(Palette.MapLand))
+
+/** Who made the map. Its licence asks for this wherever the map is shown. */
+@Composable
+fun MapCredit(modifier: Modifier = Modifier) = Text(
+    "OpenFreeMap © OpenMapTiles  Data from OpenStreetMap", modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+    style = AppType.tiny.copy(fontSize = 8.sp, fontWeight = FontWeight.Normal), color = Color(0xB3C4C6CA), maxLines = 1, softWrap = false,
+)

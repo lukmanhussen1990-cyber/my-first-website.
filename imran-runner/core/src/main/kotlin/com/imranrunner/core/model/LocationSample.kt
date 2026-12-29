@@ -20,5 +20,4 @@ data class LocationSample(
     val speedAccuracyMps: Double? = null,
     val bearingDeg: Double? = null,
     val bearingAccuracyDeg: Double? = null,
-    val isMock: Boolean = false,
 )

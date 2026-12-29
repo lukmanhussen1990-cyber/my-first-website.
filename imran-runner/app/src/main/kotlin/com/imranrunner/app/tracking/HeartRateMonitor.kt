@@ -2,6 +2,7 @@ package com.imranrunner.app.tracking
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -13,13 +14,17 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import com.imranrunner.app.model.HeartSensor
 import com.imranrunner.core.sensor.HeartRateMeasurement
 import java.util.UUID
@@ -95,10 +100,42 @@ class HeartRateMonitor(private val context: Context) {
 
     /** Connects and keeps reconnecting by itself until [disconnect]. */
     fun connect(sensor: HeartSensor) {
-        if (gatt != null && _state.value.sensor == sensor) return
-        disconnect()
-        _state.update { it.copy(sensor = sensor) }
-        if (!isAllowed || !isOn) return
+        main.post {
+            if (gatt != null && _state.value.sensor == sensor) return@post
+            close()
+            _state.update { it.copy(sensor = sensor) }
+            if (!watchingBluetooth) {
+                watchingBluetooth = true
+                ContextCompat.registerReceiver(context, bluetoothSwitched, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+            }
+            open(sensor)
+        }
+    }
+
+    fun disconnect() {
+        main.post {
+            close()
+            if (watchingBluetooth) {
+                watchingBluetooth = false
+                context.unregisterReceiver(bluetoothSwitched)
+            }
+            _state.update { it.copy(sensor = null) }
+        }
+    }
+
+    private var watchingBluetooth = false
+    private val bluetoothSwitched = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, intent: Intent) {
+            val sensor = _state.value.sensor ?: return
+            when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, 0)) {
+                BluetoothAdapter.STATE_ON -> open(sensor)
+                BluetoothAdapter.STATE_OFF, BluetoothAdapter.STATE_TURNING_OFF -> close()
+            }
+        }
+    }
+
+    private fun open(sensor: HeartSensor) {
+        if (gatt != null || !isAllowed || !isOn) return
         val device: BluetoothDevice = try {
             adapter?.getRemoteDevice(sensor.address) ?: return
         } catch (_: IllegalArgumentException) {
@@ -108,7 +145,7 @@ class HeartRateMonitor(private val context: Context) {
         gatt = device.connectGatt(context, true, callback, BluetoothDevice.TRANSPORT_LE)
     }
 
-    fun disconnect() {
+    private fun close() {
         main.removeCallbacks(silence)
         gatt?.let { g ->
             if (isAllowed) {
@@ -117,7 +154,7 @@ class HeartRateMonitor(private val context: Context) {
             }
         }
         gatt = null
-        _state.update { it.copy(sensor = null, connected = false, bpm = null, batteryPercent = null) }
+        _state.update { it.copy(connected = false, bpm = null, batteryPercent = null) }
     }
 
     private val silence = Runnable { _state.update { it.copy(bpm = null) } }

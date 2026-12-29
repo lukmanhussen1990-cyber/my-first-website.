@@ -158,7 +158,6 @@ fun Location.toSample(altitudeM: Double?): LocationSample = LocationSample(
     speedAccuracyMps = if (hasSpeedAccuracy()) speedAccuracyMetersPerSecond.toDouble() else null,
     bearingDeg = if (hasBearing()) bearing.toDouble() else null,
     bearingAccuracyDeg = if (hasBearingAccuracy()) bearingAccuracyDegrees.toDouble() else null,
-    isMock = if (Build.VERSION.SDK_INT >= 31) isMock else @Suppress("DEPRECATION") isFromMockProvider,
 )
 
 /**
