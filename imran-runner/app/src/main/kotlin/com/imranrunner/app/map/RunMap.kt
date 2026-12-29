@@ -102,6 +102,7 @@ fun RunMap(
     pastRoutes: List<RouteShape> = emptyList(),
     /** Draws a start and a finish instead of a moving runner. */
     finished: Boolean = false,
+    credit: Alignment = Alignment.BottomStart,
 ) {
     val context = LocalContext.current
     val binder = remember { MapBinder(context, state) }
@@ -114,7 +115,7 @@ fun RunMap(
     DisposableEffect(Unit) { onDispose { binder.destroy() } }
     Box(modifier) {
         AndroidView({ binder.view }, Modifier.fillMaxSize())
-        MapCredit(Modifier.align(Alignment.BottomStart))
+        MapCredit(Modifier.align(credit))
     }
     LaunchedEffect(layers) { binder.setLayers(layers) }
     LaunchedEffect(route, finished) { binder.setRoute(route, finished) }

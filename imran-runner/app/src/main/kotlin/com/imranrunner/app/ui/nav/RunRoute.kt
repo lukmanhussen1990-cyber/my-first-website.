@@ -4,11 +4,8 @@ import android.content.Intent
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -199,11 +198,11 @@ fun RunRoute(app: AppContainer, vm: RunViewModel, nav: Navigator) {
     LaunchedEffect(stage) { if (stage == RunStage.PAUSED) mapState.showAll() else mapState.recenter() }
     val currentSettings by rememberUpdatedState(settings)
     val map = remember {
-        movableContentOf { modifier: Modifier ->
+        movableContentOf { modifier: Modifier, credit: Alignment ->
             val route by app.tracking.route.collectAsStateWithLifecycle()
             val position by app.tracking.position.collectAsStateWithLifecycle()
             val past by vm.pastRoutes.collectAsStateWithLifecycle()
-            RunMap(mapState, currentSettings.layers, modifier, route, position, past)
+            RunMap(mapState, currentSettings.layers, modifier, route, position, past, credit = credit)
         }
     }
 
@@ -228,8 +227,11 @@ fun RunRoute(app: AppContainer, vm: RunViewModel, nav: Navigator) {
     }
     LaunchedEffect(storageProblem) { if (storageProblem) overlay.show("The phone's storage is full. Free some space so your run can be saved.", isError = true) }
 
-    AnimatedContent(stage, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(160)) }, label = "run") { now ->
-        when (now) {
+    // One page at a time: two pages fading into each other would each need a map of their own.
+    val appear = remember(stage) { Animatable(if (stage == RunStage.COUNTDOWN) 1f else 0f) }
+    LaunchedEffect(stage) { appear.animateTo(1f, tween(220)) }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }) {
+        when (stage) {
             RunStage.PREP -> PrepScreen(
                 PrepState(plan.type, plan.goal, settings.unit, gps, settings.coach, music, settings.layers, mapState.metersPerDp, mapState.following),
                 PrepActions(
@@ -245,9 +247,13 @@ fun RunRoute(app: AppContainer, vm: RunViewModel, nav: Navigator) {
                     onGps = { nav.gpsHelp() },
                     music = musicActions,
                 ),
-            ) { map(it) }
+            ) { map(it, Alignment.BottomStart) }
 
-            RunStage.COUNTDOWN -> CountdownScreen(countdown ?: 0, plan.type, { vm.skip({ started() }, { failed() }) }, { vm.cancel() })
+            RunStage.COUNTDOWN -> {
+                // Kept behind the numbers, so the run begins with a map that is already there.
+                map(Modifier.fillMaxSize(), Alignment.BottomStart)
+                CountdownScreen(countdown ?: 0, plan.type, { vm.skip({ started() }, { failed() }) }, { vm.cancel() })
+            }
 
             RunStage.LIVE -> LiveScreen(
                 LiveState(stats ?: LiveStats(), settings.unit, gps, mapState.following, music, rememberFreshLap(stats?.laps.orEmpty()), locked),
@@ -259,7 +265,7 @@ fun RunRoute(app: AppContainer, vm: RunViewModel, nav: Navigator) {
                     onGps = { nav.gpsHelp() },
                     music = musicActions,
                 ),
-            ) { map(it) }
+            ) { map(it, Alignment.BottomCenter) }
 
             RunStage.PAUSED -> Column(Modifier.fillMaxSize()) {
                 var premium by remember { mutableStateOf(false) }
@@ -275,7 +281,7 @@ fun RunRoute(app: AppContainer, vm: RunViewModel, nav: Navigator) {
                             onGps = { nav.gpsHelp() },
                             onPremium = { premium = true },
                         ),
-                    ) { map(it) }
+                    ) { map(it, Alignment.BottomStart) }
                 }
                 BottomNav(Tab.RUN, { nav.tab(it) })
                 IncludedSheet(premium) { premium = false }

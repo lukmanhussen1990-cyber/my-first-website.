@@ -16,6 +16,7 @@ import com.imranrunner.app.data.Interrupted
 import com.imranrunner.app.data.SettingsRepository
 import com.imranrunner.app.model.Activity
 import com.imranrunner.app.model.AppSettings
+import com.imranrunner.app.model.GpsProblem
 import com.imranrunner.app.model.GpsStatus
 import com.imranrunner.core.geo.GeoPoint
 import com.imranrunner.core.model.ActivityType
@@ -155,14 +156,18 @@ class TrackingController(
 
     /** After a permission was given or location was switched on. */
     fun accessChanged() = onThread {
-        source.stop()
+        // Asked on every return to the app; an undisturbed recording must not lose its signal for it.
+        if (access.problem() != knownProblem) source.stop()
         updateSensors()
     }
+
+    private var knownProblem: GpsProblem? = null
 
     private val active: Boolean get() = engine?.phase?.isActive == true
 
     private fun updateSensors() {
         val problem = access.problem()
+        knownProblem = problem
         val idlePause = engine?.phase == Phase.PAUSED && watchers == 0 && pausedSince > 0 && now() - pausedSince > PAUSED_GPS_OFF_MS
         val wanted = (watchers > 0 || active) && problem == null && !idlePause
         if (wanted) {

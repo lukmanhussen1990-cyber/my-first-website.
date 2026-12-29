@@ -103,7 +103,7 @@ fun PausedScreen(state: PausedState, actions: PausedActions, map: @Composable (M
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 11.dp).card(color = Palette.MapLand)) {
                 map(Modifier.fillMaxSize())
                 if (!roomy) Text(elapsed, Modifier.align(Alignment.TopCenter).padding(8.dp).clip(Shape.Pill).background(Color(0xE6101010)).padding(horizontal = 12.dp, vertical = 5.dp).shrinkToFit(), style = ElapsedStyle, maxLines = 1, softWrap = false)
-                if (state.metersPerDp != null) MapRuler(state.metersPerDp, unit == UnitSystem.METRIC, Modifier.align(Alignment.BottomStart).padding(bottom = 12.dp), maxWidth = 92.dp)
+                if (state.metersPerDp != null) MapRuler(state.metersPerDp, unit == UnitSystem.METRIC, Modifier.align(Alignment.BottomStart).padding(bottom = 20.dp), maxWidth = 92.dp)
                 CircleButton(AppIcons.Navigation, "Show my position", actions.onRecenter, Modifier.align(Alignment.BottomEnd).padding(10.dp), size = 42.dp, iconSize = 19.dp, color = Color(0xF20A0A0A), border = Palette.Text, tint = if (state.following) Palette.Lime else Palette.Text)
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = if (roomy) 18.dp else 11.dp, bottom = if (roomy) 18.dp else 11.dp), verticalArrangement = Arrangement.spacedBy(if (roomy) 11.dp else 8.dp)) {
