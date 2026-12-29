@@ -17,6 +17,7 @@ fun secret(name: String, variable: String): String? = signing.getProperty(name) 
 android {
     namespace = "com.imranrunner.app"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.imranrunner.app"

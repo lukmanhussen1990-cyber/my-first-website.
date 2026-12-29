@@ -84,7 +84,7 @@ interface ActivityDao {
     }
 
     @Transaction
-    suspend fun import(activity: ActivityEntity, points: (Long) -> List<TrackPointEntity>): Long {
+    suspend fun restore(activity: ActivityEntity, points: (Long) -> List<TrackPointEntity>): Long {
         val id = insert(activity)
         points(id).chunked(500).forEach { insertPoints(it) }
         return id

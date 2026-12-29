@@ -18,7 +18,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 
 /**
@@ -68,7 +67,7 @@ class TrackingService : Service() {
         scope.launch {
             var shown: LiveStats? = null
             var shownAt = 0L
-            controller.stats.conflate().collect { s ->
+            controller.stats.collect { s ->
                 if (s == null) {
                     // The first value can still be null while the recording is being opened.
                     if (shown != null) leave()

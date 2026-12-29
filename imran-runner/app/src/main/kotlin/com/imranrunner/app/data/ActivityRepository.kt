@@ -221,7 +221,7 @@ class ActivityRepository(private val dao: ActivityDao, scope: CoroutineScope) {
         require(b.uuid.length in 1..64 && b.startedAtMs in 1..4_102_444_800_000 && b.movingMs in 0..b.elapsedMs.coerceAtLeast(0) && b.elapsedMs <= 10 * 86_400_000L) { "Impossible time in the backup" }
         require(abs(b.zoneOffsetSeconds) <= 18 * 3_600) { "Impossible time zone in the backup" }
         require(points.all { Geodesy.isValid(it.latitude, it.longitude) }) { "Impossible position in the backup" }
-        dao.import(
+        dao.restore(
             ActivityEntity(
                 uuid = b.uuid, status = ActivityStatus.SAVED, type = b.type.name, title = b.title.take(MAX_TITLE), notes = b.notes.take(MAX_NOTES), startedAtMs = b.startedAtMs, endedAtMs = b.endedAtMs,
                 zoneOffsetSeconds = b.zoneOffsetSeconds, distanceM = b.distanceM, movingMs = b.movingMs, elapsedMs = b.elapsedMs, calories = b.calories, elevationGainM = b.elevationGainM,
